@@ -45,7 +45,7 @@ write tsconfig.json '{
   "include": ["**/*.ts"]
 }'
 write warp.yaml 'root:
-  ruleset: [warp:recommended]
+  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     domain: { dir: src/domain }
     ui: { dir: src/ui }

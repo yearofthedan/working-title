@@ -1,5 +1,5 @@
 root:
-  ruleset: [warp:recommended]
+  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     domain: { dir: src/domain, exposes: all }
     ports: { dir: src/ports, dependencies: [domain], exposes: all }
@@ -27,7 +27,7 @@ root:
           'node:*',
         ]
   test:
-    ruleset: { rules: { function-cohesion: off, cognitive-complexity: off, file-cohesion: off } }
+    ruleset: { extends: [warp:test], rules: { file-cohesion: off } }
     provides:
       [
         seed,
