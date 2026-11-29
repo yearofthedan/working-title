@@ -32,6 +32,7 @@ weaver, whose skills `./do setup` installs into `.agents/skills/`, is a dev depe
 ## How work lands
 
 - Never push to `main`: a change reaches it the way [commits and merges](docs/standards/commits.md) sets out.
+- Open the pull request for a change as soon as its checks pass, without waiting to be asked: push the story branch, open the pull request, and report it.
 
 ## Where docs go
 
