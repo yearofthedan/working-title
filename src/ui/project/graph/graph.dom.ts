@@ -1,5 +1,5 @@
 import type { OpenProject, PieceView } from '../../../application/project';
-import { renderCard, type Card } from './card/card.dom';
+import { renderCard, type Card, type CardState } from './card/card.dom';
 import {
   along,
   drawnAs,
@@ -67,6 +67,9 @@ interface State {
   watcher: ResizeObserver | undefined;
   watching: Card | undefined;
   replacing: boolean;
+  readonly focus: Map<string, CardState['focus']>;
+  readonly shown: Map<string, { facetId: string; text: string }>;
+  open: string | undefined;
 }
 
 const remember = (st: State): void => {
@@ -204,22 +207,39 @@ const cursorInCard = (st: State): boolean => {
   return card !== undefined && at !== null && at !== card.element && card.contains(at);
 };
 
-const setFieldsTabIndex = (st: State): void => {
-  const inside = cursorInCard(st) ? st.current : undefined;
-  for (const [id, card] of st.cards) card.reachFields(id === inside);
-};
-
-const setRoving = (st: State): void => {
+const setFocus = (st: State): void => {
+  const fields = cursorInCard(st) ? st.current : undefined;
+  for (const id of st.cards.keys()) {
+    st.focus.set(id, { element: false, fields: id === fields, name: false });
+  }
   for (const row of st.rows) {
     const stop = row.ids.includes(st.current) ? st.current : rowStop(row, st.showable);
     for (const id of row.ids) {
-      const card = st.cards.get(id);
-      if (card === undefined) continue;
       const isStop = id === stop;
-      card.reachCard(isStop && id === st.current);
-      card.reachName(isStop && id !== st.current);
+      st.focus.set(id, {
+        element: isStop && id === st.current,
+        fields: id === fields,
+        name: isStop && id !== st.current,
+      });
     }
   }
+};
+
+const push = (st: State, id: string): void => {
+  const card = st.cards.get(id);
+  const entry = st.byId.get(id);
+  if (card === undefined || entry === undefined) return;
+  card.update({
+    piece: entry.piece,
+    look: drawnAs(st.entries, st.current, id),
+    focus: st.focus.get(id) ?? { element: false, fields: false, name: false },
+    open: st.open === id,
+    shown: st.shown.get(id),
+  });
+};
+
+const pushAll = (st: State): void => {
+  for (const id of st.cards.keys()) push(st, id);
 };
 
 const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
@@ -229,9 +249,7 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
   for (const { piece } of st.entries) {
     const card = st.cards.get(piece.id);
     if (card === undefined) continue;
-    card.reachCard(false);
     if (drawnAs(st.entries, st.current, piece.id) === 'hidden') {
-      card.reachName(false);
       off.push(card);
       continue;
     }
@@ -257,7 +275,7 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
     element.remove();
     st.rowElements.delete(name);
   }
-  setRoving(st);
+  setFocus(st);
   slide(st);
 };
 
@@ -275,7 +293,8 @@ const place = (st: State): void => {
   for (const { piece } of pieces) {
     const card = st.cards.get(piece.id);
     if (card === undefined) continue;
-    card.settle(piece, drawnAs(st.entries, st.current, piece.id));
+    card.beforeMeasuring(drawnAs(st.entries, st.current, piece.id) === 'hidden');
+    push(st, piece.id);
   }
 
   for (const { piece } of pieces) {
@@ -322,7 +341,7 @@ const place = (st: State): void => {
   }
 
   arrangeRows(st, places);
-  setFieldsTabIndex(st);
+  pushAll(st);
   watch(st);
 };
 
@@ -394,8 +413,8 @@ const keysOn = (st: State): ((event: KeyboardEvent) => void) => {
 
 const focusOn = (st: State): (() => void) => {
   const onFocusMove = (): void => {
-    setRoving(st);
-    setFieldsTabIndex(st);
+    setFocus(st);
+    pushAll(st);
     slide(st);
   };
   return onFocusMove;
@@ -422,6 +441,9 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     watcher: undefined,
     watching: undefined,
     replacing: false,
+    focus: new Map(),
+    shown: new Map(),
+    open: undefined,
   };
   const keys = keysOn(st);
   element.addEventListener('keydown', keys, { signal: controller.signal });
@@ -437,16 +459,21 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     enter: () => st.cards.get(st.current)?.enter(),
     keys,
     goTo: (pieceId) => goTo(st, pieceId),
-    show: (pieceId, facetId, text) => st.cards.get(pieceId)?.show(facetId, text),
+    show: (pieceId, facetId, text) => {
+      st.shown.set(pieceId, { facetId, text });
+      push(st, pieceId);
+    },
     showOpen: (pieceId) => {
-      for (const [id, card] of st.cards) card.showOpen(id === pieceId);
+      st.open = pieceId;
+      pushAll(st);
     },
     closedBeside: (pieceId) => {
-      const card = st.cards.get(pieceId);
-      card?.showOpen(false);
+      st.open = undefined;
+      push(st, pieceId);
       const kind = drawnAs(st.entries, st.current, pieceId);
-      if (card !== undefined && (kind === 'card' || kind === 'current')) card.focusOpenBeside();
-      else st.cards.get(st.current)?.focus();
+      if (st.cards.has(pieceId) && (kind === 'card' || kind === 'current')) {
+        st.cards.get(pieceId)!.focusOpenBeside();
+      } else st.cards.get(st.current)?.focus();
     },
     stop: () => {
       controller.abort();
