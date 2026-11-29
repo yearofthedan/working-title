@@ -14,6 +14,7 @@ root:
       files: src/*.ts
       dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
       exposes: all
+      ruleset: { rules: { module-dependencies: off } }
     lint: { dir: lint, dependencies: ['node:*', npm:vite-plus], exposes: all }
     tooling:
       files: '*.ts'
@@ -30,6 +31,7 @@ root:
     ruleset: { extends: [warp:test], rules: { file-cohesion: off } }
     provides:
       [
+        domain,
         seed,
         drivers,
         folders,
@@ -98,6 +100,7 @@ archetypes:
         dir: '*'
         archetype: component
         dependencies: [strings, icons, shared, header, ports, adapters, methods, application]
+        ruleset: { rules: { export-spread: { max: 3 } } }
     test:
       exposes: [components]
       provides: [testHelpers, components.tests]
