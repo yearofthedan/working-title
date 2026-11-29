@@ -1,11 +1,16 @@
 #!/bin/sh
-# help: Report an import that crosses a boundary warp.yaml declares: the layers, the test-helper kinds, the components and the app's own chrome. It reports and does not refuse; add --fail to refuse.
+# help: Report an import that crosses a boundary warp.yaml declares: the layers, the test-helper kinds, the components and the app's own chrome. `check` reports the tree, `diff` what a change made and `model` how the config reads. It reports and does not refuse; add --fail to refuse.
 
 set -eu
+
+case "${1:-}" in
+check | diff | model) ;;
+*) set -- check "$@" ;;
+esac
 
 if ! command -v warp >/dev/null 2>&1; then
   echo "warp is not installed. Run pnpm install, then try again." >&2
   exit 1
 fi
 
-exec warp check "$@"
+exec warp "$@"
