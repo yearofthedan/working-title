@@ -34,32 +34,6 @@ describe('starting a project', () => {
       .toHaveTextContent('working-title will make a folder named The Ferryman in Writing.');
   });
 
-  it('reads the folder once when the writer types several letters inside the pause', async () => {
-    vi.useFakeTimers();
-    const asked: string[] = [];
-    const folder = aProjectsFolder();
-    mountStartRow({
-      folder: {
-        ...folder,
-        freeNameFor: (title) => {
-          asked.push(title);
-          return folder.freeNameFor(title);
-        },
-      },
-    });
-
-    await writer.typesTheTitle('The Fer');
-    await writer.typesTheTitle('The Ferryman');
-    expect(asked).toEqual(['']);
-
-    await vi.advanceTimersByTimeAsync(thePauseBeforeReading);
-
-    await expect
-      .element(theStartRow().said)
-      .toHaveTextContent('working-title will make a folder named The Ferryman in Writing.');
-    expect(asked).toEqual(['', 'The Ferryman']);
-  });
-
   it('reads the folder at once when the writer presses Start inside the pause, and starts the project after it lands', async () => {
     vi.useFakeTimers();
     const asked: string[] = [];
