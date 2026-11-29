@@ -1,6 +1,6 @@
 import type { ProjectsFolder } from '../../../../application/project';
 import { strings } from '../../../strings/strings';
-import { thePauseBeforeReading } from './start-a-project';
+import { theNameReads } from './start-a-project';
 
 export interface StartAProjectHooks {
   readonly folder: ProjectsFolder;
@@ -42,44 +42,22 @@ export const renderStartAProject = (hooks: StartAProjectHooks): StartAProject =>
 
   let starting = false;
   let made: string | undefined;
-  let scheduled: NodeJS.Timeout | undefined;
-  let reading: Promise<void> | undefined;
 
   const showTheName = (name: string | undefined): void => {
     said.hidden = name === undefined;
     if (name !== undefined) named.textContent = name;
   };
 
-  const readTheName = (): Promise<void> => {
-    const typed = title.value;
-    const read = (reading ?? Promise.resolve()).then(async () => {
-      if (title.value !== typed) return;
-      const name = await hooks.folder.freeNameFor(typed).catch(() => undefined);
-      if (made === undefined && title.value === typed) showTheName(name);
-    });
-    reading = read;
-    void read.then(() => {
-      if (reading === read) reading = undefined;
-    });
-    return read;
-  };
+  const reads = theNameReads(
+    hooks.folder,
+    () => title.value,
+    () => made === undefined,
+    showTheName,
+  );
 
-  const readAtOnce = (): Promise<void> => {
-    if (scheduled === undefined) return reading ?? Promise.resolve();
-    clearTimeout(scheduled);
-    scheduled = undefined;
-    return readTheName();
-  };
+  void reads.readTheName();
 
-  void readTheName();
-
-  title.addEventListener('input', () => {
-    clearTimeout(scheduled);
-    scheduled = setTimeout(() => {
-      scheduled = undefined;
-      void readTheName();
-    }, thePauseBeforeReading);
-  });
+  title.addEventListener('input', () => reads.readAfterThePause());
 
   const startTheProject = async (): Promise<void> => {
     starting = true;
@@ -88,7 +66,7 @@ export const renderStartAProject = (hooks: StartAProjectHooks): StartAProject =>
     try {
       if (made === undefined) {
         title.readOnly = true;
-        await readAtOnce();
+        await reads.readAtOnce();
         const name = await hooks.folder.start(typed);
         made = typed;
         title.value = made;
