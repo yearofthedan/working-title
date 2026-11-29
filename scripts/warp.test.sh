@@ -20,6 +20,12 @@ run_warp_in() {
   status=0
   (cd "$1" && "$root/scripts/warp") >"$work/out" 2>"$work/err" || status=$?
 }
+run_do_in() {
+  status=0
+  directory=$1
+  shift
+  (cd "$directory" && "$root/do" "$@") >"$work/out" 2>"$work/err" || status=$?
+}
 
 advisory() {
   if [ "$status" -eq 0 ]; then ok "$1"; else no "$1 (exit $status)"; fi
@@ -74,5 +80,9 @@ export const two = card;"
 run_warp
 expect_out 'No findings' "an import inside a module is allowed"
 not_out 'plain.ts' "the rule says nothing where the reach allows it"
+
+run_do_in "$project" warp model
+expect_status 0 "a subcommand reaches warp through the wrapper"
+expect_out 'src/ui' "the modules the config declares are read back"
 
 finish
