@@ -5,8 +5,8 @@ overrides:
   # override when the core takes a typed-rest-client that allows 6.16.0, as 3.1.1 does.
   qs@*: 6.17.1
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.5.0
-  vite-plus: 1.5.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
 # The peer rule (https://pnpm.io/settings/peer-dependencies#peerdependencyrules)
 # accepts any vite version, because the core's own version number falls outside
 # the ranges other packages ask for. A dependency that needs a newer Vite than
@@ -35,10 +35,13 @@ minimumReleaseAge: 4320
 # hijacked account publishing looks like (https://pnpm.io/settings/dependency-resolution#trustpolicy).
 trustPolicy: no-downgrade
 # Why each stays: no other release of @trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1
-# works for workbox-build@7.4.1, and Babel 7 requires semver@6.3.1.
+# works for workbox-build@7.4.1, and Babel 7 requires semver@6.3.1. tsrs@7.1.0-beta.tsrs4 is what
+# vite-plus@1.8.0 pins, and pnpm reads it as a downgrade although its publisher, provenance and
+# signing key match tsrs2 and tsrs5; it leaves when Vite+ pins a revision pnpm accepts.
 trustPolicyExclude:
   - '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1'
   - semver@6.3.1
+  - tsrs@7.1.0-beta.tsrs4
 minimumReleaseAgeExclude:
   # Renovate security update: qs@6.16.1
   - qs@6.16.1
