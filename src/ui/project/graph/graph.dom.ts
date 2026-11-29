@@ -41,7 +41,9 @@ export interface Graph {
   stop(): void;
 }
 
-const arrowKeys: Readonly<Record<string, 'up' | 'down' | 'left' | 'right'>> = {
+type Arrow = 'up' | 'down' | 'left' | 'right';
+
+const arrowKeys: Readonly<Record<string, Arrow>> = {
   ArrowUp: 'up',
   ArrowDown: 'down',
   ArrowLeft: 'left',
@@ -353,30 +355,39 @@ const addUnder = async (st: State, pieceId: string): Promise<void> => {
   card.enter();
 };
 
+const theFocusInAnotherRow = (
+  st: State,
+  target: EventTarget | null,
+): { row: Row; focused: string } | undefined => {
+  const focused = pieceHolding(st, target);
+  const row = rowOf(st, focused);
+  if (focused === undefined || row === undefined) return undefined;
+  if (focused === st.current || row.ids.includes(st.current)) return undefined;
+  return { row, focused };
+};
+
+const moveOnAnArrow = (st: State, target: EventTarget | null, where: Arrow): void => {
+  const beside = theFocusInAnotherRow(st, target);
+  if (beside !== undefined) {
+    if (where === 'left' || where === 'right') {
+      const to = along(beside.row, beside.focused, where);
+      if (to !== undefined) goTo(st, to);
+    }
+    return;
+  }
+  const to = moveFrom(st.entries, st.current, where, st.lastVisited);
+  if (to !== undefined) goTo(st, to);
+};
+
 const keysOn = (st: State): ((event: KeyboardEvent) => void) => {
   const onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target;
     if (target instanceof HTMLTextAreaElement) return;
-
     const where = arrowKeys[event.key];
     if (where === undefined) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
-    const focused = pieceHolding(st, target);
-    const row = rowOf(st, focused);
-    if (
-      focused !== undefined &&
-      focused !== st.current &&
-      row !== undefined &&
-      !row.ids.includes(st.current)
-    ) {
-      if (where === 'up' || where === 'down') return;
-      const to = along(row, focused, where);
-      if (to !== undefined) goTo(st, to);
-      return;
-    }
-    const to = moveFrom(st.entries, st.current, where, st.lastVisited);
-    if (to !== undefined) goTo(st, to);
+    moveOnAnArrow(st, target, where);
   };
   return onKeyDown;
 };
