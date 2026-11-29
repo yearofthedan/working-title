@@ -13,8 +13,8 @@ interface CardHooks {
   readonly openBeside: () => void;
 }
 
-export interface Reach {
-  readonly card: boolean;
+export interface Focus {
+  readonly element: boolean;
   readonly fields: boolean;
   readonly name: boolean;
 }
@@ -22,7 +22,7 @@ export interface Reach {
 export interface CardState {
   readonly piece: PieceView;
   readonly look: CardLook;
-  readonly reach: Reach;
+  readonly focus: Focus;
   readonly open: boolean;
   readonly shown: { readonly facetId: string; readonly text: string } | undefined;
 }
@@ -214,10 +214,10 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       else element.removeAttribute('aria-current');
       if (current) element.setAttribute('aria-describedby', keys.id);
       else element.removeAttribute('aria-describedby');
-      element.tabIndex = state.reach.card ? 0 : -1;
-      for (const one of fieldsOf(element)) one.tabIndex = state.reach.fields ? 0 : -1;
+      element.tabIndex = state.focus.element ? 0 : -1;
+      for (const one of fieldsOf(element)) one.tabIndex = state.focus.fields ? 0 : -1;
       const name = nameButtonIn(element);
-      if (name !== null) name.tabIndex = state.reach.name ? 0 : -1;
+      if (name !== null) name.tabIndex = state.focus.name ? 0 : -1;
       open?.setAttribute('aria-pressed', state.open ? 'true' : 'false');
       const shown = state.shown;
       if (shown !== undefined) {

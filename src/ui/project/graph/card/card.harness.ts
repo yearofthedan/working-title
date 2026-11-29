@@ -33,7 +33,7 @@ export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
   card.update({
     piece,
     look: as,
-    reach: { card: true, fields: true, name: false },
+    focus: { element: true, fields: true, name: false },
     open: false,
     shown: undefined,
   });

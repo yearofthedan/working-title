@@ -67,7 +67,7 @@ interface State {
   watcher: ResizeObserver | undefined;
   watching: Card | undefined;
   replacing: boolean;
-  readonly reach: Map<string, CardState['reach']>;
+  readonly focus: Map<string, CardState['focus']>;
   readonly shown: Map<string, { facetId: string; text: string }>;
   open: string | undefined;
 }
@@ -207,17 +207,17 @@ const cursorInCard = (st: State): boolean => {
   return card !== undefined && at !== null && at !== card.element && card.contains(at);
 };
 
-const setReach = (st: State): void => {
+const setFocus = (st: State): void => {
   const fields = cursorInCard(st) ? st.current : undefined;
   for (const id of st.cards.keys()) {
-    st.reach.set(id, { card: false, fields: id === fields, name: false });
+    st.focus.set(id, { element: false, fields: id === fields, name: false });
   }
   for (const row of st.rows) {
     const stop = row.ids.includes(st.current) ? st.current : rowStop(row, st.showable);
     for (const id of row.ids) {
       const isStop = id === stop;
-      st.reach.set(id, {
-        card: isStop && id === st.current,
+      st.focus.set(id, {
+        element: isStop && id === st.current,
         fields: id === fields,
         name: isStop && id !== st.current,
       });
@@ -232,7 +232,7 @@ const push = (st: State, id: string): void => {
   card.update({
     piece: entry.piece,
     look: drawnAs(st.entries, st.current, id),
-    reach: st.reach.get(id) ?? { card: false, fields: false, name: false },
+    focus: st.focus.get(id) ?? { element: false, fields: false, name: false },
     open: st.open === id,
     shown: st.shown.get(id),
   });
@@ -275,7 +275,7 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
     element.remove();
     st.rowElements.delete(name);
   }
-  setReach(st);
+  setFocus(st);
   slide(st);
 };
 
@@ -413,7 +413,7 @@ const keysOn = (st: State): ((event: KeyboardEvent) => void) => {
 
 const focusOn = (st: State): (() => void) => {
   const onFocusMove = (): void => {
-    setReach(st);
+    setFocus(st);
     pushAll(st);
     slide(st);
   };
@@ -441,7 +441,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     watcher: undefined,
     watching: undefined,
     replacing: false,
-    reach: new Map(),
+    focus: new Map(),
     shown: new Map(),
     open: undefined,
   };
