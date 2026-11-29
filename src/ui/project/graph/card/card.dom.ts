@@ -13,12 +13,25 @@ interface CardHooks {
   readonly openBeside: () => void;
 }
 
+export interface Reach {
+  readonly card: boolean;
+  readonly fields: boolean;
+  readonly name: boolean;
+}
+
+export interface CardState {
+  readonly piece: PieceView;
+  readonly look: CardLook;
+  readonly reach: Reach;
+  readonly open: boolean;
+  readonly shown: { readonly facetId: string; readonly text: string } | undefined;
+}
+
 export interface Card {
   readonly element: HTMLElement;
-  settle(piece: PieceView, as: CardLook): void;
-  reachCard(on: boolean): void;
-  reachFields(on: boolean): void;
-  reachName(on: boolean): void;
+  update(state: CardState): void;
+  beforeMeasuring(hidden: boolean): void;
+  afterMeasuring(): void;
   enter(): void;
   minWidth(): number;
   ownWidth(): number;
@@ -32,9 +45,6 @@ export interface Card {
   focus(): void;
   focusOpenBeside(): void;
   contains(node: Node | null): boolean;
-  afterMeasuring(): void;
-  showOpen(on: boolean): void;
-  show(facetId: string, text: string): void;
 }
 
 const fieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
@@ -195,29 +205,35 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
 
   const card: Card = {
     element,
-    settle: (piece, as) => {
-      setHeading(element, piece, as === 'current');
+    update: (state) => {
+      const current = state.look === 'current';
+      setHeading(element, state.piece, current);
+      element.className = state.look;
+      element.inert = state.look === 'hidden';
+      if (current) element.setAttribute('aria-current', 'location');
+      else element.removeAttribute('aria-current');
+      if (current) element.setAttribute('aria-describedby', keys.id);
+      else element.removeAttribute('aria-describedby');
+      element.tabIndex = state.reach.card ? 0 : -1;
+      for (const one of fieldsOf(element)) one.tabIndex = state.reach.fields ? 0 : -1;
+      const name = nameButtonIn(element);
+      if (name !== null) name.tabIndex = state.reach.name ? 0 : -1;
+      open?.setAttribute('aria-pressed', state.open ? 'true' : 'false');
+      const shown = state.shown;
+      if (shown !== undefined) {
+        const made = facets.find((facet) => facet.id === shown.facetId);
+        if (made !== undefined && made.input.value !== shown.text) {
+          made.input.value = shown.text;
+          made.shown.textContent = shown.text;
+        }
+      }
+    },
+    beforeMeasuring: (hidden) => {
       element.style.transitionProperty = whileMeasuring(
         getComputedStyle(element).transitionProperty,
-        as === 'hidden',
+        hidden,
       );
       element.style.height = '';
-      element.className = as;
-      element.inert = as === 'hidden';
-      if (as === 'current') element.setAttribute('aria-current', 'location');
-      else element.removeAttribute('aria-current');
-      if (as === 'current') element.setAttribute('aria-describedby', keys.id);
-      else element.removeAttribute('aria-describedby');
-    },
-    reachCard: (on) => {
-      element.tabIndex = on ? 0 : -1;
-    },
-    reachFields: (on) => {
-      for (const one of fieldsOf(element)) one.tabIndex = on ? 0 : -1;
-    },
-    reachName: (on) => {
-      const button = nameButtonIn(element);
-      if (button !== null) button.tabIndex = on ? 0 : -1;
     },
     enter: () => element.querySelector('textarea')?.focus({ preventScroll: true }),
     minWidth: () => {
@@ -260,13 +276,6 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
     contains: (node) => element.contains(node),
     afterMeasuring: () => {
       element.style.transitionProperty = '';
-    },
-    showOpen: (on) => open?.setAttribute('aria-pressed', on ? 'true' : 'false'),
-    show: (facetId, text) => {
-      const made = facets.find((facet) => facet.id === facetId);
-      if (made === undefined || made.input.value === text) return;
-      made.input.value = text;
-      made.shown.textContent = text;
     },
   };
   element.addEventListener('keydown', keysOnTheCard(card, hooks.current));
