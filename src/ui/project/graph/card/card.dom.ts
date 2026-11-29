@@ -170,7 +170,16 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
   return onKeyDown;
 };
 
-export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
+interface CardParts {
+  readonly element: HTMLFieldSetElement;
+  readonly legend: HTMLElement;
+  readonly heading: HTMLElement;
+  readonly facets: readonly FacetField[];
+  readonly open: HTMLElement | undefined;
+  readonly keys: HTMLElement;
+}
+
+const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
   const element = document.createElement('fieldset');
   element.tabIndex = -1;
   const legend = document.createElement('legend');
@@ -203,31 +212,39 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
     hooks.goTo(event.target instanceof HTMLTextAreaElement ? event.target : undefined);
   });
 
+  return { element, legend, heading, facets, open, keys };
+};
+
+const applyState = ({ element, facets, open, keys }: CardParts, state: CardState): void => {
+  const current = state.look === 'current';
+  setHeading(element, state.piece, current);
+  element.className = state.look;
+  element.inert = state.look === 'hidden';
+  if (current) element.setAttribute('aria-current', 'location');
+  else element.removeAttribute('aria-current');
+  if (current) element.setAttribute('aria-describedby', keys.id);
+  else element.removeAttribute('aria-describedby');
+  element.tabIndex = state.focus.element ? 0 : -1;
+  for (const one of fieldsOf(element)) one.tabIndex = state.focus.fields ? 0 : -1;
+  const name = nameButtonIn(element);
+  if (name !== null) name.tabIndex = state.focus.name ? 0 : -1;
+  open?.setAttribute('aria-pressed', state.open ? 'true' : 'false');
+  const shown = state.shown;
+  if (shown === undefined) return;
+  const made = facets.find((facet) => facet.id === shown.facetId);
+  if (made !== undefined && made.input.value !== shown.text) {
+    made.input.value = shown.text;
+    made.shown.textContent = shown.text;
+  }
+};
+
+export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
+  const parts = buildCard(piece, hooks);
+  const { element, legend, heading, open } = parts;
+
   const card: Card = {
     element,
-    update: (state) => {
-      const current = state.look === 'current';
-      setHeading(element, state.piece, current);
-      element.className = state.look;
-      element.inert = state.look === 'hidden';
-      if (current) element.setAttribute('aria-current', 'location');
-      else element.removeAttribute('aria-current');
-      if (current) element.setAttribute('aria-describedby', keys.id);
-      else element.removeAttribute('aria-describedby');
-      element.tabIndex = state.focus.element ? 0 : -1;
-      for (const one of fieldsOf(element)) one.tabIndex = state.focus.fields ? 0 : -1;
-      const name = nameButtonIn(element);
-      if (name !== null) name.tabIndex = state.focus.name ? 0 : -1;
-      open?.setAttribute('aria-pressed', state.open ? 'true' : 'false');
-      const shown = state.shown;
-      if (shown !== undefined) {
-        const made = facets.find((facet) => facet.id === shown.facetId);
-        if (made !== undefined && made.input.value !== shown.text) {
-          made.input.value = shown.text;
-          made.shown.textContent = shown.text;
-        }
-      }
-    },
+    update: (state) => applyState(parts, state),
     beforeMeasuring: (hidden) => {
       element.style.transitionProperty = whileMeasuring(
         getComputedStyle(element).transitionProperty,
