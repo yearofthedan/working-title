@@ -1,5 +1,4 @@
 import type { PieceView } from '../../../application/project';
-import type { CardLook } from './card/card';
 import { strings } from '../../strings/strings';
 
 export interface Entry {
@@ -19,7 +18,9 @@ export const treeOf = (root: PieceView, level = 0, parentId?: string): readonly 
 export const childrenOf = (entries: readonly Entry[], id: string): readonly Entry[] =>
   entries.filter((entry) => entry.parentId === id);
 
-export const drawnAs = (entries: readonly Entry[], current: string, id: string): CardLook => {
+export type Look = 'current' | 'card' | 'chip' | 'hidden';
+
+export const drawnAs = (entries: readonly Entry[], current: string, id: string): Look => {
   const parent = entryOf(entries, current)!.parentId;
   if (id === current) return 'current';
   if (id === parent || entryOf(entries, id)!.parentId === current) return 'card';
