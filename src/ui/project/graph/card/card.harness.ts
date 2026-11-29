@@ -30,9 +30,13 @@ export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
     addChild: hooks.addChild ?? (() => undefined),
     openBeside: hooks.openBeside ?? (() => undefined),
   });
-  card.settle(piece, as);
-  card.reachCard(true);
-  card.reachFields(true);
+  card.update({
+    piece,
+    look: as,
+    focus: { element: true, fields: true, name: false },
+    open: false,
+    shown: undefined,
+  });
   main.append(card.element);
   return card;
 };
