@@ -48,12 +48,11 @@ root:
     provides:
       [
         domain,
-        seed,
-        drivers.contract,
-        folders,
-        runner,
-        staging,
-        registrations,
+        helpers.seed,
+        helpers.contract,
+        helpers.folders,
+        helpers.runner,
+        helpers.staging,
         ui,
         startUp,
         npm:vite-plus,
@@ -62,29 +61,25 @@ root:
         'node:*',
       ]
     modules:
-      seed: { dir: src/test-helpers/seed, dependencies: [domain, methods, ports] }
-      drivers:
-        dir: src/test-helpers/drivers
-        exposes: [contract, playwright]
+      helpers:
+        dir: src/test-helpers
+        exposes: [seed, contract, playwright, folders, runner, staging]
         modules:
-          contract: { files: [driver.ts, narrowing.ts], exposes: all }
+          seed: { dir: seed, dependencies: [domain, methods, ports] }
+          contract: { files: [drivers/driver.ts, drivers/narrowing.ts], exposes: all }
           playwright:
             {
-              files: playwright.driver.ts,
+              files: drivers/playwright.driver.ts,
               dependencies: [contract, adapters, npm:@playwright/test],
               exposes: all,
             }
-      folders: { dir: src/test-helpers/folders, dependencies: [drivers, adapters, methods, ports] }
-      runner: { dir: src/test-helpers/runner, dependencies: [drivers, folders, 'node:*'] }
-      registrations: { files: src/test-helpers/*.ts, dependencies: [npm:vite-plus] }
-      staging:
-        {
-          dir: src/test-helpers/staging,
-          dependencies: [adapters, drivers, ports, seed, ui, startUp, npm:vite-plus],
-        }
+          folders: { dir: folders, dependencies: [contract, adapters, methods, ports] }
+          runner: { dir: runner, dependencies: [contract, folders, 'node:*'] }
+          registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
+          staging: { dir: staging, dependencies: [adapters, contract, ports, seed, ui, startUp, npm:vite-plus] }
       tests: { files: 'src/**/*.test.ts' }
       scripts: { files: 'scripts/*.test.ts' }
-      e2e: { dir: e2e, dependencies: [ui, drivers.playwright] }
+      e2e: { dir: e2e, dependencies: [ui, helpers.playwright] }
 
 archetypes:
   component:
