@@ -1,5 +1,8 @@
+plugins: { wt: ./warp/dsl-on-the-driver.ts }
 root:
-  ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
+  ruleset:
+    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    rules: { wt/dsl-on-the-driver: on }
   modules:
     domain: { dir: src/domain, exposes: all }
     ports: { dir: src/ports, dependencies: [domain], exposes: all }
@@ -21,7 +24,11 @@ root:
       dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
       exposes: all
       ruleset: { rules: { module-dependencies: off } }
-    lint: { dir: lint, dependencies: ['node:*', npm:vite-plus], exposes: all }
+    lint:
+      dir: lint
+      dependencies: ['node:child_process', 'node:fs', 'node:path', npm:vite-plus]
+      exposes: all
+    warpRules: { dir: warp, dependencies: [npm:@yearofthedan/warp, npm:vite-plus] }
     tooling:
       files: '*.ts'
       dependencies:
@@ -31,7 +38,10 @@ root:
           npm:vite-plugin-pwa,
           npm:@vitest/browser-playwright,
           npm:@playwright/test,
-          'node:*',
+          'node:child_process',
+          'node:fs',
+          'node:os',
+          'node:path',
         ]
   test:
     ruleset: [warp:test]
