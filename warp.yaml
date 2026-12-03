@@ -9,7 +9,13 @@ root:
       dir: src/adapters
       dependencies: [domain, ports]
       exposes: { files: [file-system-folders.ts, local-storage-project-store.ts, folder-name.ts] }
-    ui: { dir: src/ui, archetype: ui, dependencies: [application, ports, adapters, methods] }
+    ui:
+      {
+        dir: src/ui,
+        archetype: ui,
+        dependencies: [application, methods],
+        test: { dependencies: [ports, adapters] },
+      }
     startUp:
       files: src/*.ts
       dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
@@ -28,12 +34,12 @@ root:
           'node:*',
         ]
   test:
-    ruleset: { extends: [warp:test], rules: { file-cohesion: off } }
+    ruleset: [warp:test]
     provides:
       [
         domain,
         seed,
-        drivers,
+        drivers.contract,
         folders,
         runner,
         staging,
@@ -47,7 +53,17 @@ root:
       ]
     modules:
       seed: { dir: src/test-helpers/seed, dependencies: [domain, methods, ports] }
-      drivers: { dir: src/test-helpers/drivers, dependencies: [adapters, npm:@playwright/test] }
+      drivers:
+        dir: src/test-helpers/drivers
+        exposes: [contract, playwright]
+        modules:
+          contract: { files: [driver.ts, narrowing.ts], exposes: all }
+          playwright:
+            {
+              files: playwright.driver.ts,
+              dependencies: [contract, adapters, npm:@playwright/test],
+              exposes: all,
+            }
       folders: { dir: src/test-helpers/folders, dependencies: [drivers, adapters, methods, ports] }
       runner: { dir: src/test-helpers/runner, dependencies: [drivers, folders, 'node:*'] }
       registrations: { files: src/test-helpers/*.ts, dependencies: [npm:vite-plus] }
@@ -58,19 +74,20 @@ root:
         }
       tests: { files: 'src/**/*.test.ts' }
       scripts: { files: 'scripts/*.test.ts' }
-      e2e: { dir: e2e, dependencies: [ui] }
+      e2e: { dir: e2e, dependencies: [ui, drivers.playwright] }
 
 archetypes:
   component:
     marker: '{name}.dom.ts'
-    requires: [strings, icons, shared, header, ports, adapters, methods, application]
+    requires: [strings, icons, shared, header, methods, application]
     exposes: [render]
     modules:
       subcomponent:
         {
           dir: '*',
           archetype: component,
-          dependencies: [strings, icons, shared, header, ports, adapters, methods, application],
+          dependencies: [strings, icons, shared, header, methods, application],
+          test: { dependencies: [ports, adapters, testHelpers] },
         }
       logic: { files: '*.ts', dependencies: [strings, application, methods], exposes: all }
       render:
@@ -79,17 +96,19 @@ archetypes:
           [logic, subcomponent.render, strings, icons, shared, header, application, methods]
         exposes: all
     test:
-      exposes: [tests, subcomponent]
-      provides: [tests, helpers]
+      requires: [ports, adapters, testHelpers]
+      exposes: [tests, language, subcomponent]
+      provides: [tests, language, helpers]
       modules:
+        language: { files: '*.dsl.ts' }
         tests:
-          files: ['*.test.ts', '*.dsl.ts', '*.harness.ts', '*.test-page.ts']
-          dependencies: [helpers, application]
-        helpers: { dir: test-helpers }
+          files: ['*.test.ts', '*.harness.ts', '*.test-page.ts']
+          dependencies: [language, helpers, application, testHelpers.browserDriver]
+        helpers: { dir: test-helpers, dependencies: [ports, adapters] }
 
   ui:
     exposes: all
-    requires: [application, ports, adapters, methods]
+    requires: [application, methods]
     modules:
       strings: { dir: strings, exposes: { files: [strings.ts] } }
       icons: { dir: icons, exposes: all }
@@ -99,11 +118,25 @@ archetypes:
       components:
         dir: '*'
         archetype: component
-        dependencies: [strings, icons, shared, header, ports, adapters, methods, application]
-        ruleset: { rules: { export-spread: { max: 3 } } }
+        dependencies: [strings, icons, shared, header, methods, application]
+        ruleset:
+          {
+            rules:
+              {
+                export-spread: { ignore: [strings] },
+                module-dependencies: { ignore: [strings, icons, shared] },
+              },
+          }
+        test: { dependencies: [ports, adapters, testHelpers] }
     test:
+      requires: [ports, adapters]
       exposes: [components]
-      provides: [testHelpers, components.tests]
+      provides: [testHelpers.kit, components.tests]
       modules:
-        testHelpers: { dir: test-helpers }
+        testHelpers:
+          dir: test-helpers
+          exposes: [browserDriver, kit]
+          modules:
+            browserDriver: { files: vitest-browser.driver.ts, exposes: all }
+            kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
         tests: { files: '*.test.ts' }
