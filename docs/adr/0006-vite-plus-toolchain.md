@@ -18,7 +18,7 @@ Which tools format, lint, type-check and test the code, and run the git hooks?
 | --- | --- | --- | --- | --- | --- |
 | Vite+: Vite, Vitest, Oxlint, Oxfmt and hooks in one package | Restricted imports and globals per folder; custom rules as JS plugins, in [alpha](https://oxc.rs/docs/guide/usage/linter/js-plugins) | One config, one command | One version for all of them | 1.x | Tests import `vite-plus/test`; rules are Oxlint's |
 | Vite and Vitest, with ESLint, Prettier and a hook manager | Restricted imports, [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) and custom rules, all stable | Four configs | Four versions | Settled | Tests import `vitest`; rules are ESLint's, which Oxlint's JS plugins also run |
-| Vite and Vitest, with Biome and a hook manager | Restricted imports and globals per folder; custom rules as [GritQL plugins](https://github.com/biomejs/website/blob/main/src/content/docs/en/linter/plugins.mdx) | Three configs | Three versions | 2.x | Tests import `vitest`; rules are Biome's |
+| Vite and Vitest, with Biome and a hook manager | Restricted imports and globals per folder; custom rules as [GritQL plugins](https://biomejs.dev/linter/plugins/) | Three configs | Three versions | 2.x | Tests import `vitest`; rules are Biome's |
 
 ## Decision
 
