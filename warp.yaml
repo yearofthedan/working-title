@@ -53,7 +53,6 @@ root:
         helpers.folders,
         helpers.runner,
         helpers.staging,
-        ui,
         startUp,
         npm:vite-plus,
         npm:@playwright/test,
@@ -76,10 +75,14 @@ root:
           folders: { dir: folders, dependencies: [contract, adapters, methods, ports] }
           runner: { dir: runner, dependencies: [contract, folders, 'node:*'] }
           registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
-          staging: { dir: staging, dependencies: [adapters, contract, ports, seed, ui, startUp, npm:vite-plus] }
-      tests: { files: 'src/**/*.test.ts' }
+          staging:
+            {
+              dir: staging,
+              dependencies: [adapters, contract, ports, seed, ui, startUp, npm:vite-plus],
+            }
+      tests: { files: 'src/**/*.test.ts', of: [self] }
       scripts: { files: 'scripts/*.test.ts' }
-      e2e: { dir: e2e, dependencies: [ui, helpers.playwright] }
+      e2e: { dir: e2e, dependencies: [ui, adapters, helpers.playwright] }
 
 archetypes:
   component:
@@ -94,22 +97,26 @@ archetypes:
           dependencies: [strings, icons, shared, header, methods, application],
           test: { dependencies: [ports, adapters, testHelpers] },
         }
-      logic: { files: '*.ts', dependencies: [strings, application, methods], exposes: all }
+      logic: { files: '*.ts', dependencies: [strings, application], exposes: all }
       render:
         files: '{name}.dom.ts'
-        dependencies:
-          [logic, subcomponent.render, strings, icons, shared, header, application, methods]
+        dependencies: [logic, subcomponent.render, strings, icons, shared, header, application]
         exposes: all
     test:
       requires: [ports, adapters, testHelpers]
-      exposes: [tests, language, subcomponent]
+      exposes: [tests, language, helpers, subcomponent]
       provides: [tests, language, helpers]
       modules:
-        language: { files: '*.dsl.ts' }
+        language: { files: '*.dsl.ts', dependencies: [subcomponent.language] }
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.test-page.ts']
+          of: [self]
           dependencies: [language, helpers, application, testHelpers.browserDriver]
-        helpers: { dir: test-helpers, dependencies: [ports, adapters] }
+        helpers:
+          {
+            dir: test-helpers,
+            dependencies: [subcomponent.tests, application, methods, ports, adapters],
+          }
 
   ui:
     exposes: all
@@ -135,8 +142,8 @@ archetypes:
         test: { dependencies: [ports, adapters, testHelpers] }
     test:
       requires: [ports, adapters]
-      exposes: [components]
-      provides: [testHelpers.kit, components.tests]
+      exposes: [components, startUp]
+      provides: [testHelpers.kit]
       modules:
         testHelpers:
           dir: test-helpers
@@ -144,4 +151,8 @@ archetypes:
           modules:
             browserDriver: { files: vitest-browser.driver.ts, exposes: all }
             kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
-        tests: { files: '*.test.ts' }
+        tests: { files: '*.test.ts', of: [self] }
+        startUp:
+          files:
+            [start-up.component.test.ts, start-up.dsl.test.ts, start-up.dsl.ts, start-up.harness.ts]
+          dependencies: [components, header, testHelpers.browserDriver]
