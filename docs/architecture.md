@@ -7,7 +7,7 @@ working-title is a web app that runs entirely in the writer's desktop browser. T
 
 ## The layers
 
-The code is split into layers, and dependencies point inward ([ADR 2](adr/0002-hexagonal-layers.md)): the UI calls only the application, the application and the adapters meet only at the ports, and the domain depends on nothing outside itself. Where each layer's folder is: [project structure](project-structure.md#the-parts).
+The code is split into layers, and dependencies point inward ([ADR 2](adr/0002-hexagonal-layers.md)): the UI calls only the application, the application and the adapters meet only at the ports, and the domain depends on nothing outside itself. Where each layer's folder is: [warp.yaml](../warp.yaml).
 
 ```
 UI ──► application ──► domain
