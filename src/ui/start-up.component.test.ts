@@ -1,27 +1,27 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
-import { settled } from '../../test-helpers/drivers/driver';
-import { easesOut } from './test-helpers/frames';
-import { laidOut } from '../../test-helpers/staging/graph-page';
-import { playScenarioFiles } from './test-helpers/scenario-entry';
-import { aProject, beat, inMemory, scene, story } from '../../test-helpers/seed/seed';
-import { theProjectsFolderName } from '../test-helpers/folders';
-import { thePage } from '../../test-helpers/staging/staging';
-import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
-import { nameOf, theCard, timesDrawn } from './graph/card/card.test-page';
-import { everyCard } from './graph/graph.test-page';
-import { thePanelOn } from './panel/panel.test-page';
-import { yourProjects } from '../your-projects/your-projects.test-page';
-import { startApp } from '../../app';
-import { type ProjectWriter } from './project.dsl';
+import { settled } from '../test-helpers/drivers/driver';
+import { easesOut } from './project/test-helpers/frames';
+import { laidOut } from '../test-helpers/staging/graph-page';
+import { playScenarioFiles } from './project/test-helpers/scenario-entry';
+import { aProject, beat, inMemory, scene, story } from '../test-helpers/seed/seed';
+import { theProjectsFolderName } from './test-helpers/folders';
+import { thePage } from '../test-helpers/staging/staging';
+import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
+import { nameOf, theCard, timesDrawn } from './project/graph/card/card.test-page';
+import { everyCard } from './project/graph/graph.test-page';
+import { thePanelOn } from './project/panel/panel.test-page';
+import { yourProjects } from './your-projects/your-projects.test-page';
+import { startApp } from '../app';
+import { type ProjectWriter } from './start-up.dsl';
 import {
   projectScenarioHarness,
   projectScenarioSteps,
   pageWith,
   theAppWaitingForANewVersion,
   theAppWithoutAProject,
-} from './project.harness';
-import { theHeader, thePageHolds } from './project.test-page';
+} from './start-up.harness';
+import { theHeader, thePageHolds } from './project/project.test-page';
 import {
   bottomOf,
   boxOf,
@@ -33,9 +33,9 @@ import {
   rightOf,
   topOf,
   widthOf,
-} from './test-helpers/measures';
-import { aPageWithoutAMain, fading, moving, narrowThePane } from './test-helpers/staging';
-import { holdingSaves } from './test-helpers/seed';
+} from './project/test-helpers/measures';
+import { aPageWithoutAMain, fading, moving, narrowThePane } from './project/test-helpers/staging';
+import { holdingSaves } from './project/test-helpers/seed';
 
 const theStory = "A widow hunts the man who sank her husband's ship";
 
@@ -653,7 +653,7 @@ describe('the page drawn again', () => {
   });
 });
 
-const files = import.meta.glob<string>('/src/ui/project/scenarios/*.approved.md', {
+const files = import.meta.glob<string>('/src/ui/scenarios/*.approved.md', {
   query: '?raw',
   import: 'default',
   eager: true,

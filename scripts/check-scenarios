@@ -1,0 +1,17 @@
+#!/bin/sh
+# help: Refuse a scenarios/ folder with no *.component.test.ts beside it that reads it.
+
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+. "$root/scripts/_scenario-entry"
+
+status=0
+for folder in $(find src -path '*/scenarios/*.approved.md' -exec dirname {} \; | sort -u); do
+  if [ -z "$(scenario_entry "$folder")" ]; then
+    echo "$folder has no test beside it that reads it (a *.component.test.ts with its glob)" >&2
+    status=1
+  fi
+done
+[ "$status" -eq 0 ] && echo "every scenarios/ folder has a test beside it that reads it"
+exit "$status"
