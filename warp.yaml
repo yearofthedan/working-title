@@ -1,11 +1,11 @@
-# The modules of this repository and the imports between them; `./do warp model` prints how it reads.
-# Outside every module: index.html, the page src/main.ts loads into; public/, the app's icons;
-# designs/, the designs of stories not built yet; docs/, the pages (docs/README.md lists them);
-# scripts/, one file per ./do task, named for it, where a leading _ marks a helper or its data;
-# and the root config: package.json, tsconfig.json, vite.config.ts, playwright.config.ts,
-# stryker.config.mjs, renovate.json, pnpm-workspace.yaml and the dotfiles.
 plugins: { wt: ./warp/dsl-on-the-driver.ts }
 root:
+  description: >-
+    The app, its tests and its tooling; `./do warp model` prints how warp reads them. Outside every module:
+    index.html, the page src/main.ts loads into; public/, the app's icons; designs/, the designs of stories not built
+    yet; docs/, the pages (docs/README.md lists them); scripts/, one file per ./do task, named for it, where a leading
+    _ marks a helper or its data; and the root config: package.json, tsconfig.json, vite.config.ts,
+    playwright.config.ts, stryker.config.mjs, renovate.json, pnpm-workspace.yaml and the dotfiles.
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { wt/dsl-on-the-driver: on }
@@ -18,29 +18,30 @@ root:
       dir: src/adapters
       dependencies: [domain, ports]
       exposes: { files: [file-system-folders.ts, local-storage-project-store.ts, folder-name.ts] }
-    # The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's
-    # layout and each component's styles, and imports src/tokens.css (the design tokens),
-    # src/reset.css (the browser defaults reset) and src/ui/header/header.css, beside its component.
     ui:
-      {
-        dir: src/ui,
-        archetype: ui,
-        dependencies: [application, methods],
-        test: { dependencies: [ports, adapters] },
-      }
-    # src/main.ts registers the service worker and starts the app; src/app.ts places the screens.
+      description: >-
+        The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's layout and each
+        component's styles, and imports src/tokens.css (the design tokens), src/reset.css (the browser defaults reset)
+        and src/ui/header/header.css, beside its component.
+      dir: src/ui
+      archetype: ui
+      dependencies: [application, methods]
+      test: { dependencies: [ports, adapters] }
     main:
+      description: src/main.ts registers the service worker and starts the app; src/app.ts places the screens.
       files: src/*.ts
       dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
       exposes: all
       ruleset: { rules: { module-dependencies: off } }
-    # The lint rules this repository's standards enforce, composed by lint/index.ts.
     lint:
+      description: The lint rules this repository's standards enforce, composed by lint/index.ts.
       dir: lint
       dependencies: ['node:child_process', 'node:fs', 'node:path', npm:vite-plus]
       exposes: all
-    # The plugin rules this file loads.
-    warpRules: { dir: warp, dependencies: [npm:@yearofthedan/warp, npm:vite-plus] }
+    warpRules:
+      description: The plugin rules this file loads.
+      dir: warp
+      dependencies: [npm:@yearofthedan/warp, npm:vite-plus]
     tooling:
       files: '*.ts'
       dependencies:
@@ -86,8 +87,10 @@ root:
             }
           folders: { dir: folders, dependencies: [contract, adapters, methods, ports] }
           runner: { dir: runner, dependencies: [contract, folders, 'node:*'] }
-          # locators.ts and matchers.ts, which every browser test loads.
-          registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
+          registrations:
+            description: locators.ts and matchers.ts, which every browser test loads.
+            files: '*.ts'
+            dependencies: [npm:vite-plus]
           staging:
             {
               dir: staging,
@@ -95,8 +98,10 @@ root:
             }
       tests: { files: 'src/**/*.test.ts', of: [self] }
       scripts: { files: 'scripts/*.test.ts' }
-      # The journeys: *.spec.ts and *.approved.md, played by scenarios.spec.ts.
-      e2e: { dir: e2e, dependencies: [ui, adapters, helpers.playwright] }
+      e2e:
+        description: 'The journeys: *.spec.ts and *.approved.md, played by scenarios.spec.ts.'
+        dir: e2e
+        dependencies: [ui, adapters, helpers.playwright]
 
 archetypes:
   component:
@@ -111,9 +116,13 @@ archetypes:
           dependencies: [strings, icons, shared, header, methods, application],
           test: { dependencies: [ports, adapters, testHelpers] },
         }
-      # <component>.ts holds the logic, with no DOM; <component>.dom.ts builds the component, and
-      # exports only render<Component> and types.
-      logic: { files: '*.ts', dependencies: [strings, application], exposes: all }
+      logic:
+        description: >-
+          <component>.ts holds the logic, with no DOM; <component>.dom.ts builds the component, and exports only
+          render<Component> and types.
+        files: '*.ts'
+        dependencies: [strings, application]
+        exposes: all
       render:
         files: '{name}.dom.ts'
         dependencies: [logic, subcomponent.render, strings, icons, shared, header, application]
@@ -138,8 +147,10 @@ archetypes:
     exposes: all
     requires: [application, methods]
     modules:
-      # Every sentence and label the app shows, in en.ts, typed by strings.ts.
-      strings: { dir: strings, exposes: { files: [strings.ts] } }
+      strings:
+        description: Every sentence and label the app shows, in en.ts, typed by strings.ts.
+        dir: strings
+        exposes: { files: [strings.ts] }
       icons: { dir: icons, exposes: all }
       shared: { files: '*.ts', exposes: all }
       header:
