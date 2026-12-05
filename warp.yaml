@@ -64,17 +64,24 @@ root:
         dir: src/test-helpers
         exposes: [seed, contract, playwright, folders, runner, staging]
         modules:
+          # A project the writer cannot make, its ids, and a method the code runs in place of a real one.
           seed: { dir: seed, dependencies: [domain, methods, ports] }
+          # What a language asks of a driver, and finding by role and label.
           contract: { files: [drivers/driver.ts, drivers/narrowing.ts], exposes: all }
+          # The protocol driver for Playwright.
           playwright:
             {
               files: drivers/playwright.driver.ts,
               dependencies: [contract, adapters, npm:@playwright/test],
               exposes: all,
             }
+          # The folder the writer chose: what it holds, narrowed to the folder or file a step reported,
+          # and the folders on the writer's machine standing in for the one the writer picks.
           folders: { dir: folders, dependencies: [contract, adapters, methods, ports] }
+          # The scenario file, the step table, and what plays them.
           runner: { dir: runner, dependencies: [contract, folders, 'node:*'] }
           registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
+          # A page or a project the writer cannot make, a wait for the page to lay out, and the app opened on it.
           staging:
             {
               dir: staging,
@@ -149,6 +156,7 @@ archetypes:
           dir: test-helpers
           exposes: [browserDriver, kit]
           modules:
+            # The protocol driver for Vitest's browser mode, which only src/ui/ reads.
             browserDriver: { files: vitest-browser.driver.ts, exposes: all }
             kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
         tests: { files: '*.test.ts', of: [self] }
