@@ -39,7 +39,7 @@ A component used only inside another sits in a folder inside the one that holds 
 
 A folder holds the files it needs, not all of them: [src/ui/project/](../src/ui/project/) has no `project.ts`, and [src/ui/project/graph/](../src/ui/project/graph/) adds [layout.ts](../src/ui/project/graph/layout.ts) and its test. [src/ui/header/](../src/ui/header/) adds [header.css](../src/ui/header/header.css), its styles. [src/ui/icons/](../src/ui/icons/) holds one icon per file, each a function returning its `SVGElement`, and [svg.dom.ts](../src/ui/icons/svg.dom.ts), the drawing they are built with; [src/ui/transition.ts](../src/ui/transition.ts) and its test sit at the top of `src/ui/`, outside any component's folder.
 
-A component reaches another only through that component's `render<Component>`, and a type from its plain modules: their values are the component's own. `./do check-names` refuses a `*.dom.ts` that exports anything else, and `./do layers` refuses the import. A component's test code may reach the test code of a component it holds, as [Testing](standards/testing.md#where-test-code-goes) sets out.
+A component reaches another only through that component's `render<Component>`, and a type from its plain modules: their values are the component's own. `./do check-names` refuses a `*.dom.ts` that exports anything else, and warp, in `./do check`, refuses the import. A component's test code may reach the test code of a component it holds, as [Testing](standards/testing.md#where-test-code-goes) sets out.
 
 ## Test code
 
@@ -106,7 +106,7 @@ One file per `./do` task, named for it: `./do check` runs [scripts/check](../scr
 | --- | --- |
 | [index.html](../index.html) | The page `src/main.ts` loads into |
 | [vite.config.ts](../vite.config.ts) | The build, including the service worker, and the test, lint and format settings |
-| [.dependency-cruiser.mjs](../.dependency-cruiser.mjs) | The import rules `./do layers` enforces |
+| [warp.yaml](../warp.yaml) | The modules and the imports between them that `./do warp` holds |
 | [do](../do) | The entry to every task |
 
 The other root files are not code the app runs: the tests of the root configuration and of `./do` ([do.test.ts](../do.test.ts), [do.test.sh](../do.test.sh), [pnpm-workspace.test.ts](../pnpm-workspace.test.ts), [vite.config.test.ts](../vite.config.test.ts)), the docs ([README.md](../README.md), [AGENTS.md](../AGENTS.md), [CONTRIBUTING.md](../CONTRIBUTING.md)), the lockfile ([pnpm-lock.yaml](../pnpm-lock.yaml)), and configuration for a tool: [package.json](../package.json), [tsconfig.json](../tsconfig.json), [playwright.config.ts](../playwright.config.ts), [stryker.config.mjs](../stryker.config.mjs), [stryker.vitest.config.ts](../stryker.vitest.config.ts), [renovate.json](../renovate.json), [pnpm-workspace.yaml](../pnpm-workspace.yaml), [.node-version](../.node-version), [.gitignore](../.gitignore) and [.secretlintrc.json](../.secretlintrc.json).

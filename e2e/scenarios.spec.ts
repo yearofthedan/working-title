@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { playScenarios, type Runner } from '../src/test-helpers/runner/play';
 import { readScenarioFile } from '../src/test-helpers/runner/scenario-file';
-import type { ProjectSees } from '../src/ui/project/project.dsl';
+import type { ProjectSees } from '../src/ui/start-up.dsl';
 import { journeySteps } from './journey.dsl';
 import { newVersionSteps } from './new-version.dsl';
 import { privateBuildOn, test as privateBuildTest } from './private-build';

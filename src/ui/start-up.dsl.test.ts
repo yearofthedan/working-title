@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { recording, storyDrawn } from './test-helpers/recording';
-import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
+import { recording, storyDrawn } from './project/test-helpers/recording';
+import { projectSeesOn, projectSteps, projectWriterOn } from './start-up.dsl';
 
 describe('the app language', () => {
   it('goes to a piece first when adding a scene under it', async () => {

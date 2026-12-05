@@ -1,12 +1,12 @@
 import { expect } from 'vite-plus/test';
-import { type Driver, type Opening } from '../../test-helpers/drivers/driver';
-import { appReadsOnThePage } from './test-helpers/staging';
-import { inMemory, type SeededProject } from '../../test-helpers/seed/seed';
-import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../../test-helpers/folders/folders';
-import { thePage } from '../../test-helpers/staging/staging';
-import { openTheApp, reopenTheApp, type Staging } from '../../test-helpers/staging/the-app';
-import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
-import { type NewVersion } from '../header/header.dom';
+import { type Driver, type Opening } from '../test-helpers/drivers/driver';
+import { appReadsOnThePage } from './project/test-helpers/staging';
+import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
+import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/folders/folders';
+import { thePage } from '../test-helpers/staging/staging';
+import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
+import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
+import { type NewVersion } from './header/header.dom';
 import {
   projectSeesOn,
   projectSteps,
@@ -14,10 +14,10 @@ import {
   type ProjectSees,
   type ProjectWriter,
   type Staged,
-} from './project.dsl';
-import { yourProjects } from '../your-projects/your-projects.test-page';
-import { theHeader } from './project.test-page';
-import { aFolderHoldingProjects, theProjectsFolderName } from '../test-helpers/folders';
+} from './start-up.dsl';
+import { yourProjects } from './your-projects/your-projects.test-page';
+import { theHeader } from './project/project.test-page';
+import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
 
 const stagingTheAppAt = async (
   where: () => readonly string[],

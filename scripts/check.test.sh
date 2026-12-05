@@ -7,11 +7,12 @@ make_copy
 run_copy check
 expect_status 0 "check succeeds when vp does"
 expect_vp 'check' "check runs vp check from node_modules"
-expect_vp 'depcruise --config .*' "check refuses an import out of turn"
+expect_vp 'warp diff origin/main --fail' "check refuses an import warp.yaml does not allow, that the change brings in"
 expect_vp_literal 'secretlint **/*' "check scans the project for secrets"
 expect_vp 'pnpm audit --json' "check audits the lockfile"
 expect_vp 'node .*scripts/_check-links.mjs [^ ]*$' "check refuses a link that does not resolve"
 if grep -q 'follows the convention' "$work/out"; then ok "check refuses a file name that breaks the convention"; else no "check refuses a file name that breaks the convention"; fi
+if grep -q 'has a test beside it' "$work/out"; then ok "check refuses a scenarios folder no test reads"; else no "check refuses a scenarios folder no test reads"; fi
 if grep -q 'opens with its audience and purpose' "$work/out"; then ok "check refuses a docs page that does not open with its audience and purpose"; else no "check refuses a docs page that does not open with its audience and purpose"; fi
 if grep -q 'starts with an allowed prefix' "$work/out"; then ok "check refuses a shell or CSS comment without an allowed prefix"; else no "check refuses a shell or CSS comment without an allowed prefix"; fi
 if grep -q -- '--external' "$VP_LOG"; then no "check asks no site, which cannot block a merge"; else ok "check asks no site, which cannot block a merge"; fi

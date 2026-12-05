@@ -6,7 +6,7 @@ import {
   projectWriterOn,
   type ProjectSees,
   type ProjectWriter,
-} from '../src/ui/project/project.dsl';
+} from '../src/ui/start-up.dsl';
 
 export interface Journey extends ProjectWriter {
   reloads(): Promise<void>;

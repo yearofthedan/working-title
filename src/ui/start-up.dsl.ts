@@ -1,12 +1,12 @@
-import type { AppReads, Driver, Opening } from '../../test-helpers/drivers/driver';
-import { aProject, beat, story, type SeededProject } from '../../test-helpers/seed/seed';
+import type { AppReads, Driver, Opening } from '../test-helpers/drivers/driver';
+import { aProject, beat, story, type SeededProject } from '../test-helpers/seed/seed';
 import {
   reporting,
   reportingFocus,
   wholeTree,
   type Evidence,
   type StepAction,
-} from '../../test-helpers/runner/steps';
+} from '../test-helpers/runner/steps';
 import {
   besideTheGraph,
   clicking,
@@ -18,15 +18,15 @@ import {
   writerOn,
   type Sees,
   type Writer,
-} from './graph/graph.dsl';
-import { panelWriterOn, type PanelWriter } from './panel/panel.dsl';
+} from './project/graph/graph.dsl';
+import { panelWriterOn, type PanelWriter } from './project/panel/panel.dsl';
 import {
   yourProjectsSeesOn,
   yourProjectsSteps,
   yourProjectsWriterOn,
   type YourProjectsSees,
   type YourProjectsWriter,
-} from '../your-projects/your-projects.dsl';
+} from './your-projects/your-projects.dsl';
 
 export interface ProjectWriter extends Writer, PanelWriter, YourProjectsWriter {
   makesCurrent(piece: string): Promise<void>;

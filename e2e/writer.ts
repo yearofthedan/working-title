@@ -10,7 +10,7 @@ import {
   playwrightReads,
 } from '../src/test-helpers/drivers/playwright.driver';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
-import { projectSeesOn, type ProjectSees } from '../src/ui/project/project.dsl';
+import { projectSeesOn, type ProjectSees } from '../src/ui/start-up.dsl';
 import { journeyOn, type Journey } from './journey.dsl';
 
 export interface ContrastFinding {
