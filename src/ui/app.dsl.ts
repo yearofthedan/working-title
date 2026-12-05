@@ -21,9 +21,9 @@ import {
   type YourProjectsWriter,
 } from './your-projects/your-projects.dsl';
 
-export interface StartUpWriter extends ProjectWriter, YourProjectsWriter {}
+export interface AppWriter extends ProjectWriter, YourProjectsWriter {}
 
-export interface StartUpSees extends ProjectSees, YourProjectsSees {
+export interface AppSees extends ProjectSees, YourProjectsSees {
   yourProjectsIn(folder: string): Promise<Evidence>;
   namesTheProject(title: string): Promise<Evidence>;
   focusIsInTheSummary(): Promise<Evidence>;
@@ -52,16 +52,16 @@ const nothingStaged: Staged = {
   choosesTheProjectFolder: refuses,
 };
 
-export const startUpWriterOn = (
+export const appWriterOn = (
   driver: Driver,
   opening: Opening,
   startFrom?: (project: SeededProject) => Promise<void>,
-): StartUpWriter => ({
+): AppWriter => ({
   ...projectWriterOn(driver, opening, startFrom),
   ...yourProjectsWriterOn(driver),
 });
 
-export const startUpSeesOn = (driver: Driver, reads: AppReads): StartUpSees => ({
+export const appSeesOn = (driver: Driver, reads: AppReads): AppSees => ({
   ...yourProjectsSeesOn(driver),
   ...projectSeesOn(driver, reads),
   yourProjectsIn: async (folder) =>
@@ -82,9 +82,9 @@ export const startUpSeesOn = (driver: Driver, reads: AppReads): StartUpSees => (
   filesInTheFolder: async (name) => reporting({ role: 'folder', name }),
 });
 
-export const startUpSteps = (
-  writer: StartUpWriter,
-  sees: StartUpSees,
+export const appSteps = (
+  writer: AppWriter,
+  sees: AppSees,
   staged: Staged = nothingStaged,
 ): Record<string, StepAction> => ({
   ...projectSteps(writer, sees),

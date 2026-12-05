@@ -11,12 +11,12 @@ import { theCard } from './project/graph/card/card.test-page';
 import { yourProjects } from './your-projects/your-projects.test-page';
 import { startApp } from '../app';
 import {
-  startUpScenarioHarness,
-  startUpScenarioSteps,
+  appScenarioHarness,
+  appScenarioSteps,
   pageWith,
   theAppWaitingForANewVersion,
   theAppWithoutAProject,
-} from './start-up.harness';
+} from './app.harness';
 import { theHeader, thePageHolds } from './project/project.test-page';
 import { leftOf, rightOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
@@ -203,9 +203,7 @@ describe('the page drawn again', () => {
   });
 
   it('gives the chosen folder from the path the harness holds when the page is drawn again', async () => {
-    const { stage, reopen, staged } = startUpScenarioHarness(
-      vitestBrowserDriver(undefined, 'page'),
-    );
+    const { stage, reopen, staged } = appScenarioHarness(vitestBrowserDriver(undefined, 'page'));
     await stage(1440, { store: inMemory() });
 
     await reopen();
@@ -221,4 +219,4 @@ const files = import.meta.glob<string>('/src/ui/scenarios/*.approved.md', {
   eager: true,
 });
 
-playScenarioFiles(files, () => vitestBrowserDriver(undefined, 'page'), startUpScenarioSteps);
+playScenarioFiles(files, () => vitestBrowserDriver(undefined, 'page'), appScenarioSteps);
