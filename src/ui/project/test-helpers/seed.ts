@@ -1,3 +1,5 @@
+import { openProject, type OpenProject } from '../../../application/project';
+import { snowflakeExtended } from '../../../methods/snowflake-extended';
 import type { Project } from '../../../domain/project';
 import type { ProjectStore } from '../../../ports/project-store';
 
@@ -21,3 +23,6 @@ export const holdingSaves = (start?: Project): HoldingSaves => {
     },
   };
 };
+
+export const openedFrom = (store: ProjectStore): Promise<OpenProject> =>
+  openProject(snowflakeExtended, store);

@@ -8,11 +8,11 @@ import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
 import { type NewVersion } from './header/header.dom';
 import {
-  projectSeesOn,
-  projectSteps,
-  projectWriterOn,
-  type ProjectSees,
-  type ProjectWriter,
+  startUpSeesOn,
+  startUpSteps,
+  startUpWriterOn,
+  type StartUpSees,
+  type StartUpWriter,
   type Staged,
 } from './start-up.dsl';
 import { yourProjects } from './your-projects/your-projects.test-page';
@@ -45,7 +45,7 @@ const reachingTheProject = async (driver: Driver): Promise<void> => {
   await expect.element(theHeader().path).toBeInTheDocument();
 };
 
-const settlingOnTheProject = (writer: ProjectWriter): ProjectWriter => ({
+const settlingOnTheProject = (writer: StartUpWriter): StartUpWriter => ({
   ...writer,
   startsAProjectTitled: async (title) => {
     await writer.startsAProjectTitled(title);
@@ -59,7 +59,7 @@ const settlingOnTheProject = (writer: ProjectWriter): ProjectWriter => ({
 
 const stagedTheWritersMachine = (
   driver: Driver,
-  writer: ProjectWriter,
+  writer: StartUpWriter,
   stages: {
     readonly at: (...segments: readonly string[]) => void;
     readonly stage: (width: number, on: Staging) => Promise<void>;
@@ -98,7 +98,7 @@ const stagedTheWritersMachine = (
   };
 };
 
-export const projectScenarioHarness = (driver: Driver) => {
+export const startUpScenarioHarness = (driver: Driver) => {
   const path: string[] = [theProjectsFolderName];
   const where = (): readonly string[] => path;
   const at = (...segments: readonly string[]): void => {
@@ -106,7 +106,7 @@ export const projectScenarioHarness = (driver: Driver) => {
   };
   const stage = (width: number, on: Staging): Promise<void> => stagingTheAppAt(where, width, on);
   const reopen = (): Promise<void> => reopenTheApp(aPickerGivingWhatIsStaged(where));
-  const writer = projectWriterOn(
+  const writer = startUpWriterOn(
     driver,
     {
       fresh: async () => {
@@ -127,19 +127,19 @@ export const projectScenarioHarness = (driver: Driver) => {
     stage,
     reopen,
     writer: settling,
-    sees: projectSeesOn(driver, appReadsOnThePage()),
+    sees: startUpSeesOn(driver, appReadsOnThePage()),
     staged: stagedTheWritersMachine(driver, settling, { at, stage }),
   };
 };
 
-export const projectScenarioSteps = (driver: Driver) => {
-  const { writer, sees, staged } = projectScenarioHarness(driver);
-  return projectSteps(writer, sees, staged);
+export const startUpScenarioSteps = (driver: Driver) => {
+  const { writer, sees, staged } = startUpScenarioHarness(driver);
+  return startUpSteps(writer, sees, staged);
 };
 
 export const theAppWithoutAProject = (
   on: Staging = {},
-): { stage: Opening; writer: ProjectWriter; sees: ProjectSees } => {
+): { stage: Opening; writer: StartUpWriter; sees: StartUpSees } => {
   const driver = vitestBrowserDriver(undefined, 'page');
   const stage: Opening = {
     fresh: () => stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), ...on }),
@@ -147,8 +147,8 @@ export const theAppWithoutAProject = (
   };
   return {
     stage,
-    writer: projectWriterOn(driver, stage),
-    sees: projectSeesOn(driver, appReadsOnThePage()),
+    writer: startUpWriterOn(driver, stage),
+    sees: startUpSeesOn(driver, appReadsOnThePage()),
   };
 };
 
@@ -170,8 +170,8 @@ export const pageWith = (project: SeededProject, width = 1440, store = inMemory(
   };
   return {
     stage,
-    writer: projectWriterOn(driver, stage),
-    sees: projectSeesOn(driver, appReadsOnThePage()),
+    writer: startUpWriterOn(driver, stage),
+    sees: startUpSeesOn(driver, appReadsOnThePage()),
     store,
   };
 };
