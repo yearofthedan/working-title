@@ -111,7 +111,7 @@ archetypes:
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.test-page.ts']
           of: [self]
-          dependencies: [language, helpers, application, ports, testHelpers.browserDriver]
+          dependencies: [language, helpers, application, testHelpers.browserDriver]
         helpers:
           {
             dir: test-helpers,
