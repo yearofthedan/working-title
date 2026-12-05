@@ -77,25 +77,38 @@ root:
         dir: src/test-helpers
         exposes: [seed, contract, playwright, folders, runner, staging]
         modules:
-          seed: { dir: seed, dependencies: [domain, methods, ports] }
-          contract: { files: [drivers/driver.ts, drivers/narrowing.ts], exposes: all }
+          seed:
+            description: A project the writer cannot make, its ids, and a method the code runs in place of a real one.
+            dir: seed
+            dependencies: [domain, methods, ports]
+          contract:
+            description: What a language asks of a driver, and finding by role and label.
+            files: [drivers/driver.ts, drivers/narrowing.ts]
+            exposes: all
           playwright:
-            {
-              files: drivers/playwright.driver.ts,
-              dependencies: [contract, adapters, npm:@playwright/test],
-              exposes: all,
-            }
-          folders: { dir: folders, dependencies: [contract, adapters, methods, ports] }
-          runner: { dir: runner, dependencies: [contract, folders, 'node:*'] }
+            description: The protocol driver for Playwright.
+            files: drivers/playwright.driver.ts
+            dependencies: [contract, adapters, npm:@playwright/test]
+            exposes: all
+          folders:
+            description: >-
+              The folder the writer chose: what it holds, narrowed to the folder or file a step reported, and the
+              folders on the writer's machine standing in for the one the writer picks.
+            dir: folders
+            dependencies: [contract, adapters, methods, ports]
+          runner:
+            description: The scenario file, the step table, and what plays them.
+            dir: runner
+            dependencies: [contract, folders, 'node:*']
           registrations:
             description: locators.ts and matchers.ts, which every browser test loads.
             files: '*.ts'
             dependencies: [npm:vite-plus]
           staging:
-            {
-              dir: staging,
-              dependencies: [adapters, contract, ports, seed, ui, main, npm:vite-plus],
-            }
+            description: >-
+              A page or a project the writer cannot make, a wait for the page to lay out, and the app opened on it.
+            dir: staging
+            dependencies: [adapters, contract, ports, seed, ui, main, npm:vite-plus]
       tests: { files: 'src/**/*.test.ts', of: [self] }
       scripts: { files: 'scripts/*.test.ts' }
       e2e:
@@ -177,7 +190,10 @@ archetypes:
           dir: test-helpers
           exposes: [browserDriver, kit]
           modules:
-            browserDriver: { files: vitest-browser.driver.ts, exposes: all }
+            browserDriver:
+              description: The protocol driver for Vitest's browser mode, which only src/ui/ reads.
+              files: vitest-browser.driver.ts
+              exposes: all
             kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
         tests: { files: '*.test.ts', of: [self] }
         app:
