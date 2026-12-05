@@ -41,8 +41,8 @@ The helpers in `src/test-helpers/` and `src/ui/test-helpers/` are described besi
 - **A component test reaches markup only through the test page, and acts only through its language**, never through `userEvent` or the driver. It asserts with `expect.element` and an aria matcher, and reads style or a box only when the case is about style, geometry or timing. It waits on the page only through `expect.element`; `expect.poll` and `vi.waitFor` are for what the page doesn't show, such as the folder on disk or a stand-in's calls.
 - **A test page returns Locators**, each found inside its part and grouped by what the writer does with them, such as a card's `actions`, so a check retries until the page settles.
 - **A spec and a language find no element; a driver finds one only by role or label**, as [the markup standard](markup.md) says.
-- **A language imports the driver contract and no driver, and the app imports no test code.**
-- **A helper of one kind imports no helper of a kind it is not written over**: a driver imports no staging, folder, runner or seed; staging imports no folder, runner, adapter or method, except as a type; the folders import no staging or runner; the runner imports no staging, seed, adapter, method, application or domain; seed imports no driver, staging, folder, runner, adapter or `src/ui/`. A `*.test.ts` is exempt, since the test beside a helper may hold two kinds together.
+- **A language imports the driver contract, never a driver.** warp holds each language to it, except those in `e2e/`, which share the journeys' reach to the Playwright driver.
+- **Staging imports an adapter only as a type.** warp counts a type import as an import, so it lets staging reach `adapters` and cannot tell the two apart.
 - **A registration every browser test shares** goes in a file `setupFiles` loads, such as `src/test-helpers/locators.ts`.
 
 ## Names and cases
