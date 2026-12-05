@@ -8,4 +8,4 @@ Set up OMP and this repo as [CONTRIBUTING](CONTRIBUTING.md) says.
 
 How a story is written, agreed and implemented: [docs/dev-flow.md](docs/dev-flow.md).
 
-Where each folder and file suffix lives: [docs/project-structure.md](docs/project-structure.md).
+Where each folder and file lives: [warp.yaml](warp.yaml), which `./do warp model` prints.
