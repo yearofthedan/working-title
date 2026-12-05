@@ -2,13 +2,13 @@ import type { Opening, ReloadingDriver } from '../src/test-helpers/drivers/drive
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import type { StepAction } from '../src/test-helpers/runner/steps';
 import {
-  projectSteps,
-  projectWriterOn,
-  type ProjectSees,
-  type ProjectWriter,
+  startUpSteps,
+  startUpWriterOn,
+  type StartUpSees,
+  type StartUpWriter,
 } from '../src/ui/start-up.dsl';
 
-export interface Journey extends ProjectWriter {
+export interface Journey extends StartUpWriter {
   reloads(): Promise<void>;
 }
 
@@ -17,11 +17,11 @@ export const journeyOn = (
   opening: Opening,
   startFrom?: (project: SeededProject) => Promise<void>,
 ): Journey => ({
-  ...projectWriterOn(driver, opening, startFrom),
+  ...startUpWriterOn(driver, opening, startFrom),
   reloads: () => driver.reload(),
 });
 
-export const journeySteps = (journey: Journey, sees: ProjectSees): Record<string, StepAction> => ({
-  ...projectSteps(journey, sees),
+export const journeySteps = (journey: Journey, sees: StartUpSees): Record<string, StepAction> => ({
+  ...startUpSteps(journey, sees),
   'reloads the app': () => journey.reloads(),
 });

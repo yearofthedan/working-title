@@ -153,6 +153,5 @@ archetypes:
             kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
         tests: { files: '*.test.ts', of: [self] }
         startUp:
-          files:
-            [start-up.component.test.ts, start-up.dsl.test.ts, start-up.dsl.ts, start-up.harness.ts]
+          files: [start-up.component.test.ts, start-up.dsl.ts, start-up.harness.ts]
           dependencies: [components, header, testHelpers.browserDriver]
