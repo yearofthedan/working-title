@@ -19,7 +19,7 @@ root:
         dependencies: [application, methods],
         test: { dependencies: [ports, adapters] },
       }
-    startUp:
+    main:
       files: src/*.ts
       dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
       exposes: all
@@ -53,7 +53,7 @@ root:
         helpers.folders,
         helpers.runner,
         helpers.staging,
-        startUp,
+        main,
         npm:vite-plus,
         npm:@playwright/test,
         npm:@axe-core/playwright,
@@ -78,7 +78,7 @@ root:
           staging:
             {
               dir: staging,
-              dependencies: [adapters, contract, ports, seed, ui, startUp, npm:vite-plus],
+              dependencies: [adapters, contract, ports, seed, ui, main, npm:vite-plus],
             }
       tests: { files: 'src/**/*.test.ts', of: [self] }
       scripts: { files: 'scripts/*.test.ts' }
@@ -142,7 +142,7 @@ archetypes:
         test: { dependencies: [ports, adapters, testHelpers] }
     test:
       requires: [ports, adapters]
-      exposes: [components, startUp]
+      exposes: [components, app]
       provides: [testHelpers.kit]
       modules:
         testHelpers:
@@ -152,6 +152,6 @@ archetypes:
             browserDriver: { files: vitest-browser.driver.ts, exposes: all }
             kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
         tests: { files: '*.test.ts', of: [self] }
-        startUp:
-          files: [start-up.component.test.ts, start-up.dsl.ts, start-up.harness.ts]
+        app:
+          files: [app.component.test.ts, app.dsl.ts, app.harness.ts]
           dependencies: [components, header, testHelpers.browserDriver]
