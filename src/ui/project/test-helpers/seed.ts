@@ -1,5 +1,8 @@
+import { openProject, type OpenProject } from '../../../application/project';
+import { snowflakeExtended } from '../../../methods/snowflake-extended';
 import type { Project } from '../../../domain/project';
 import type { ProjectStore } from '../../../ports/project-store';
+import { inMemory, type SeededProject } from '../../../test-helpers/seed/seed';
 
 export interface HoldingSaves extends ProjectStore {
   release(): void;
@@ -21,3 +24,16 @@ export const holdingSaves = (start?: Project): HoldingSaves => {
     },
   };
 };
+
+export interface Seeded {
+  readonly store: ProjectStore;
+  readonly open: () => Promise<OpenProject>;
+}
+
+export const seededWith = (project: SeededProject, store: ProjectStore = inMemory()): Seeded => ({
+  store,
+  open: async () => {
+    if ((await store.load()) === undefined) await store.save(project);
+    return openProject(snowflakeExtended, store);
+  },
+});

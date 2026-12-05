@@ -10,7 +10,7 @@ import {
   playwrightReads,
 } from '../src/test-helpers/drivers/playwright.driver';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
-import { projectSeesOn, type ProjectSees } from '../src/ui/start-up.dsl';
+import { startUpSeesOn, type StartUpSees } from '../src/ui/start-up.dsl';
 import { journeyOn, type Journey } from './journey.dsl';
 
 export interface ContrastFinding {
@@ -19,7 +19,7 @@ export interface ContrastFinding {
 }
 
 export interface Fixture extends Journey {
-  readonly sees: ProjectSees;
+  readonly sees: StartUpSees;
   contrastViolations(): Promise<readonly ContrastFinding[]>;
   readonly theHeaderHeading: Locator;
   opensWatchingTheGraph(): Promise<readonly string[]>;
@@ -51,7 +51,7 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
 
   return {
     ...journeyOn(driver, openingOn(page), startingFrom(page)),
-    sees: projectSeesOn(driver, reads),
+    sees: startUpSeesOn(driver, reads),
 
     contrastViolations: async () => {
       expect(await reads.drawn(), 'the graph is drawn').not.toHaveLength(0);

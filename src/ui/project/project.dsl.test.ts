@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { recording, storyDrawn } from './project/test-helpers/recording';
-import { projectSeesOn, projectSteps, projectWriterOn } from './start-up.dsl';
+import { recording, storyDrawn } from './test-helpers/recording';
+import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
 
-describe('the app language', () => {
+describe('the project language', () => {
   it('goes to a piece first when adding a scene under it', async () => {
     const { calls, driver, opening, reads } = recording(storyDrawn);
     const add = projectSteps(projectWriterOn(driver, opening), projectSeesOn(driver, reads))[
