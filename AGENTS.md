@@ -32,3 +32,5 @@ weaver, whose skills `./do setup` installs into `.agents/skills/`, is a dev depe
 ## Where docs go
 
 [docs/README.md](docs/README.md) says what each page is for and where a new one goes.
+
+Work you find outside your task goes in [docs/backlog.md](docs/backlog.md) as one entry, not in a ticket: add it and move on.
