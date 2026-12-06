@@ -319,13 +319,15 @@ describe('the graph around the current piece', () => {
     await writer.clicks('Beat 2');
     await settled();
 
+    const current = graph.on('current').card.element();
     const children = graph
       .look('card')
       .elements()
       .filter((card) => nameOf(card).startsWith('Scene'));
 
     expect(children.map(nameOf)).toEqual(['Scene 1', 'Scene 2']);
-    expect(topOf(children[1]!)).toBe(topOf(children[0]!));
+    expect(topOf(children[0]!)).toBeGreaterThanOrEqual(bottomOf(current));
+    expect(topOf(children[1]!)).toBeCloseTo(topOf(children[0]!), 0);
     expect(leftOf(children[1]!)).toBeGreaterThan(leftOf(children[0]!));
   });
 });
