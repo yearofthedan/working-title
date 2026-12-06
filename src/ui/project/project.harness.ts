@@ -7,7 +7,7 @@ import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { renderProject } from './project.dom';
 import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
 import { seededWith } from './test-helpers/seed';
-import { appReadsOnThePage } from './test-helpers/staging';
+import { appReadsOnThePage } from './graph/test-helpers/reads';
 
 let stopTheProject = (): void => undefined;
 

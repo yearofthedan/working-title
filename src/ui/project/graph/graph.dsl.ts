@@ -1,4 +1,4 @@
-import type { DrawnCard, Driver, Opening, Reads } from '../../../test-helpers/drivers/driver';
+import type { Driver, Opening } from '../../../test-helpers/drivers/driver';
 import type { Part } from '../../../test-helpers/drivers/narrowing';
 import { aProject, beat, scene, story, type SeededProject } from '../../../test-helpers/seed/seed';
 import {
@@ -55,6 +55,20 @@ export interface Sees {
   readsOnTheCard(piece: string, facet: string, text: string): Promise<Evidence>;
   isNoLongerCurrent(piece: string): Promise<Evidence>;
   isNoLongerCurrentAndHasNoFocus(piece: string): Promise<Evidence>;
+}
+
+export interface DrawnCard {
+  readonly name: string;
+  readonly current: boolean;
+  readonly row: string;
+}
+
+export interface Reads {
+  drawn(): Promise<readonly DrawnCard[]>;
+}
+
+export interface AppReads extends Reads {
+  path(): Promise<string>;
 }
 
 const pieces: Readonly<Record<string, string>> = {

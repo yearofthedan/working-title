@@ -10,36 +10,15 @@ export interface Point {
   readonly y: number;
 }
 
-export interface DrawnCard {
-  readonly name: string;
-  readonly current: boolean;
-  readonly row: string;
-}
-
 export interface Opening {
   fresh(): Promise<void>;
   reopen(): Promise<void>;
-}
-
-export interface Reads {
-  drawn(): Promise<readonly DrawnCard[]>;
-}
-
-export interface AppReads extends Reads {
-  path(): Promise<string>;
 }
 
 export const settled = async (): Promise<void> => {
   void document.body.offsetWidth;
   await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
 };
-
-export const drawn = (root: ParentNode = document): readonly DrawnCard[] =>
-  [...root.querySelectorAll<HTMLElement>('main fieldset')].map((card) => ({
-    name: card.querySelector('h2, h3, h4')?.textContent ?? '',
-    current: card.getAttribute('aria-current') === 'location',
-    row: card.closest<HTMLElement>('[role="toolbar"]')?.getAttribute('aria-label') ?? '',
-  }));
 
 export const farEnoughToReachTheEnd = 1_000_000;
 

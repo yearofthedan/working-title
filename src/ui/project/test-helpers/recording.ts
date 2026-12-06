@@ -1,4 +1,4 @@
-import type { AppReads, Driver, Opening } from '../../../test-helpers/drivers/driver';
+import type { Driver, Opening } from '../../../test-helpers/drivers/driver';
 import type { SeededProject } from '../../../test-helpers/seed/seed';
 
 export const storyDrawn = [
@@ -57,7 +57,7 @@ export const recording = (tree: readonly string[]) => {
       calls.push('reopen');
     },
   };
-  const reads: AppReads = { drawn: async () => [], path: async () => '' };
+  const reads = { drawn: async () => [], path: async () => '' };
   const startFrom = async (project: SeededProject): Promise<void> => {
     started.push(project);
   };

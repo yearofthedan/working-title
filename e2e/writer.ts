@@ -7,8 +7,8 @@ import type { Opening } from '../src/test-helpers/drivers/driver';
 import {
   openingANewProjectOn,
   playwrightDriver,
-  playwrightReads,
 } from '../src/test-helpers/drivers/playwright.driver';
+import { playwrightReads } from '../src/ui/project/graph/test-helpers/playwright-reads';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import { appSeesOn, type AppSees } from '../src/ui/app.dsl';
 import { journeyOn, type Journey } from './journey.dsl';

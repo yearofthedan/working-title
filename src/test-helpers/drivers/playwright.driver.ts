@@ -2,7 +2,6 @@ import { type Locator, type Page } from '@playwright/test';
 import { projectStorageKey } from '../../adapters/local-storage-project-store';
 import {
   clicking,
-  drawn,
   farEnoughToReachTheEnd,
   focusAndCurrentIn,
   linesOf,
@@ -11,7 +10,6 @@ import {
   settled,
   typing,
   wholeNameAnyCase,
-  type AppReads,
   type ReloadingDriver,
   type Within,
 } from './driver';
@@ -40,16 +38,6 @@ export const openingANewProjectOn = async (page: Page): Promise<void> => {
   await page.keyboard.press('Enter');
   await project.waitFor();
 };
-
-export const playwrightReads = (page: Page): AppReads => ({
-  drawn: async () => {
-    await page.getByRole('main').getByRole('group').first().waitFor();
-    await page.evaluate(settled);
-    return page.evaluate(drawn, undefined);
-  },
-  path: async () =>
-    (await page.getByRole('navigation', { name: 'Where you are' }).textContent()) ?? '',
-});
 
 export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): PlaywrightDriver => {
   const rootIn = (within?: Within) =>
