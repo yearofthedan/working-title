@@ -1,3 +1,4 @@
+import { folderChooser } from '../../../../application/projects-folder';
 import { fileSystemFolders, type DirectoryPicker } from '../../../../adapters/file-system-folders';
 import { snowflakeExtended } from '../../../../methods/snowflake-extended';
 
@@ -10,8 +11,9 @@ export const aPickerThatFails: DirectoryPicker = {
 };
 
 export const aChooserTheWriterCancels = () =>
-  fileSystemFolders(snowflakeExtended, aPickerTheWriterCancels);
+  folderChooser(fileSystemFolders(snowflakeExtended, aPickerTheWriterCancels));
 
-export const aChooserThatFails = () => fileSystemFolders(snowflakeExtended, aPickerThatFails);
+export const aChooserThatFails = () =>
+  folderChooser(fileSystemFolders(snowflakeExtended, aPickerThatFails));
 
-export const aChooserWithNoPicker = () => fileSystemFolders(snowflakeExtended, {});
+export const aChooserWithNoPicker = () => folderChooser(fileSystemFolders(snowflakeExtended, {}));

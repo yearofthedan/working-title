@@ -1,4 +1,4 @@
-import type { ProjectsFolder } from '../../../application/project';
+import type { ProjectsFolder } from '../../../application/projects-folder';
 import { aProjectsFolder } from './test-helpers/folders';
 import { root } from '../../test-helpers/staging';
 import { renderProjectList } from './project-list.dom';

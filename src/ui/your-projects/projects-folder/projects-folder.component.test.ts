@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { folderChooser } from '../../../application/projects-folder';
 import { aChooserGivingTheFolder } from '../../../test-helpers/folders/folders';
 import {
   aChooserTheWriterCancels,
@@ -56,7 +57,7 @@ describe('choosing where the projects are kept', () => {
   it('refuses the folder of a project with an icon only the sighted writer sees', async () => {
     await aFolderHoldingProjects(theProjectsFolderName, ['The Ferryman']);
     mountFolderQuestion({
-      chooser: aChooserGivingTheFolder(theProjectsFolderName, 'The Ferryman'),
+      chooser: folderChooser(aChooserGivingTheFolder(theProjectsFolderName, 'The Ferryman')),
     });
 
     await writer.choosesAFolder();

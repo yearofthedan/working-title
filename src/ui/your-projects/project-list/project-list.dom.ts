@@ -1,4 +1,4 @@
-import type { ProjectsFolder } from '../../../application/project';
+import type { ProjectsFolder } from '../../../application/projects-folder';
 import { strings } from '../../strings/strings';
 import { renderStartAProject } from './start-a-project/start-a-project.dom';
 

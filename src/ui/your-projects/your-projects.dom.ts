@@ -1,9 +1,9 @@
-import type { ProjectsFolder, ProjectsFolderChooser } from '../../application/project';
+import type { FolderChooser, ProjectsFolder } from '../../application/projects-folder';
 import { renderProjectsFolder } from './projects-folder/projects-folder.dom';
 import { renderProjectList } from './project-list/project-list.dom';
 
 export interface YourProjectsHooks {
-  readonly chooser: ProjectsFolderChooser;
+  readonly chooser: FolderChooser;
   readonly showingYourProjects: (draw: () => void) => Promise<void>;
   readonly start: (title: string) => Promise<void>;
 }

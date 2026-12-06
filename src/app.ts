@@ -1,6 +1,7 @@
 import { fileSystemFolders, type DirectoryPicker } from './adapters/file-system-folders';
 import { projectStore } from './adapters/local-storage-project-store';
 import { openProject, startProject, type OpenProject } from './application/project';
+import { folderChooser } from './application/projects-folder';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { ProjectStore } from './ports/project-store';
 import { renderHeader, type NewVersion } from './ui/header/header.dom';
@@ -47,7 +48,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   };
 
   const screen = renderYourProjects({
-    chooser: fileSystemFolders(snowflakeExtended, picker),
+    chooser: folderChooser(fileSystemFolders(snowflakeExtended, picker)),
     showingYourProjects: (draw) =>
       show(() => {
         header.setTitle(strings.header.yourProjectsTitle);

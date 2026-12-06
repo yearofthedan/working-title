@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { folderOf } from '../../../../application/projects-folder';
 import {
   aChosenFolderAt,
   anEmptyFolderNamed,
@@ -43,9 +44,9 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) => {
+        nameFor: (title) => {
           asked.push(title);
-          return title === 'The Ferryman' ? theRead.promise : folder.freeNameFor(title);
+          return title === 'The Ferryman' ? theRead.promise : folder.nameFor(title);
         },
       },
       start: async (title) => {
@@ -76,13 +77,13 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) => {
+        nameFor: (title) => {
           if (title === 'The Ferryman') return theHeldRead.promise;
           if (title === 'The Ghost') {
             theLaterReadBegun.resolve();
             return theLaterRead.promise;
           }
-          return folder.freeNameFor(title);
+          return folder.nameFor(title);
         },
       },
     });
@@ -109,9 +110,9 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) => {
+        nameFor: (title) => {
           asked.push(title);
-          return folder.freeNameFor(title);
+          return folder.nameFor(title);
         },
       },
       start: async () => undefined,
@@ -133,9 +134,9 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) => {
+        nameFor: (title) => {
           asked.push(title);
-          return title === 'The Ferryman' ? theRead.promise : folder.freeNameFor(title);
+          return title === 'The Ferryman' ? theRead.promise : folder.nameFor(title);
         },
       },
       start: async (title) => {
@@ -164,7 +165,7 @@ describe('starting a project', () => {
     const started: string[] = [];
     const saving = Promise.withResolvers<void>();
     await anEmptyFolderNamed(theProjectsFolderName);
-    const chosen = await aChosenFolderAt(theProjectsFolderName);
+    const chosen = folderOf(await aChosenFolderAt(theProjectsFolderName));
     mountStartRow({
       folder: chosen,
       start: async (title) => {
@@ -193,7 +194,7 @@ describe('starting a project', () => {
         start: (title) =>
           refusing
             ? Promise.reject(new Error('the folder could not be made'))
-            : folder.freeNameFor(title),
+            : folder.start(title),
       },
       start: async (title) => {
         started.push(title);
@@ -222,14 +223,14 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) => {
+        nameFor: (title) => {
           asked.push(title);
-          return folder.freeNameFor(title);
+          return folder.nameFor(title);
         },
         start: async (title) => {
           made.push(title);
           await making.promise;
-          return await folder.freeNameFor(title);
+          return await folder.start(title);
         },
       },
       start: async (title) => {
@@ -258,8 +259,7 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) =>
-          title === 'The Ferryman' ? theRead.promise : folder.freeNameFor(title),
+        nameFor: (title) => (title === 'The Ferryman' ? theRead.promise : folder.nameFor(title)),
         start: (title) => {
           made.push(title);
           return theMake.promise;
@@ -301,7 +301,7 @@ describe('starting a project', () => {
         ...folder,
         start: async (title) => {
           made.push(title);
-          return await folder.freeNameFor(title);
+          return await folder.start(title);
         },
       },
       start: async (title) => {
@@ -335,7 +335,7 @@ describe('starting a project', () => {
   it('names the folder it made rather than the next free name', async () => {
     await anEmptyFolderNamed(theProjectsFolderName);
     mountStartRow({
-      folder: await aChosenFolderAt(theProjectsFolderName),
+      folder: folderOf(await aChosenFolderAt(theProjectsFolderName)),
       start: () => Promise.reject(new Error('the project could not be opened')),
     });
     await writer.typesTheTitle('The Ferryman');
@@ -361,7 +361,7 @@ describe('starting a project', () => {
         start: async (title) => {
           made.push(title);
           await making.promise;
-          return await folder.freeNameFor(title);
+          return await folder.start(title);
         },
       },
       start: async (title) => {
@@ -398,7 +398,7 @@ describe('starting a project', () => {
   it('hides the line while the folder cannot be read for a name', async () => {
     mountStartRow({
       folder: aProjectsFolder({
-        freeNameFor: () => Promise.reject(new Error('the folder could not be read')),
+        nameFor: () => Promise.resolve(undefined),
       }),
     });
 
@@ -411,10 +411,7 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: (title) =>
-          refusing
-            ? Promise.reject(new Error('the folder could not be read'))
-            : folder.freeNameFor(title),
+        nameFor: (title) => (refusing ? Promise.resolve(undefined) : folder.nameFor(title)),
       },
     });
     await expect.element(theStartRow().said).not.toBeVisible();
@@ -435,7 +432,7 @@ describe('starting a project', () => {
     mountStartRow({
       folder: {
         ...folder,
-        freeNameFor: () => Promise.reject(new Error('the folder could not be read')),
+        nameFor: () => Promise.resolve(undefined),
       },
       start: () => Promise.reject(new Error('the project could not be opened')),
     });
