@@ -12,7 +12,7 @@
 | [architecture.md](architecture.md) | The shape of the system |
 | [adr/](adr/README.md) | Why each architecture decision was made |
 | [standards/](standards/README.md) | The conventions a change has to satisfy |
-| [dev-flow.md](dev-flow.md) | The builder's page for writing, agreeing and implementing a story. The agent's side, with the build rules and the definition of done, is the plugin's [implement skill](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/skills/implement/SKILL.md) |
+| [dev-flow.md](dev-flow.md) | The builder's page for how work is picked up, built and landed |
 | [backlog.md](backlog.md) | The work found and not yet done, one entry each |
 
 An explainer, for something tricky, goes in `docs/explainers/<topic>.md`, created with the first one and linked from the doc or code it explains.
