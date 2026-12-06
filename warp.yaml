@@ -17,7 +17,8 @@ root:
     adapters:
       dir: src/adapters
       dependencies: [domain, ports]
-      exposes: { files: [file-system-folders.ts, local-storage-project-store.ts, folder-name.ts] }
+      exposes: { files: [file-system-folders.ts, local-storage-project-store.ts] }
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [methods] } } }
     ui:
       description: >-
         The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's layout and each
