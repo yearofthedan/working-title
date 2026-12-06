@@ -1,7 +1,7 @@
 import { isProject } from '../domain/project';
 import type { ProjectStore } from '../ports/project-store';
 
-export const projectStorageKey = 'working-title:project';
+const projectStorageKey = 'working-title:project';
 
 // shortcut: one JSON blob in localStorage, until #2 saves pieces and links together and picks a library, which moves it to IndexedDB.
 export const projectStore = (storage: Storage = localStorage): ProjectStore => ({
