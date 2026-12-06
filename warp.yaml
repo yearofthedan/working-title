@@ -88,7 +88,7 @@ root:
           playwright:
             description: The protocol driver for Playwright.
             files: drivers/playwright.driver.ts
-            dependencies: [contract, adapters, npm:@playwright/test]
+            dependencies: [contract, npm:@playwright/test]
             exposes: all
           folders:
             description: >-
@@ -114,7 +114,7 @@ root:
       e2e:
         description: 'The journeys: *.spec.ts and *.approved.md, played by scenarios.spec.ts.'
         dir: e2e
-        dependencies: [ui, adapters, helpers.playwright]
+        dependencies: [ui, helpers.playwright]
 
 archetypes:
   component:

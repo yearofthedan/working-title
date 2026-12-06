@@ -2,11 +2,11 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import { projectStorageKey } from '../src/adapters/local-storage-project-store';
 import type { Opening } from '../src/test-helpers/drivers/driver';
 import {
   openingANewProjectOn,
   playwrightDriver,
+  projectStorageKey,
 } from '../src/test-helpers/drivers/playwright.driver';
 import {
   playwrightCards,
