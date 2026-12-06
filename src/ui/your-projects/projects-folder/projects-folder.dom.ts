@@ -1,10 +1,10 @@
-import type { ProjectsFolder, ProjectsFolderChooser } from '../../../application/project';
+import type { FolderChooser, ProjectsFolder } from '../../../application/projects-folder';
 import { errorIcon } from '../../icons/error.dom';
 import { strings } from '../../strings/strings';
 import { refusalFor } from './projects-folder';
 
 export interface ProjectsFolderHooks {
-  readonly chooser: ProjectsFolderChooser;
+  readonly chooser: FolderChooser;
   readonly chosen: (folder: ProjectsFolder) => Promise<void>;
 }
 
@@ -32,30 +32,27 @@ export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolder
   refusal.setAttribute('role', 'alert');
 
   const chooseTheFolder = async (): Promise<void> => {
-    if (!hooks.chooser.canChoose) {
+    const choice = await hooks.chooser.choose();
+    if (choice.kind === 'unavailable') {
       refusal.replaceChildren(
         errorIcon(),
         document.createTextNode(strings.projectsFolder.noFolderPicker),
       );
       return;
     }
-    let chosen: ProjectsFolder | undefined;
-    try {
-      chosen = await hooks.chooser.choose();
-    } catch {
+    if (choice.kind === 'failed') {
       refusal.replaceChildren(
         errorIcon(),
         document.createTextNode(strings.projectsFolder.couldNotOpenTheFolder),
       );
       return;
     }
-    if (chosen === undefined) return;
-    const ownTitle = await chosen.ownTitle();
-    if (ownTitle !== undefined) {
-      refusal.replaceChildren(errorIcon(), document.createTextNode(refusalFor(ownTitle)));
+    if (choice.kind === 'none') return;
+    if (choice.kind === 'own') {
+      refusal.replaceChildren(errorIcon(), document.createTextNode(refusalFor(choice.title)));
       return;
     }
-    await hooks.chosen(chosen);
+    await hooks.chosen(choice.folder);
   };
 
   choose.addEventListener('click', () => void chooseTheFolder());

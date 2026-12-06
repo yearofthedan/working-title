@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { ProjectsFolder } from '../../../../application/project';
+import type { ProjectsFolder } from '../../../../application/projects-folder';
 import { theNameReads, thePauseBeforeReading } from './start-a-project';
 
 const aFolderCounting = (asked: string[]): ProjectsFolder => ({
   name: 'Writing',
-  ownTitle: () => Promise.resolve(undefined),
-  freeNameFor: (title) => {
+  nameFor: (title) => {
     asked.push(title);
     return Promise.resolve(title === '' ? 'Untitled project' : title);
   },

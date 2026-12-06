@@ -1,4 +1,4 @@
-import type { ProjectsFolder } from '../../../../application/project';
+import type { ProjectsFolder } from '../../../../application/projects-folder';
 
 export const thePauseBeforeReading = 250;
 
@@ -21,7 +21,7 @@ export const theNameReads = (
     const text = typed();
     const landing = (reading ?? Promise.resolve()).then(async () => {
       if (typed() !== text) return;
-      const name = await folder.freeNameFor(text).catch(() => undefined);
+      const name = await folder.nameFor(text);
       if (stillWanted() && typed() === text) show(name);
     });
     reading = landing;
