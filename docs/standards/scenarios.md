@@ -3,7 +3,7 @@
 **Audience:** anyone wording a story's scenario, before the builder agrees it.
 **Purpose:** what each line of a scenario holds, the words it uses, and where it is written.
 
-A scenario is a story's acceptance criteria in the writer's words, agreed one at a time before anything is built ([the writing-stories skill](../../.agents/skills/writing-stories/SKILL.md#show-it-then-file-it)). Its `Rule:` line, its heading, the tree a run records and the run that approves it are [Testing](testing.md#approved-scenarios)'s subject; this page is what the steps between them say.
+A scenario is the acceptance criteria of a change the writer would see, in the writer's words, agreed one at a time with the builder before anything is built. Its `Rule:` line, its heading, the tree a run records and the run that approves it are [Testing](testing.md#approved-scenarios)'s subject; this page is what the steps between them say.
 
 ## What each line holds
 

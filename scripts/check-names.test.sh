@@ -79,7 +79,6 @@ write CONTRIBUTING.md
 write README.md
 write SKILL.md
 write RULES.md
-write .github/pull_request_template.md
 stage
 names
 expect_status 0 "the names a tool looks for pass"

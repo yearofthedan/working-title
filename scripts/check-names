@@ -34,7 +34,6 @@ git ls-files | while IFS= read -r file; do
   case "$base" in
   AGENTS.md | CONTRIBUTING.md | README.md | SKILL.md | RULES.md) continue ;;
   esac
-  [ "$file" = .github/pull_request_template.md ] && continue
   [ "$file" = 'patches/@stryker-mutator__vitest-runner@10.0.0.patch' ] && continue
   case "$file" in
   scripts/_*) base=${base#_} ;;
