@@ -29,10 +29,6 @@ Every task runs through `./do`, never the tools underneath: `./do` alone lists t
 
 weaver, whose skills `./do setup` installs into `.agents/skills/`, is a dev dependency and runs as `pnpm exec weaver …`: a bare `weaver` is on `PATH` only inside `./do`.
 
-## How work lands
-
-- Never push to `main`: a change reaches it the way [commits and merges](docs/standards/commits.md) sets out.
-
 ## Where docs go
 
 [docs/README.md](docs/README.md) says what each page is for and where a new one goes.
