@@ -1,6 +1,5 @@
 import { type Locator, type Page } from '@playwright/test';
 import { projectStorageKey } from '../../adapters/local-storage-project-store';
-import { cardLooks } from '../../ui/project/graph/card/card';
 import {
   clicking,
   drawn,
@@ -46,7 +45,7 @@ export const playwrightReads = (page: Page): AppReads => ({
   drawn: async () => {
     await page.getByRole('main').getByRole('group').first().waitFor();
     await page.evaluate(settled);
-    return page.evaluate(drawn, cardLooks);
+    return page.evaluate(drawn, undefined);
   },
   path: async () =>
     (await page.getByRole('navigation', { name: 'Where you are' }).textContent()) ?? '',

@@ -1,4 +1,3 @@
-import type { CardLook } from '../../ui/project/graph/card/card';
 import { namedOn, same, type Named, type Role } from './narrowing';
 
 export interface Within {
@@ -11,20 +10,9 @@ export interface Point {
   readonly y: number;
 }
 
-export interface Box {
-  readonly top: number;
-  readonly left: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly width: number;
-  readonly height: number;
-}
-
 export interface DrawnCard {
   readonly name: string;
-  readonly kind: CardLook;
   readonly current: boolean;
-  readonly box: Box;
   readonly row: string;
 }
 
@@ -46,15 +34,10 @@ export const settled = async (): Promise<void> => {
   await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
 };
 
-export const drawn = (
-  kinds: readonly CardLook[],
-  root: ParentNode = document,
-): readonly DrawnCard[] =>
+export const drawn = (root: ParentNode = document): readonly DrawnCard[] =>
   [...root.querySelectorAll<HTMLElement>('main fieldset')].map((card) => ({
     name: card.querySelector('h2, h3, h4')?.textContent ?? '',
-    kind: kinds.find((kind) => card.classList.contains(kind)) ?? 'hidden',
     current: card.getAttribute('aria-current') === 'location',
-    box: card.getBoundingClientRect(),
     row: card.closest<HTMLElement>('[role="toolbar"]')?.getAttribute('aria-label') ?? '',
   }));
 

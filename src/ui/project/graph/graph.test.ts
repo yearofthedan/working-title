@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { PieceView } from '../../../application/project';
-import { cardLooks } from './card/card';
 import {
   along,
   drawnAs,
@@ -80,14 +79,6 @@ describe('how a piece is drawn', () => {
       'hidden',
       'card',
     ]);
-  });
-
-  it('draws every piece as one of the kinds the driver reads back', () => {
-    const drawn = ['The story', 'Beat 1', 'Beat 2'].flatMap((current) =>
-      entries.map(({ piece: { id } }) => drawnAs(entries, current, id)),
-    );
-
-    expect(drawn.filter((kind) => !cardLooks.includes(kind))).toEqual([]);
   });
 });
 
