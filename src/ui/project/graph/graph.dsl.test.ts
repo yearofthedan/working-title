@@ -66,86 +66,26 @@ describe('what a graph step returns', () => {
     });
   });
 
-  const box = { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
   const drawing = (current: boolean) => ({
-    drawn: async () => [
-      {
-        name: 'Beat 4',
-        kind: current ? ('current' as const) : ('chip' as const),
-        current,
-        box,
-        row: 'Beats under The story',
-      },
-    ],
-  });
-
-  const aBox = (top: number, left: number) => ({
-    top,
-    bottom: top + 100,
-    left,
-    right: left + 240,
-    width: 240,
-    height: 100,
+    drawn: async () => [{ name: 'Beat 4', current, row: 'Beats under The story' }],
   });
 
   const theWorld = {
     drawn: async () => [
-      {
-        name: 'The story',
-        kind: 'card' as const,
-        current: false,
-        box: aBox(100, 300),
-        row: 'The story',
-      },
-      {
-        name: 'Beat 1',
-        kind: 'chip' as const,
-        current: false,
-        box: aBox(300, 0),
-        row: 'Beats under The story',
-      },
-      {
-        name: 'Beat 2',
-        kind: 'current' as const,
-        current: true,
-        box: aBox(300, 300),
-        row: 'Beats under The story',
-      },
-      {
-        name: 'Scene 1',
-        kind: 'card' as const,
-        current: false,
-        box: aBox(500, 0),
-        row: 'Scenes under Beat 2',
-      },
+      { name: 'The story', current: false, row: 'The story' },
+      { name: 'Beat 1', current: false, row: 'Beats under The story' },
+      { name: 'Beat 2', current: true, row: 'Beats under The story' },
+      { name: 'Scene 1', current: false, row: 'Scenes under Beat 2' },
     ],
   };
 
   const rowOfScenes = [
-    {
-      name: 'Scene 2',
-      kind: 'chip' as const,
-      current: false,
-      box: aBox(300, 600),
-      row: 'Scenes under Beat 2',
-    },
-    {
-      name: 'Scene 3',
-      kind: 'chip' as const,
-      current: false,
-      box: aBox(300, 900),
-      row: 'Scenes under Beat 2',
-    },
+    { name: 'Scene 2', current: false, row: 'Scenes under Beat 2' },
+    { name: 'Scene 3', current: false, row: 'Scenes under Beat 2' },
   ];
   const twoChipsInOneRow = {
     drawn: async () => [
-      {
-        name: 'Scene 1',
-        kind: 'current' as const,
-        current: true,
-        box: aBox(300, 0),
-        row: 'Scenes under Beat 2',
-      },
+      { name: 'Scene 1', current: true, row: 'Scenes under Beat 2' },
       ...rowOfScenes,
     ],
   };

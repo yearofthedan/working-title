@@ -1,5 +1,4 @@
 import * as browser from 'vite-plus/test/browser';
-import { cardLooks } from '../graph/card/card';
 import { drawn, settled, type AppReads, type Reads } from '../../../test-helpers/drivers/driver';
 
 export const narrowThePane = (width: number): void => {
@@ -18,7 +17,7 @@ export const aPageWithoutAMain = (): Document => {
 export const readsIn = (root: () => ParentNode): Reads => ({
   drawn: async () => {
     await settled();
-    return drawn(cardLooks, root());
+    return drawn(root());
   },
 });
 

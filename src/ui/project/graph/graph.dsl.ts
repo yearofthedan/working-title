@@ -153,8 +153,12 @@ const sameNames = (what: string, found: readonly string[], wanted: readonly stri
 };
 
 const above = (pieces: readonly DrawnCard[], current: DrawnCard, name: string): DrawnCard => {
-  const parent = pieces.find((piece) => piece.kind === 'card' && piece.name === name);
-  if (parent === undefined || parent.box.bottom > current.box.top) {
+  const at = pieces.indexOf(current);
+  const parent = pieces.find(
+    (piece, index) =>
+      index < at && piece.row !== '' && piece.row !== current.row && piece.name === name,
+  );
+  if (parent === undefined) {
     throw new Error(`${name} is not on the graph above the current piece`);
   }
   return parent;
@@ -165,26 +169,13 @@ const beside = (
   current: DrawnCard,
   names: readonly string[],
 ): readonly DrawnCard[] => {
-  const at = pieces.findIndex((piece) => piece.kind === 'current');
+  const siblings = pieces.filter((piece) => piece.row === current.row && !piece.current);
   sameNames(
     'pieces beside the current piece',
-    pieces.filter((piece) => piece.kind === 'chip').map((piece) => piece.name),
+    siblings.map((piece) => piece.name),
     names,
   );
-  const checked: DrawnCard[] = [];
-  for (const [index, piece] of pieces.entries()) {
-    if (piece.kind !== 'chip') continue;
-    if (
-      Math.abs(piece.box.top + piece.box.height / 2 - current.box.top - current.box.height / 2) > 1
-    ) {
-      throw new Error(`${piece.name} is not on the current piece's row`);
-    }
-    const wrongSide =
-      index < at ? piece.box.right > current.box.left : piece.box.left < current.box.right;
-    if (wrongSide) throw new Error(`${piece.name} is on the wrong side of the current piece`);
-    checked.push(piece);
-  }
-  return checked;
+  return siblings;
 };
 
 const under = (
@@ -192,24 +183,15 @@ const under = (
   current: DrawnCard,
   names: readonly string[],
 ): readonly DrawnCard[] => {
+  const at = pieces.indexOf(current);
   const children = pieces.filter(
-    (piece) => piece.kind === 'card' && piece.box.top >= current.box.bottom,
+    (piece, index) => index > at && piece.row !== '' && piece.row !== current.row,
   );
   sameNames(
     'pieces under the current piece',
     children.map((piece) => piece.name),
     names,
   );
-  for (const [at, child] of children.entries()) {
-    const [first] = children;
-    if (first !== undefined && Math.abs(child.box.top - first.box.top) > 1) {
-      throw new Error(`${child.name} is not in the row under the current piece`);
-    }
-    const before = children[at - 1];
-    if (before !== undefined && child.box.left <= before.box.left) {
-      throw new Error(`${child.name} is not drawn after ${before.name}`);
-    }
-  }
   return children;
 };
 
