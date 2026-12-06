@@ -1,4 +1,4 @@
-import type { AppReads, Driver, Opening } from '../test-helpers/drivers/driver';
+import type { Driver, Opening } from '../test-helpers/drivers/driver';
 import type { SeededProject } from '../test-helpers/seed/seed';
 import {
   reporting,
@@ -6,6 +6,7 @@ import {
   type Evidence,
   type StepAction,
 } from '../test-helpers/runner/steps';
+import type { AppReads } from './project/graph/graph.dsl';
 import {
   projectSeesOn,
   projectSteps,

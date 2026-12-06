@@ -1,6 +1,6 @@
 import { expect } from 'vite-plus/test';
 import { type Driver, type Opening } from '../test-helpers/drivers/driver';
-import { appReadsOnThePage } from './project/test-helpers/staging';
+import { appReadsOnThePage } from './project/graph/test-helpers/reads';
 import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
 import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/folders/folders';
 import { thePage } from '../test-helpers/staging/staging';

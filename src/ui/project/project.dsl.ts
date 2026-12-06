@@ -1,4 +1,4 @@
-import type { AppReads, Driver, Opening } from '../../test-helpers/drivers/driver';
+import type { Driver, Opening } from '../../test-helpers/drivers/driver';
 import { aProject, beat, story, type SeededProject } from '../../test-helpers/seed/seed';
 import {
   reporting,
@@ -15,6 +15,7 @@ import {
   shows,
   underABeat,
   writerOn,
+  type AppReads,
   type Sees,
   type Writer,
 } from './graph/graph.dsl';
