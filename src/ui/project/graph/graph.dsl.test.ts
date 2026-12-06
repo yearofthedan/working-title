@@ -151,6 +151,46 @@ describe('what a graph step returns', () => {
     });
   });
 
+  it('refuses a piece above that is drawn in the current piece’s row', async () => {
+    const { driver } = recording(storyDrawn);
+
+    await expect(seesOn(driver, theWorld).currentIs('Beat 2', { above: 'Beat 1' })).rejects.toThrow(
+      'Beat 1 is not on the graph above the current piece',
+    );
+  });
+
+  it('refuses a piece above that is drawn after the current piece', async () => {
+    const { driver } = recording(storyDrawn);
+
+    await expect(
+      seesOn(driver, theWorld).currentIs('Beat 2', { above: 'Scene 1' }),
+    ).rejects.toThrow('Scene 1 is not on the graph above the current piece');
+  });
+
+  it('refuses a piece under that is drawn in the current piece’s row', async () => {
+    const { driver } = recording(storyDrawn);
+
+    await expect(
+      seesOn(driver, twoChipsInOneRow).currentIs('Scene 1', { under: ['Scene 2'] }),
+    ).rejects.toThrow('the pieces under the current piece are none, not Scene 2');
+  });
+
+  it('refuses a piece under that is drawn before the current piece', async () => {
+    const { driver } = recording(storyDrawn);
+
+    await expect(
+      seesOn(driver, theWorld).currentIs('Beat 2', { under: ['The story'] }),
+    ).rejects.toThrow('the pieces under the current piece are Scene 1, not The story');
+  });
+
+  it('refuses a piece beside that is drawn in another row', async () => {
+    const { driver } = recording(storyDrawn);
+
+    await expect(
+      seesOn(driver, theWorld).currentIs('Beat 2', { beside: ['The story'] }),
+    ).rejects.toThrow('the pieces beside the current piece are Beat 1, not The story');
+  });
+
   it('returns the card that is current and holds focus, telling the runner to mark it', async () => {
     const { driver } = recording(storyDrawn);
     const sees = seesOn({ ...driver, focusIs: async () => true }, drawing(true));
