@@ -9,8 +9,6 @@ import {
 } from '../domain/project';
 import type { ProjectStore } from '../ports/project-store';
 
-export type { ProjectsFolder, ProjectsFolderChooser } from '../ports/projects-folder';
-
 export interface FacetView {
   readonly id: string;
   readonly label: string;
