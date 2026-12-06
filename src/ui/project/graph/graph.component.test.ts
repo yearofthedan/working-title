@@ -281,6 +281,53 @@ describe('the graph around the current piece', () => {
     expect(topOf(button.element())).toBeGreaterThanOrEqual(topOf(body));
     expect(bottomOf(button.element())).toBeLessThanOrEqual(bottomOf(body));
   });
+
+  const aroundTheSecondBeat = () =>
+    graphWith(aProject(story(beat(), beat(scene(), scene()), beat())));
+
+  it("draws the current piece's siblings beside it, on its row", async () => {
+    const { stage, writer } = aroundTheSecondBeat();
+    await stage.fresh();
+    await writer.clicks('Beat 2');
+    await settled();
+
+    const current = graph.on('current').card.element();
+    const before = graph.card('chip', 'Beat 1').card.element();
+    const after = graph.card('chip', 'Beat 3').card.element();
+
+    expect(middleOf(before)).toBeCloseTo(middleOf(current), 0);
+    expect(middleOf(after)).toBeCloseTo(middleOf(current), 0);
+    expect(rightOf(before)).toBeLessThanOrEqual(leftOf(current));
+    expect(leftOf(after)).toBeGreaterThanOrEqual(rightOf(current));
+  });
+
+  it("draws the current piece's parent above its row", async () => {
+    const { stage, writer } = aroundTheSecondBeat();
+    await stage.fresh();
+    await writer.clicks('Beat 2');
+    await settled();
+
+    const parent = graph.card('card', 'The story').card.element();
+    const current = graph.on('current').card.element();
+
+    expect(bottomOf(parent)).toBeLessThanOrEqual(topOf(current));
+  });
+
+  it("draws the current piece's children in one row, left to right in document order", async () => {
+    const { stage, writer } = aroundTheSecondBeat();
+    await stage.fresh();
+    await writer.clicks('Beat 2');
+    await settled();
+
+    const children = graph
+      .look('card')
+      .elements()
+      .filter((card) => nameOf(card).startsWith('Scene'));
+
+    expect(children.map(nameOf)).toEqual(['Scene 1', 'Scene 2']);
+    expect(topOf(children[1]!)).toBe(topOf(children[0]!));
+    expect(leftOf(children[1]!)).toBeGreaterThan(leftOf(children[0]!));
+  });
 });
 
 describe('the rows of the graph', () => {
