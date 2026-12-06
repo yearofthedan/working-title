@@ -63,12 +63,8 @@ export interface DrawnCard {
   readonly row: string;
 }
 
-export interface Reads {
+export interface DrawnCards {
   drawn(): Promise<readonly DrawnCard[]>;
-}
-
-export interface AppReads extends Reads {
-  path(): Promise<string>;
 }
 
 const pieces: Readonly<Record<string, string>> = {
@@ -221,7 +217,7 @@ const theRowsOf = (cards: readonly DrawnCard[]): readonly Part[] => {
     });
 };
 
-export const seesOn = (driver: Driver, reads: Reads): Sees => {
+export const seesOn = (driver: Driver, cards: DrawnCards): Sees => {
   const readsOnTheCard = async (piece: string, facet: string, text: string): Promise<Evidence> => {
     const field = underABeat.exec(facet)?.groups?.['facet'] ?? facet;
     const held = await driver.value(field, { role: 'group', name: pieceNamed(piece) });
@@ -238,7 +234,7 @@ export const seesOn = (driver: Driver, reads: Reads): Sees => {
   };
 
   const partsOfTheCurrent = async (piece: string, around: Around = {}): Promise<Part[]> => {
-    const pieces = await reads.drawn();
+    const pieces = await cards.drawn();
     const current = theCurrent(pieces, piece);
     const parts: Part[] = [{ role: 'group', name: current.name }];
     if (around.above !== undefined) {
@@ -254,9 +250,9 @@ export const seesOn = (driver: Driver, reads: Reads): Sees => {
   };
 
   const insistTheFocusIsOnTheCurrentCard = async (): Promise<Part> => {
-    const cards = (await reads.drawn()).filter((piece) => piece.current);
-    const [only] = cards;
-    if (cards.length !== 1 || only === undefined) {
+    const current = (await cards.drawn()).filter((piece) => piece.current);
+    const [only] = current;
+    if (current.length !== 1 || only === undefined) {
       throw new Error('the graph draws no one current piece');
     }
     if (!(await driver.focusIs('group', only.name))) {
@@ -267,7 +263,7 @@ export const seesOn = (driver: Driver, reads: Reads): Sees => {
 
   const insistNoLongerCurrent = async (piece: string): Promise<string> => {
     const named = pieceNamed(piece);
-    const found = (await reads.drawn()).find((card) => card.name === named);
+    const found = (await cards.drawn()).find((card) => card.name === named);
     if (found === undefined) throw new Error(`${piece} is not on the graph`);
     if (found.current) throw new Error(`${piece} is still the current piece`);
     return named;

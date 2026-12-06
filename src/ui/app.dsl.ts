@@ -6,13 +6,14 @@ import {
   type Evidence,
   type StepAction,
 } from '../test-helpers/runner/steps';
-import type { AppReads } from './project/graph/graph.dsl';
+import type { DrawnCards } from './project/graph/graph.dsl';
 import {
   projectSeesOn,
   projectSteps,
   projectWriterOn,
   type ProjectSees,
   type ProjectWriter,
+  type WhereYouAre,
 } from './project/project.dsl';
 import {
   yourProjectsSeesOn,
@@ -62,9 +63,13 @@ export const appWriterOn = (
   ...yourProjectsWriterOn(driver),
 });
 
-export const appSeesOn = (driver: Driver, reads: AppReads): AppSees => ({
+export const appSeesOn = (
+  driver: Driver,
+  cards: DrawnCards,
+  whereYouAre: WhereYouAre,
+): AppSees => ({
   ...yourProjectsSeesOn(driver),
-  ...projectSeesOn(driver, reads),
+  ...projectSeesOn(driver, cards, whereYouAre),
   yourProjectsIn: async (folder) =>
     reporting(
       { role: 'heading', name: 'Your projects' },

@@ -7,7 +7,7 @@ import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { renderProject } from './project.dom';
 import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
 import { seededWith } from './test-helpers/seed';
-import { appReadsOnThePage } from './graph/test-helpers/reads';
+import { cardsIn, whereYouAreOnThePage } from './graph/test-helpers/reads';
 
 let stopTheProject = (): void => undefined;
 
@@ -44,7 +44,11 @@ export const projectWith = (
   return {
     stage,
     writer: projectWriterOn(driver, stage),
-    sees: projectSeesOn(driver, appReadsOnThePage()),
+    sees: projectSeesOn(
+      driver,
+      cardsIn(() => document),
+      whereYouAreOnThePage(),
+    ),
     store: seeded.store,
   };
 };
@@ -60,5 +64,12 @@ export const projectScenarioSteps = (driver: Driver) => {
     reopen: () => mountTheProject(seeded.open),
   };
   const writer = projectWriterOn(driver, opening, startingFrom);
-  return projectSteps(writer, projectSeesOn(driver, appReadsOnThePage()));
+  return projectSteps(
+    writer,
+    projectSeesOn(
+      driver,
+      cardsIn(() => document),
+      whereYouAreOnThePage(),
+    ),
+  );
 };
