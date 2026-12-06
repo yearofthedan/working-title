@@ -13,7 +13,6 @@ Each entry is a bold title, a tag, and what was observed:
 
 ## Entries
 
-- **Take warp 0.10.0** `[chore]`: a probe on 0.9.0's `main` showed the same 10 findings on 0.10.0, with no new advisory. Its one breaking change is that a nested test module no longer inherits its parent's `dependencies` or `of`.
 - **`CardLook` and `cardLooks` are private to the card but used outside it** `[needs design]`: `card/card.ts` keeps them private, and `graph.ts`, `graph.test.ts`, `graph.test-page.ts`, `project/test-helpers/staging.ts`, `drivers/driver.ts` and `drivers/playwright.driver.ts` import them (warp `import-outside-reach`). Either they move to a module those files may reach, such as `src/ui:shared`, or `logic` joins `component.exposes`, which makes it public in all 8 components.
 - **`folderNameFor` and `projectStorageKey` are exported and used only inside `adapters`** `[chore]`: stop exporting them (warp `unused-export`).
 - **`application/project.ts` re-exports `ProjectsFolder` and `ProjectsFolderChooser` from `ports`** `[needs design]`: ten importers reach `ports` through `application` (warp `cross-module-reexport`). Either `application` owns a type of its own, or they import `ports` directly.
