@@ -1,5 +1,4 @@
 import { type Locator, type Page } from '@playwright/test';
-import { projectStorageKey } from '../../adapters/local-storage-project-store';
 import {
   clicking,
   farEnoughToReachTheEnd,
@@ -14,6 +13,8 @@ import {
   type Within,
 } from './driver';
 import type { Role } from './narrowing';
+
+export const projectStorageKey = 'working-title:project';
 
 export interface PlaywrightDriver extends ReloadingDriver {
   readonly theHeaderHeading: Locator;
