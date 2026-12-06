@@ -15,7 +15,7 @@ import {
   shows,
   underABeat,
   writerOn,
-  type AppReads,
+  type DrawnCards,
   type Sees,
   type Writer,
 } from './graph/graph.dsl';
@@ -29,6 +29,10 @@ export interface ProjectWriter extends Writer, PanelWriter {
   clicksOpenBesideOn(piece: string): Promise<void>;
   types(text: string, at: { readonly piece: string; readonly facet: string }): Promise<void>;
   typesBeside(text: string, at: { readonly piece: string; readonly facet: string }): Promise<void>;
+}
+
+export interface WhereYouAre {
+  path(): Promise<string>;
 }
 
 export interface ProjectSees extends Sees {
@@ -88,10 +92,14 @@ export const projectWriterOn = (
     driver.type(text, at.facet, { role: 'complementary', name: pieceNamed(at.piece) }),
 });
 
-export const projectSeesOn = (driver: Driver, reads: AppReads): ProjectSees => ({
-  ...seesOn(driver, reads),
+export const projectSeesOn = (
+  driver: Driver,
+  cards: DrawnCards,
+  whereYouAre: WhereYouAre,
+): ProjectSees => ({
+  ...seesOn(driver, cards),
   pathIs: async (pieces) => {
-    const path = await reads.path();
+    const path = await whereYouAre.path();
     if (path !== pieces.join('')) {
       throw new Error(`the path reads ${path || 'nothing'}, not ${pieces.join(' › ')}`);
     }

@@ -8,7 +8,10 @@ import {
   openingANewProjectOn,
   playwrightDriver,
 } from '../src/test-helpers/drivers/playwright.driver';
-import { playwrightReads } from '../src/ui/project/graph/test-helpers/playwright-reads';
+import {
+  playwrightCards,
+  playwrightWhereYouAre,
+} from '../src/ui/project/graph/test-helpers/playwright-reads';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import { appSeesOn, type AppSees } from '../src/ui/app.dsl';
 import { journeyOn, type Journey } from './journey.dsl';
@@ -47,14 +50,15 @@ const startingFrom =
 
 const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
   const driver = playwrightDriver(page, treeRoot);
-  const reads = playwrightReads(page);
+  const cards = playwrightCards(page);
+  const whereYouAre = playwrightWhereYouAre(page);
 
   return {
     ...journeyOn(driver, openingOn(page), startingFrom(page)),
-    sees: appSeesOn(driver, reads),
+    sees: appSeesOn(driver, cards, whereYouAre),
 
     contrastViolations: async () => {
-      expect(await reads.drawn(), 'the graph is drawn').not.toHaveLength(0);
+      expect(await cards.drawn(), 'the graph is drawn').not.toHaveLength(0);
       const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       return violations.flatMap((violation) =>
         violation.nodes.map((node) => ({
@@ -74,7 +78,7 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
     },
 
     theKeysLine: async () => {
-      const [card] = (await reads.drawn()).filter((piece) => piece.current);
+      const [card] = (await cards.drawn()).filter((piece) => piece.current);
       if (card === undefined) throw new Error('the graph draws no current piece');
       await driver.focus('group', card.name);
       const line = (await driver.tree()).find((one) => one.trim().startsWith('- paragraph:'));

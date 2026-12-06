@@ -57,9 +57,10 @@ export const recording = (tree: readonly string[]) => {
       calls.push('reopen');
     },
   };
-  const reads = { drawn: async () => [], path: async () => '' };
+  const cards = { drawn: async () => [] };
+  const whereYouAre = { path: async () => '' };
   const startFrom = async (project: SeededProject): Promise<void> => {
     started.push(project);
   };
-  return { calls, driver, opening, reads, startFrom, started };
+  return { calls, cards, driver, opening, startFrom, started, whereYouAre };
 };

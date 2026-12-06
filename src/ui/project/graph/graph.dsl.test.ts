@@ -5,8 +5,8 @@ import { graphSteps, seesOn, writerOn } from './graph.dsl';
 
 describe('the graph language', () => {
   it('clicks a piece where it is, without going to it through the path', async () => {
-    const { calls, driver, opening, reads } = recording(storyDrawn);
-    const click = graphSteps(writerOn(driver, opening), seesOn(driver, reads))[
+    const { calls, driver, opening, cards } = recording(storyDrawn);
+    const click = graphSteps(writerOn(driver, opening), seesOn(driver, cards))[
       'the writer clicks {piece}'
     ]!;
 
@@ -18,10 +18,10 @@ describe('the graph language', () => {
 
 describe('what a graph step returns', () => {
   it('returns the sentence it read, in the card it read it on', async () => {
-    const { driver, reads } = recording(storyDrawn);
+    const { driver, cards } = recording(storyDrawn);
     const step = graphSteps(
       writerOn(driver, { fresh: async () => {}, reopen: async () => {} }),
-      seesOn(driver, reads),
+      seesOn(driver, cards),
     )['{piece}\'s {facet} on its card reads "{text}"']!;
 
     expect(await step({ piece: 'The story', facet: 'One-sentence summary', text: '' })).toEqual({
@@ -37,10 +37,10 @@ describe('what a graph step returns', () => {
   });
 
   it('refuses a card whose sentence reads something else', async () => {
-    const { driver, reads } = recording(storyDrawn);
+    const { driver, cards } = recording(storyDrawn);
     const step = graphSteps(
       writerOn(driver, { fresh: async () => {}, reopen: async () => {} }),
-      seesOn(driver, reads),
+      seesOn(driver, cards),
     )['{piece}\'s {facet} on its card reads "{text}"']!;
 
     await expect(
@@ -51,8 +51,8 @@ describe('what a graph step returns', () => {
   });
 
   it('returns the part that holds focus, telling the runner to mark it', async () => {
-    const { driver, reads } = recording(storyDrawn);
-    const sees = seesOn({ ...driver, focusIs: async () => true }, reads);
+    const { driver, cards } = recording(storyDrawn);
+    const sees = seesOn({ ...driver, focusIs: async () => true }, cards);
 
     expect(await sees.focusIsOnTheName('Beat 4')).toEqual({
       kind: 'part',
@@ -303,8 +303,8 @@ describe('a seeded Given', () => {
     phrase: string,
     vars: Record<string, string> = {},
   ): Promise<{ calls: readonly string[]; worlds: readonly (readonly string[])[] }> => {
-    const { calls, driver, opening, reads, startFrom, started } = recording(storyDrawn);
-    const step = graphSteps(writerOn(driver, opening, startFrom), seesOn(driver, reads))[phrase]!;
+    const { calls, driver, opening, cards, startFrom, started } = recording(storyDrawn);
+    const step = graphSteps(writerOn(driver, opening, startFrom), seesOn(driver, cards))[phrase]!;
 
     await step(vars);
 
@@ -344,8 +344,8 @@ describe('a seeded Given', () => {
   });
 
   it('refuses when the writer was given no way to start from a seeded project', async () => {
-    const { driver, opening, reads } = recording(storyDrawn);
-    const step = graphSteps(writerOn(driver, opening), seesOn(driver, reads))[
+    const { driver, opening, cards } = recording(storyDrawn);
+    const step = graphSteps(writerOn(driver, opening), seesOn(driver, cards))[
       'two beats, the first current with tab focus'
     ]!;
 

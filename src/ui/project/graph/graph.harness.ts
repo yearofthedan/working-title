@@ -1,7 +1,7 @@
 import * as browser from 'vite-plus/test/browser';
 import { type OpenProject } from '../../../application/project';
 import { type Driver, type Opening } from '../../../test-helpers/drivers/driver';
-import { readsIn } from './test-helpers/reads';
+import { cardsIn } from './test-helpers/reads';
 import { anInMemoryProject } from './test-helpers/seed';
 import { type SeededProject } from '../../../test-helpers/seed/seed';
 import { root } from '../../test-helpers/staging';
@@ -86,7 +86,7 @@ export const graphWith = (
     writer: writerOn(driver, stage),
     sees: seesOn(
       driver,
-      readsIn(() => theMain()),
+      cardsIn(() => theMain()),
     ),
   };
 };
@@ -100,6 +100,6 @@ export const graphScenarioSteps = (driver: Driver) =>
     ),
     seesOn(
       driver,
-      readsIn(() => theMain()),
+      cardsIn(() => theMain()),
     ),
   );
