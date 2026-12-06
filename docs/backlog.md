@@ -13,7 +13,6 @@ Each entry is a bold title, a tag, and what was observed:
 
 ## Entries
 
-- **`CardLook` and `cardLooks` are private to the card but used outside it** `[needs design]`: `card/card.ts` keeps them private, and `graph.ts`, `graph.test.ts`, `graph.test-page.ts`, `project/test-helpers/staging.ts`, `drivers/driver.ts` and `drivers/playwright.driver.ts` import them (warp `import-outside-reach`). Either they move to a module those files may reach, such as `src/ui:shared`, or `logic` joins `component.exposes`, which makes it public in all 8 components.
 - **`folderNameFor` and `projectStorageKey` are exported and used only inside `adapters`** `[chore]`: stop exporting them (warp `unused-export`).
 - **`application/project.ts` re-exports `ProjectsFolder` and `ProjectsFolderChooser` from `ports`** `[needs design]`: ten importers reach `ports` through `application` (warp `cross-module-reexport`). Either `application` owns a type of its own, or they import `ports` directly.
-- **`drivers/driver.ts` and `graph/graph.dsl.ts` fall into unrelated groups** `[needs design]`: 240 and 380 lines against a 200-line tripwire, in 5 and 2 groups that share no calls or types (warp `file-cohesion`).
+- **`drivers/driver.ts` and `graph/graph.dsl.ts` fall into unrelated groups** `[needs design]`: 202 and 376 lines against a 200-line tripwire, in 4 and 2 groups that share no calls or types (warp `file-cohesion`).
