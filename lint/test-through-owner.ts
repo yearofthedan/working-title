@@ -8,7 +8,7 @@ export const componentTestRefusals = [
   ...findsByElement,
 ];
 
-const theComponentHasATestPage =
+const theComponentHasAPageObject =
   'Reach the component’s markup through its *.page-object.ts beside its *.dom.ts, or stage the page in src/test-helpers/staging/staging.ts (docs/standards/testing.md).';
 const actsThroughTheWriter =
   'Act through the writer its DSL gives you, never userEvent (docs/standards/testing.md).';
@@ -21,11 +21,11 @@ export const testThroughTheirOwner: Override[] = [
         'error',
         ...componentTestRefusals.map((property) => ({
           property,
-          message: theComponentHasATestPage,
+          message: theComponentHasAPageObject,
         })),
         { object: 'browser', property: 'userEvent', message: actsThroughTheWriter },
       ],
-      'no-restricted-globals': ['error', { name: 'document', message: theComponentHasATestPage }],
+      'no-restricted-globals': ['error', { name: 'document', message: theComponentHasAPageObject }],
       'no-restricted-imports': [
         'error',
         {
