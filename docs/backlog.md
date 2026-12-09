@@ -14,3 +14,4 @@ Each entry is a bold title, a tag, and what was observed:
 ## Entries
 
 - **`drivers/driver.ts` and `graph/graph.dsl.ts` fall into unrelated groups** `[needs design]`: 202 and 376 lines against a 200-line tripwire, in 4 and 2 groups that share no calls or types (warp `file-cohesion`).
+- **`./do precommit` aborts a commit that leaves a rename unstaged** `[chore]`: `scripts/_check-links.mjs:42` lists files with `git ls-files`, which still holds the old path of an unstaged move, and opening it fails with ENOENT. List only the paths that exist, as `lint/index.test.ts` does.
