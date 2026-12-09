@@ -23,28 +23,21 @@ Most cases are unit or component tests; a journey is kept for what only the buil
 
 ## Where test code goes
 
-The test code sits in layers ([ADR 13](../adr/0013-test-code-sits-in-named-layers.md)), and each file belongs to one.
+The test code sits in layers ([ADR 13](../adr/0013-test-code-sits-in-named-layers.md)), and each file belongs to one. The test cases are the files in the levels above; the other layers are these.
 
-| Layer | Files |
-| --- | --- |
-| Test cases | `.approved.md` scenarios, `*.component.test.ts`, `e2e/*.spec.ts` |
-| Test framework | `runner/`, the scenario entries, `*.harness.ts`, `e2e/writer.ts`, `e2e/private-build.ts`, `locators.ts`, `matchers.ts`; setup in `seed/`, `staging/` and the components' `seed.ts` and `staging.ts` |
-| DSL | `*.dsl.ts`: what the writer does and sees, as roles and labels |
-| Protocol driver | `src/test-helpers/drivers/`: the `Driver` interface, and how a printed tree is read and narrowed (`narrowing.ts`); the Playwright implementation beside them, the Vitest one in `src/ui/test-helpers/` |
-| Page objects | `*.page-object.ts`: a Locator for each part, for hand-written tests that don't go through the DSL |
-| Measures | `measures.ts`, `frames.ts`: boxes and frame samples for style, geometry and timing tests |
+| Layer | File | Holds |
+| --- | --- | --- |
+| Test framework | `*.harness.ts` beside its component | The harness: the component mounted alone, with the data and hooks a test needs |
+| Test framework | `e2e/writer.ts`, `e2e/private-build.ts` | The spec fixtures: the writer, and a served copy of the build; the writer collects each journey's coverage when `COVERAGE_DIR` is set |
+| Test framework | `src/test-helpers/runner/`, a component's scenario entry, `seed/`, `staging/`, a component's `seed.ts` and `staging.ts`, `locators.ts`, `matchers.ts` | The runner and what it plays a scenario file with; a project or a page the writer cannot make; the registrations every browser test loads |
+| DSL | `*.dsl.ts` beside its component, `e2e/journey.dsl.ts` | What the writer does and sees, in the [ubiquitous language](../domain/ubiquitous-language.md), as roles and labels. The app's builds on the graph's and the panel's |
+| Protocol driver | `src/test-helpers/drivers/`, `src/ui/test-helpers/vitest-browser.driver.ts` | The `Driver` interface every DSL calls, each runner's implementation of it, and how a printed tree is read and narrowed |
+| Page object | `*.page-object.ts` beside its component | A Locator for each part, by role or label where one exists |
+| Measures | `measures.ts` and `frames.ts` in a component's `test-helpers/` | Measuring a part for a style, geometry or timing case: its box, a field's caret, whether it is drawn shown or hidden, and, in `frames.ts`, the boxes sampled frame by frame for motion |
 
 The DSL names what the writer does over the driver interface, so one DSL runs under either protocol driver.
 
 **A helper sits in the `test-helpers/` folder of the nearest folder that holds every file importing it**, other helpers among them: a component's own folder where one component uses it, `src/ui/` where several do, and `src/test-helpers/` for what reaches beyond `src/ui/`, such as `e2e/`, `src/adapters/`, `src/application/` or `src/domain/`. A `test-helpers/` folder holds one file per kind it needs, named for the kind — `measures.ts`, `seed.ts`, `staging.ts` — and a whole file that moves into one keeps its name, such as `recording.ts`. Each folder takes the `*.test.ts` of what it holds.
-
-| Kind | File | Holds |
-| --- | --- | --- |
-| DSL | `*.dsl.ts` beside its component, `e2e/journey.dsl.ts` | What the writer does and sees, in the [ubiquitous language](../domain/ubiquitous-language.md). The app's builds on the graph's and the panel's |
-| Page object | `*.page-object.ts` beside its component | A Locator for each part, by role or label where one exists |
-| Harness | `*.harness.ts` beside its component | The component mounted alone, with the data and hooks a test needs |
-| Measures | `measures.ts` and `frames.ts` in a component's `test-helpers/` | Measuring a part for a style, geometry or timing case: its box, a field's caret, whether it is drawn shown or hidden, and, in `frames.ts`, the boxes sampled frame by frame for motion |
-| Spec fixture | `e2e/writer.ts`, `e2e/private-build.ts` | Playwright fixtures: the writer, and a served copy of the build; the writer collects each journey's coverage when `COVERAGE_DIR` is set |
 
 The helpers in `src/test-helpers/` and `src/ui/test-helpers/` are described beside their modules in [warp.yaml](../../warp.yaml). A component's scenario entry, which plays its `scenarios/` folder, sits in its own `test-helpers/`.
 
