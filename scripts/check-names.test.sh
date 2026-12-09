@@ -153,8 +153,8 @@ write src/ui/focus/actions.ts "import type { StepAction } from '../../test-helpe
 export const actions: Record<string, StepAction> = {};"
 stage
 names
-expect_status 1 "a file naming StepAction outside a language file is refused"
-expect_out '^src/ui/focus/actions\.ts$' "the file that is not a language file is named"
+expect_status 1 "a file naming StepAction outside a DSL file is refused"
+expect_out '^src/ui/focus/actions\.ts$' "the file that is not a DSL file is named"
 expect_err 'is a \*\.dsl\.ts' "the failure states the rule"
 
 rm "$project/src/ui/focus/actions.ts"
@@ -162,7 +162,7 @@ write src/ui/focus/actions.dsl.ts "import type { StepAction } from '../../test-h
 export const actions: Record<string, StepAction> = {};"
 stage
 names
-expect_status 0 "a language file naming StepAction passes"
+expect_status 0 "a DSL file naming StepAction passes"
 expect_out 'every file naming StepAction is a \*\.dsl\.ts, outside a test-helpers/ folder' \
   "a pass says the step phrases were read"
 

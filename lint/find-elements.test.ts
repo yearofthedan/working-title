@@ -36,7 +36,7 @@ beforeAll(() => {
   for (const call of calls) {
     samples[`sample-${call}.ts`] = callingOnPage(call);
     samples[`driver-${call}/sample.driver.ts`] = callingOnPage(call);
-    samples[`language-${call}.dsl.ts`] = callingOnPage(call);
+    samples[`dsl-${call}.dsl.ts`] = callingOnPage(call);
   }
   for (const call of documentSelectors) {
     samples[`reading-${call}.dsl.ts`] = readingTheDocument(call);
@@ -82,28 +82,28 @@ describe('e2e locators', { timeout: 60_000 }, () => {
   );
 });
 
-describe('the language', { timeout: 60_000 }, () => {
-  it.each(calls)('a language file calling page.%s fails lint', (call) => {
-    expect(lint.errorsIn(`language-${call}.dsl.ts`)).toEqual([
+describe('the DSL', { timeout: 60_000 }, () => {
+  it.each(calls)('a DSL file calling page.%s fails lint', (call) => {
+    expect(lint.errorsIn(`dsl-${call}.dsl.ts`)).toEqual([
       expect.stringContaining('finds no element'),
     ]);
   });
 
-  it.each(documentSelectors)('a language file calling document.%s fails lint', (call) => {
+  it.each(documentSelectors)('a DSL file calling document.%s fails lint', (call) => {
     expect(lint.errorsIn(`reading-${call}.dsl.ts`)).toEqual([
       expect.stringContaining('finds no element'),
     ]);
   });
 });
 
-describe('the driver contract', { timeout: 60_000 }, () => {
-  it('the driver contract calling page.getByText fails lint', () => {
+describe('the driver interface', { timeout: 60_000 }, () => {
+  it('the driver interface calling page.getByText fails lint', () => {
     expect(lint.errorsIn('finding/test-helpers/drivers/driver.ts')).toEqual([
       expect.stringContaining('by role or label'),
     ]);
   });
 
-  it('the driver contract finding by role passes lint', () => {
+  it('the driver interface finding by role passes lint', () => {
     expect(lint.errorsIn('acting/test-helpers/drivers/driver.ts')).toEqual([]);
   });
 });

@@ -11,7 +11,7 @@ export const componentTestRefusals = [
 const theComponentHasATestPage =
   'Reach the component’s markup through its *.page-object.ts beside its *.dom.ts, or stage the page in src/test-helpers/staging/staging.ts (docs/standards/testing.md).';
 const actsThroughTheWriter =
-  'Act through the writer its language gives you, never userEvent (docs/standards/testing.md).';
+  'Act through the writer its DSL gives you, never userEvent (docs/standards/testing.md).';
 
 export const testThroughTheirOwner: Override[] = [
   {
