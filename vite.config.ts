@@ -72,7 +72,7 @@ export default defineConfig({
       exclude: [
         '**/*.test.ts',
         '**/*.dsl.ts',
-        '**/*.test-page.ts',
+        '**/*.page-object.ts',
         '**/*.harness.ts',
         '**/test-helpers/**',
         'src/ui/lint-sample-*/**',

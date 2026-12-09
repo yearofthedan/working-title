@@ -15,8 +15,8 @@ import {
   type AppWriter,
   type Staged,
 } from './app.dsl';
-import { yourProjects } from './your-projects/your-projects.test-page';
-import { theHeader } from './project/project.test-page';
+import { yourProjects } from './your-projects/your-projects.page-object';
+import { theHeader } from './project/project.page-object';
 import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
 
 const stagingTheAppAt = async (

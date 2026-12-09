@@ -1,6 +1,6 @@
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
-import { inThePage, partsOf, theCard } from './card/card.test-page';
+import { inThePage, partsOf, theCard } from './card/card.page-object';
 import { type Look } from './graph';
 
 export const everyCard = (): HTMLElement[] =>

@@ -23,7 +23,7 @@ beforeAll(() => {
     samples[`plain-${global}.ts`] = use;
     samples[`thing-${global}.dom.ts`] = use;
     samples[`thing-${global}.test.ts`] = use;
-    samples[`thing-${global}.test-page.ts`] = use;
+    samples[`thing-${global}.page-object.ts`] = use;
   }
   lint = lintSamples('src/ui', samples);
 });
@@ -43,7 +43,7 @@ describe('the DOM in src/ui/', { timeout: 60_000 }, () => {
     expect(lint.errorsIn(`thing-${global}.test.ts`)).toEqual([]);
   });
 
-  it.each(domGlobals)('a test page using %s passes lint', (global) => {
-    expect(lint.errorsIn(`thing-${global}.test-page.ts`)).toEqual([]);
+  it.each(domGlobals)('a page object using %s passes lint', (global) => {
+    expect(lint.errorsIn(`thing-${global}.page-object.ts`)).toEqual([]);
   });
 });

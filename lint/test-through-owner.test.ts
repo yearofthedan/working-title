@@ -24,7 +24,7 @@ beforeAll(() => {
       'export const sample = (): number => document.body.childElementCount;\n',
     'calling-user-event/sample.component.test.ts': callingUserEvent,
     'importing-user-event/sample.component.test.ts': importingUserEvent,
-    'finding-by-element.test-page.ts': readingACard[findsByElement[0] ?? ''] ?? '',
+    'finding-by-element.page-object.ts': readingACard[findsByElement[0] ?? ''] ?? '',
     'unlisted/other.test.ts': callingUserEvent,
   };
   for (const property of componentTestRefusals) {
@@ -39,22 +39,22 @@ afterAll(() => lint.dispose());
 
 describe('a component test', { timeout: 60_000 }, () => {
   it.each(componentTestRefusals)(
-    'calling card.%s fails lint, pointing at the test page and staging',
+    'calling card.%s fails lint, pointing at the page object and staging',
     (property) => {
       expect(lint.errorsIn(`component-${property}.component.test.ts`)).toEqual([
-        expect.stringMatching(/test-page\.ts.*staging\.ts/),
+        expect.stringMatching(/page-object\.ts.*staging\.ts/),
       ]);
     },
   );
 
-  it('reading document fails lint, pointing at the test page and staging', () => {
+  it('reading document fails lint, pointing at the page object and staging', () => {
     expect(lint.errorsIn('component-document.component.test.ts')).toEqual([
-      expect.stringMatching(/test-page\.ts.*staging\.ts/),
+      expect.stringMatching(/page-object\.ts.*staging\.ts/),
     ]);
   });
 
-  it('finding by getByElement in a test page passes lint', () => {
-    expect(lint.errorsIn('finding-by-element.test-page.ts')).toEqual([]);
+  it('finding by getByElement in a page object passes lint', () => {
+    expect(lint.errorsIn('finding-by-element.page-object.ts')).toEqual([]);
   });
 });
 

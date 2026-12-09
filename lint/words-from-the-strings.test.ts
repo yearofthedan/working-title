@@ -158,7 +158,7 @@ for (const name of readsThePage)
 
 const inAnotherFile: [string, string][] = [
   ['a plain .ts file', 'a-literal-in-a-plain-file.ts'],
-  ['a test page', 'a-literal-in-a-test-page.test-page.ts'],
+  ['a page object', 'a-literal-in-a-page-object.page-object.ts'],
   ['a harness', 'a-literal-in-a-harness.harness.ts'],
 ];
 
