@@ -63,7 +63,7 @@ root:
       [
         domain,
         helpers.seed,
-        helpers.contract,
+        helpers.driver,
         helpers.folders,
         helpers.runner,
         helpers.staging,
@@ -76,31 +76,31 @@ root:
     modules:
       helpers:
         dir: src/test-helpers
-        exposes: [seed, contract, playwright, folders, runner, staging]
+        exposes: [seed, driver, playwright, folders, runner, staging]
         modules:
           seed:
             description: A project the writer cannot make, its ids, and a method the code runs in place of a real one.
             dir: seed
             dependencies: [domain, methods, ports]
-          contract:
-            description: What a language asks of a driver, and finding by role and label.
+          driver:
+            description: The protocol driver interface every DSL calls, and how a printed tree is read and narrowed.
             files: [drivers/driver.ts, drivers/narrowing.ts]
             exposes: all
           playwright:
             description: The protocol driver for Playwright.
             files: drivers/playwright.driver.ts
-            dependencies: [contract, npm:@playwright/test]
+            dependencies: [driver, npm:@playwright/test]
             exposes: all
           folders:
             description: >-
               The folder the writer chose: what it holds, narrowed to the folder or file a step reported, and the
               folders on the writer's machine standing in for the one the writer picks.
             dir: folders
-            dependencies: [contract, adapters, methods, ports]
+            dependencies: [driver, adapters, methods, ports]
           runner:
             description: The scenario file, the step table, and what plays them.
             dir: runner
-            dependencies: [contract, folders, 'node:*']
+            dependencies: [driver, folders, 'node:*']
           registrations:
             description: locators.ts and matchers.ts, which every browser test loads.
             files: '*.ts'
@@ -109,7 +109,7 @@ root:
             description: >-
               A page or a project the writer cannot make, a wait for the page to lay out, and the app opened on it.
             dir: staging
-            dependencies: [adapters, contract, ports, seed, ui, main, npm:vite-plus]
+            dependencies: [adapters, driver, ports, seed, ui, main, npm:vite-plus]
       tests: { files: 'src/**/*.test.ts', of: [self] }
       scripts: { files: 'scripts/*.test.ts' }
       e2e:
@@ -143,14 +143,14 @@ archetypes:
         exposes: all
     test:
       requires: [ports, adapters, testHelpers]
-      exposes: [tests, language, helpers, subcomponent]
-      provides: [tests, language, helpers]
+      exposes: [tests, dsl, helpers, subcomponent]
+      provides: [tests, dsl, helpers]
       modules:
-        language: { files: '*.dsl.ts', dependencies: [subcomponent.language] }
+        dsl: { files: '*.dsl.ts', dependencies: [subcomponent.dsl] }
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.test-page.ts']
           of: [self]
-          dependencies: [language, helpers, application, testHelpers.browserDriver]
+          dependencies: [dsl, helpers, application, testHelpers.browserDriver]
         helpers:
           {
             dir: test-helpers,
