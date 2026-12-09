@@ -15,7 +15,7 @@ import { theViewport } from '../test-helpers/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { panelWriterOn } from './panel.dsl';
 import { mountThePanel, theAppClosesThePanel, theAppSetsAField, theBeat } from './panel.harness';
-import { keysHeardOnThePage, thePanelOn } from './panel.test-page';
+import { keysHeardOnThePage, thePanelOn } from './panel.page-object';
 import { caretOf, heightOf, widthOf } from '../test-helpers/measures';
 
 const writer = panelWriterOn(vitestBrowserDriver(), theBeat.name);

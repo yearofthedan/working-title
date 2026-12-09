@@ -6,12 +6,12 @@ import { laidOut } from '../../test-helpers/staging/graph-page';
 import { playScenarioFiles } from './test-helpers/scenario-entry';
 import { aProject, beat, scene, story } from '../../test-helpers/seed/seed';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
-import { nameOf, theCard, timesDrawn } from './graph/card/card.test-page';
-import { everyCard } from './graph/graph.test-page';
-import { thePanelOn } from './panel/panel.test-page';
+import { nameOf, theCard, timesDrawn } from './graph/card/card.page-object';
+import { everyCard } from './graph/graph.page-object';
+import { thePanelOn } from './panel/panel.page-object';
 import { type ProjectWriter } from './project.dsl';
 import { projectScenarioSteps, projectWith } from './project.harness';
-import { theHeader } from './project.test-page';
+import { theHeader } from './project.page-object';
 import {
   bottomOf,
   boxOf,

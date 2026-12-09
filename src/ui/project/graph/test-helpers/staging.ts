@@ -1,7 +1,7 @@
 import { type Frame } from '../../test-helpers/frames';
 import { laidOut } from '../../../../test-helpers/staging/graph-page';
-import { nameOf } from '../card/card.test-page';
-import { everyCard } from '../graph.test-page';
+import { nameOf } from '../card/card.page-object';
+import { everyCard } from '../graph.page-object';
 import { moving } from '../../test-helpers/staging';
 
 export interface StartedTransition {

@@ -2,8 +2,8 @@ import { expect } from 'vite-plus/test';
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
 import { boxOf } from '../../test-helpers/measures';
-import { nameOf } from '../card/card.test-page';
-import { everyCard } from '../graph.test-page';
+import { nameOf } from '../card/card.page-object';
+import { everyCard } from '../graph.page-object';
 
 export const middleOf = (element: Element): number => {
   const { top, height } = element.getBoundingClientRect();

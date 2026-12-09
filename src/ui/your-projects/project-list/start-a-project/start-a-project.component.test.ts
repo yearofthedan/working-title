@@ -9,7 +9,7 @@ import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver
 import { thePauseBeforeReading } from './start-a-project';
 import { startAProjectWriterOn } from './start-a-project.dsl';
 import { mountStartRow } from './start-a-project.harness';
-import { theStartRow } from './start-a-project.test-page';
+import { theStartRow } from './start-a-project.page-object';
 import { aProjectsFolder } from '../test-helpers/folders';
 import { theProjectsFolder, theProjectsFolderName } from '../../../test-helpers/folders';
 

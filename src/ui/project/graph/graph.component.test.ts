@@ -26,7 +26,7 @@ import { playScenarioFiles } from '../test-helpers/scenario-entry';
 import { aProject, beat, scene, story } from '../../../test-helpers/seed/seed';
 import { setStyleOn } from '../../../test-helpers/staging/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
-import { nameOf } from './card/card.test-page';
+import { nameOf } from './card/card.page-object';
 import { type Writer } from './graph.dsl';
 import { graphScenarioSteps, graphWith } from './graph.harness';
 import {
@@ -35,7 +35,7 @@ import {
   holdsTheFocus,
   theBodyHolds,
   theGraph,
-} from './graph.test-page';
+} from './graph.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf, widthOf } from '../test-helpers/measures';
 import { moving, narrowThePane, theViewport } from '../test-helpers/staging';
 

@@ -7,8 +7,8 @@ import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
 import { theProjectsFolderName } from './test-helpers/folders';
 import { thePage } from '../test-helpers/staging/staging';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
-import { theCard } from './project/graph/card/card.test-page';
-import { yourProjects } from './your-projects/your-projects.test-page';
+import { theCard } from './project/graph/card/card.page-object';
+import { yourProjects } from './your-projects/your-projects.page-object';
 import { startApp } from '../app';
 import {
   appScenarioHarness,
@@ -17,7 +17,7 @@ import {
   theAppWaitingForANewVersion,
   theAppWithoutAProject,
 } from './app.harness';
-import { theHeader, thePageHolds } from './project/project.test-page';
+import { theHeader, thePageHolds } from './project/project.page-object';
 import { leftOf, rightOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
 

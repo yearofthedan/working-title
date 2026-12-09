@@ -3,7 +3,7 @@ import type { PieceView } from '../../../../application/project';
 import { playScenarioFiles } from '../../test-helpers/scenario-entry';
 import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver';
 import { cardLooks } from './card';
-import { theCard, timesDrawn } from './card.test-page';
+import { theCard, timesDrawn } from './card.page-object';
 import {
   mountTheCard,
   placeInTheMiddle,

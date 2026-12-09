@@ -19,7 +19,7 @@ export default {
     '!src/**/*.dom.ts',
     '!src/**/*.dsl.ts',
     '!src/**/*.test.ts',
-    '!src/**/*.test-page.ts',
+    '!src/**/*.page-object.ts',
     '!src/**/*.harness.ts',
     '!src/**/test-helpers/**',
     '!src/ui/strings/**',

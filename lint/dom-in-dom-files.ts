@@ -26,7 +26,7 @@ export const domInDomFiles: Override[] = [
     files: [
       'src/ui/**/*.dom.ts',
       'src/ui/**/*.test.ts',
-      'src/ui/**/*.test-page.ts',
+      'src/ui/**/*.page-object.ts',
       'src/ui/**/*.harness.ts',
       'src/ui/**/test-helpers/**/*.ts',
     ],

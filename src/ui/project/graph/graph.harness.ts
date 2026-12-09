@@ -8,7 +8,7 @@ import { root } from '../../test-helpers/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { graphSteps, seesOn, writerOn, type Sees, type Writer } from './graph.dsl';
 import { renderGraph } from './graph.dom';
-import { blurTheFocus } from './graph.test-page';
+import { blurTheFocus } from './graph.page-object';
 
 let stops: (() => void)[] = [];
 let drawn: { readonly main: HTMLElement; readonly project: () => OpenProject } | undefined;
