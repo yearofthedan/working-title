@@ -47,7 +47,7 @@ export const pageSelectorActions = [
   'uncheck',
 ];
 
-const theLanguageCallsTheDriver = 'The language calls the driver, and finds no element itself.';
+const theDslCallsTheDriver = 'The DSL calls the driver, and finds no element itself.';
 const findsElementsInADriver =
   'Find elements in a driver, src/test-helpers/drivers/driver.ts and any *.driver.ts.';
 const aDriverFindsByRoleOrLabel = 'A driver finds elements by role or label, as the writer does.';
@@ -90,9 +90,9 @@ export const findElements: Override[] = [
         'error',
         ...restricted(
           [...findsByRoleOrLabel, ...findsAnyOtherWay, ...findsByElement],
-          theLanguageCallsTheDriver,
+          theDslCallsTheDriver,
         ),
-        ...documentSelectorsRefused(theLanguageCallsTheDriver),
+        ...documentSelectorsRefused(theDslCallsTheDriver),
       ],
     },
   },

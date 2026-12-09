@@ -68,7 +68,7 @@ done
 
 if [ -s "$work/phrases" ]; then
   cat "$work/phrases"
-  echo "A file that names StepAction holds step phrases, so it is a *.dsl.ts; a test-helpers/ folder holds the runner, which is no language." >&2
+  echo "A file that names StepAction holds step phrases, so it is a *.dsl.ts; a test-helpers/ folder holds the runner, which is no DSL." >&2
   exit 1
 fi
 

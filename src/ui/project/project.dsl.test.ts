@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { recording, storyDrawn } from './test-helpers/recording';
 import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
 
-describe('the project language', () => {
+describe('the project DSL', () => {
   it('goes to a piece first when adding a scene under it', async () => {
     const { calls, cards, driver, opening, whereYouAre } = recording(storyDrawn);
     const add = projectSteps(

@@ -3,7 +3,7 @@ import { recording, storyDrawn } from '../test-helpers/recording';
 import type { SeededProject } from '../../../test-helpers/seed/seed';
 import { graphSteps, seesOn, writerOn } from './graph.dsl';
 
-describe('the graph language', () => {
+describe('the graph DSL', () => {
   it('clicks a piece where it is, without going to it through the path', async () => {
     const { calls, driver, opening, cards } = recording(storyDrawn);
     const click = graphSteps(writerOn(driver, opening), seesOn(driver, cards))[
