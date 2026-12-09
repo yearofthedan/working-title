@@ -23,14 +23,14 @@ Most cases are unit or component tests; a journey is kept for what only the buil
 
 ## Where test code goes
 
-The test code sits in layers ([ADR 13](../adr/0013-test-code-sits-in-named-layers.md)): each file belongs to one, and no layer holds a component.
+The test code sits in layers ([ADR 13](../adr/0013-test-code-sits-in-named-layers.md)), and each file belongs to one.
 
 | Layer | Files |
 | --- | --- |
 | Test cases | `.approved.md` scenarios, `*.component.test.ts`, `e2e/*.spec.ts` |
 | Test framework | `runner/`, the scenario entries, `*.harness.ts`, `e2e/writer.ts`, `e2e/private-build.ts`, `locators.ts`, `matchers.ts`; setup in `seed/`, `staging/` and the components' `seed.ts` and `staging.ts` |
-| DSL | `*.dsl.ts`: what the writer does and sees, as roles and labels, and queries of the tree |
-| Protocol driver | `src/test-helpers/drivers/`: the `Driver` interface, the tree as nodes (`aria-tree.ts`), and how a printed tree is narrowed (`narrowing.ts`); the Playwright implementation beside them, the Vitest one in `src/ui/test-helpers/`. It knows ARIA and no component |
+| DSL | `*.dsl.ts`: what the writer does and sees, as roles and labels |
+| Protocol driver | `src/test-helpers/drivers/`: the `Driver` interface, and how a printed tree is read and narrowed (`narrowing.ts`); the Playwright implementation beside them, the Vitest one in `src/ui/test-helpers/` |
 | Page objects | `*.page-object.ts`: a Locator for each part, for hand-written tests that don't go through the DSL |
 | Measures | `measures.ts`, `frames.ts`: boxes and frame samples for style, geometry and timing tests |
 
