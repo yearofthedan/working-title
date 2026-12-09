@@ -4,33 +4,29 @@ Status: Proposed, 2026-12-09
 
 ## Context
 
-Dave Farley's acceptance-test model separates a test into four layers ([Acceptance Test Driven Development](https://continuous-delivery.co.uk/downloads/ATDD%20Guide%2026-03-21.pdf), pp. 2-3): the test cases, written in the problem domain's language from an external user's perspective; the domain-specific language (DSL), shared between test cases and kept to domain concepts, clean of how the system works; the protocol drivers, which translate the DSL into the system's language, mirror the interface to the DSL, and isolate all test-infrastructure knowledge of the system; and the system under test. The guide creates a new protocol driver for each channel the system offers.
+A common model for acceptance tests separates a test into four layers ([Acceptance Test Driven Development, a how-to guide](https://continuous-delivery.co.uk/downloads/ATDD%20Guide%2026-03-21.pdf), pp. 2-3). The test cases are written in the problem domain's language from an external user's perspective. A domain-specific language (DSL), shared between the test cases, is kept to domain concepts and clean of how the system works. Protocol drivers translate the DSL into the system's language, mirror the DSL's interface, and isolate all of the test infrastructure's knowledge of the system; the guide asks for at least one per channel the system offers. The fourth layer is the system under test.
 
-This app has one channel, the web UI, and two runners drive it: Vitest browser mode for a behaviour within one page, and Playwright for a journey through the built app ([ADR 7](0007-playwright-for-browser-specs.md), [ADR 8](0008-story-scenarios-run-from-their-approved-files.md)). The two runners see different things: Playwright prints text, Vitest browser mode yields nodes. The test code has to say which file belongs to which layer, which layer may import which, and where a component's knowledge may sit.
+This app has one channel, the web UI, and two runners drive it: Vitest browser mode for a behaviour within one page, and Playwright for a journey through the built app ([ADR 7](0007-playwright-for-browser-specs.md), [ADR 8](0008-story-scenarios-run-from-their-approved-files.md)). The two runners report the page differently: Playwright gives the accessibility tree as text, and Vitest browser mode as nodes, and neither reports `aria-current`. The test code also holds kinds of file the model does not name: the runner and harnesses that play the cases, and the locators and measures that the hand-written style, geometry and timing tests read.
 
-A reasonable person could have chosen differently. A driver mirroring the DSL could be written per runner, each exposing the DSL's own operations. One web-UI driver could sit over an adapter, its operations implemented over each runner's API. Or one runner could be dropped, so a single driver suffices.
+The test code has to say which layer each file belongs to, which layer may import which, and where knowledge of a component may sit. A reasonable person could choose differently: a driver mirroring the DSL could be written once per runner; one web-UI driver mirroring the DSL could sit over a small adapter per runner; or one runner could be dropped so that a single driver suffices.
 
 ## Decision
 
-Test code sits in named layers.
+We will keep the test code in six layers, and [the testing standard](../standards/testing.md#where-test-code-goes) will say which files belong to each.
 
-| Layer | Holds |
-| --- | --- |
-| Test cases | The scenarios in `*.approved.md`, the `*.component.test.ts` files, and `e2e/*.spec.ts` |
-| Test framework | The runner and the harnesses: `runner/`, the scenario entries, `*.harness.ts`, `e2e/writer.ts`, `e2e/private-build.ts`, `locators.ts`, `matchers.ts`, and the setup in `seed/`, `staging/` and a component's `seed.ts` and `staging.ts` |
-| DSL | `*.dsl.ts`: what the writer does and sees, as roles and labels, and queries of the tree |
-| Protocol driver | `src/test-helpers/drivers/`: the `Driver` interface, the tree as nodes, and how a printed tree is narrowed, with the Playwright implementation beside them and the Vitest one in `src/ui/test-helpers/` |
-| Page objects | `*.page-object.ts`: a Locator for each part, for the hand-written tests that don't go through the DSL |
-| Measures | `measures.ts`, `frames.ts`: boxes and frame samples for the style, geometry and timing tests |
-
-The DSL names what the writer does and sees, in roles and labels, over one browser-action driver interface, and holds no knowledge of the runner. The protocol driver returns the accessibility tree as nodes with the ARIA states merged in, and knows ARIA and no component. Page objects and measures serve the hand-written tests that no scenario can express.
+- The **test cases** are the approved scenarios, the component tests and the journeys.
+- The **test framework** plays them: the runner, the harnesses, the fixtures and the setup.
+- The **DSL** names what the writer does and sees, and turns it into roles and labels. A DSL imports the driver interface and no runner's API, except a DSL in `e2e/`, which shares the journeys' reach to the Playwright driver.
+- The **protocol driver** is one browser-action interface with an implementation per runner. It returns the accessibility tree as nodes, with the ARIA states the runners leave out merged in from the page. It knows ARIA and no component.
+- **Page objects** give the hand-written tests a locator for each part of a component.
+- **Measures** give them boxes and frame samples.
 
 ## Consequences
 
-The DSL runs under either runner unchanged, because it calls the one driver interface and each runner supplies an implementation of it. A behaviour within a page stays in Vitest browser mode and a journey through the built app in Playwright ([ADR 7](0007-playwright-for-browser-specs.md)); the one driver interface is what the DSL depends on, so neither runner's API reaches the DSL.
+Roles and labels live in the DSL, which departs from the guide's model, where the driver holds all knowledge of the system. With one channel, a driver that mirrored the DSL would only pass each call through, whether written once per runner or once over an adapter per runner, so both are ruled out while the web UI is the app's one channel. A second channel brings back a driver per channel that mirrors the DSL.
 
-ADR 8 stands: the runner still compares the printed blocks with the approved files, so the driver prints a tree as it always has, and a scenario file reads the same whichever runner approved it.
+Both runners stay, each for what [ADR 7](0007-playwright-for-browser-specs.md) gives it, so dropping one is ruled out by that record and not by this one. The DSL runs under either runner unchanged, because it calls the one driver interface.
 
-A second channel brings back a driver mirroring the DSL, one per channel, as the guide says; the one browser-action interface is enough only while the web UI is the app's one channel.
+[ADR 8](0008-story-scenarios-run-from-their-approved-files.md) stands: the runner prints the driver's nodes as the tree each approved file records, so a scenario file reads the same whichever runner approved it.
 
-The tree is printed text with ARIA states merged in from the page, because the two runners report an element differently; a query of the tree reads nodes rather than the DOM, and the driver knows no component, so the DSL is where a component's roles and labels live.
+A query of the page in the DSL reads the driver's nodes rather than the DOM, and the driver finds no element by a component's markup. Knowledge of a component that a scenario needs sits in that component's DSL.
