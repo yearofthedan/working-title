@@ -46,6 +46,14 @@ describe('the tree as nodes', () => {
     expect(last?.level).toBe(4);
   });
 
+  it('reads the current and focus marks a line prints as fields of their own', () => {
+    const [current] = parsing(['- group "Scene 1" [current]:']);
+    const [focused] = parsing(['- group "Scene 1" [active]:']);
+
+    expect(current?.current).toBe(true);
+    expect(focused?.focused).toBe(true);
+  });
+
   it('refuses a line with no printed tree in it', () => {
     expect(() => parsing(['garbage- main:'])).toThrow(
       '"garbage- main:" is not a line of a printed tree',

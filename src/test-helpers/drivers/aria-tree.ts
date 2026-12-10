@@ -39,7 +39,6 @@ const nodeIn = (line: string, children: AriaNode[]): AriaNode => {
   const found = /^(\s*)- (.*)$/.exec(line);
   if (found === null) throw new Error(unreadable(line));
   const head: string = found[2];
-  // shortcut: the key is wrapped in single quotes, a `'` inside it doubled, when a name holds ": ", "{}" or another YAML special; read back as printed rather than re-derived.
   const quotedKey = aQuotedKey.exec(head);
   const key = quotedKey === null ? head : quotedKey[1].replaceAll("''", "'");
   const plain = aPlainKey.exec(key);
