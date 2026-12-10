@@ -39,6 +39,24 @@ describe('reading the marks the page holds', () => {
     ]);
   });
 
+  it('marks a focused path button, whose listed item the tree prints unnamed', async () => {
+    aPageWithAPathAndACard();
+    const driver = vitestBrowserDriver(undefined, 'page');
+
+    await driver.focus('button', 'The story');
+
+    expect(printing(await driver.tree(true))).toContain('      - button "The story" [active]');
+  });
+
+  it('leaves a focus outside the root it reads out of the marks', async () => {
+    aPageWithAPathAndACard();
+    const driver = vitestBrowserDriver(undefined, 'main');
+
+    await driver.focus('button', 'The story');
+
+    expect(printing(await driver.tree(true))).not.toContain('The story');
+  });
+
   it('reads a snapshot of the live page and prints it back as it reads', () => {
     const main = aPageWithAPathAndACard();
     const lines = linesOf(utils.aria.renderAriaTree(utils.aria.generateAriaTree(main)));
