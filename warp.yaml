@@ -83,8 +83,8 @@ root:
             dir: seed
             dependencies: [domain, methods, ports]
           driver:
-            description: The protocol driver interface every DSL calls, and how a printed tree is read and narrowed.
-            files: [drivers/driver.ts, drivers/narrowing.ts]
+            description: The protocol driver interface every DSL calls, the accessibility tree as nodes, and how a printed tree is read and narrowed.
+            files: [drivers/driver.ts, drivers/narrowing.ts, drivers/aria-tree.ts]
             exposes: all
           playwright:
             description: The protocol driver for Playwright.
