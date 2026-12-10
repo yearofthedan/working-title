@@ -12,7 +12,9 @@ export interface ProjectFolder {
   write(piece: PieceDocument, lastWritten: string | undefined): Promise<string>;
 }
 
-export class FolderFileNotOurs extends Error {}
+export class FolderFileNotOurs extends Error {
+  override readonly name = 'FolderFileNotOurs';
+}
 
 export interface StartedProject {
   readonly name: string;
