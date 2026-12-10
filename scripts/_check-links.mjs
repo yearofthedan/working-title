@@ -42,7 +42,7 @@ const headings = (file) => {
 const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
   .trim()
   .split('\n')
-  .filter((file) => /\.(md|ts|mjs|sh|ya?ml|json)$/.test(file));
+  .filter((file) => /\.(md|ts|mjs|sh|ya?ml|json)$/.test(file) && existsSync(join(root, file)));
 
 for (const file of files) {
   const text = read(file);
