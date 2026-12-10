@@ -82,7 +82,9 @@ const writePiece = async (
   if (held !== undefined && (await (await held.getFile()).text()) !== lastWritten) {
     throw new FolderFileNotOurs(`${piece.directory}/${name} holds text this app did not write`);
   }
-  const writable = await (await directory.getFileHandle(name, { create: true })).createWritable();
+  // shortcut: the check and the write are separate awaits, so an edit made between them is lost; upgrade when the API offers an exclusive create
+  const file = held ?? (await directory.getFileHandle(name, { create: true }));
+  const writable = await file.createWritable();
   await writable.write(text);
   await writable.close();
   return text;
