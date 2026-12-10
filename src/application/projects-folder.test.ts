@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { ProjectsFolder, ProjectsFolderChooser } from '../ports/projects-folder';
+import type {
+  ProjectFolder,
+  ProjectsFolder,
+  ProjectsFolderChooser,
+  StartedProject,
+} from '../ports/projects-folder';
 import { folderChooser, folderOf } from './projects-folder';
+
+const aFolder: ProjectFolder = { write: async () => '' };
 
 const portFolder = (overrides: Partial<ProjectsFolder> = {}): ProjectsFolder => ({
   name: 'Projects',
   ownTitle: async () => undefined,
   freeNameFor: async (title) => title,
-  start: async (title) => title,
+  start: async (title) => ({ name: title, folder: aFolder }),
   ...overrides,
 });
 
@@ -97,9 +104,12 @@ describe('a folder', () => {
     expect(await folderOf(portFolder({ freeNameFor })).nameFor('Draft')).toBeUndefined();
   });
 
-  it("gives the port folder's start result", async () => {
-    const folder = folderOf(portFolder({ start: async (title) => `${title}!` }));
+  it('gives the name of the folder the port started', async () => {
+    const start = async (title: string): Promise<StartedProject> => ({
+      name: `${title}!`,
+      folder: aFolder,
+    });
 
-    expect(await folder.start('Draft')).toBe('Draft!');
+    expect(await folderOf(portFolder({ start })).start('Draft')).toBe('Draft!');
   });
 });

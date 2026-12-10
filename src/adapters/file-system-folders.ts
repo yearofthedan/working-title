@@ -1,6 +1,12 @@
 import type { Method } from '../domain/project';
-import type { ProjectsFolder, ProjectsFolderChooser } from '../ports/projects-folder';
+import {
+  FolderFileNotOurs,
+  type PieceDocument,
+  type ProjectsFolder,
+  type ProjectsFolderChooser,
+} from '../ports/projects-folder';
 import { folderNameFor } from './folder-name';
+import { pieceFileText } from './piece-file';
 
 declare global {
   interface Window {
@@ -52,6 +58,36 @@ const ownTitleOf = async (folder: FileSystemDirectoryHandle): Promise<string | u
   }
 };
 
+const heldIn = async (
+  folder: FileSystemDirectoryHandle,
+  name: string,
+): Promise<FileSystemFileHandle | undefined> => {
+  try {
+    return await folder.getFileHandle(name);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return undefined;
+    throw error;
+  }
+};
+
+const writePiece = async (
+  made: FileSystemDirectoryHandle,
+  piece: PieceDocument,
+  lastWritten: string | undefined,
+): Promise<string> => {
+  const text = pieceFileText(piece);
+  const directory = await made.getDirectoryHandle(piece.directory, { create: true });
+  const name = `${piece.stem}.md`;
+  const held = await heldIn(directory, name);
+  if (held !== undefined && (await (await held.getFile()).text()) !== lastWritten) {
+    throw new FolderFileNotOurs(`${piece.directory}/${name} holds text this app did not write`);
+  }
+  const writable = await (await directory.getFileHandle(name, { create: true })).createWritable();
+  await writable.write(text);
+  await writable.close();
+  return text;
+};
+
 const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): ProjectsFolder => ({
   name: folder.name,
 
@@ -67,7 +103,10 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
     ).createWritable();
     await writable.write(projectFile(method, title));
     await writable.close();
-    return name;
+    return {
+      name,
+      folder: { write: (piece, lastWritten) => writePiece(made, piece, lastWritten) },
+    };
   },
 });
 

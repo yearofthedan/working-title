@@ -1,8 +1,29 @@
+export interface PieceDocument {
+  readonly directory: string;
+  readonly stem: string;
+  readonly id: string;
+  readonly definition: string;
+  readonly parent: string | null;
+  readonly order: number;
+  readonly facets: readonly { readonly label: string; readonly text: string }[];
+}
+
+export interface ProjectFolder {
+  write(piece: PieceDocument, lastWritten: string | undefined): Promise<string>;
+}
+
+export class FolderFileNotOurs extends Error {}
+
+export interface StartedProject {
+  readonly name: string;
+  readonly folder: ProjectFolder;
+}
+
 export interface ProjectsFolder {
   readonly name: string;
   ownTitle(): Promise<string | undefined>;
   freeNameFor(title: string): Promise<string>;
-  start(title: string): Promise<string>;
+  start(title: string): Promise<StartedProject>;
 }
 
 export interface ProjectsFolderChooser {
