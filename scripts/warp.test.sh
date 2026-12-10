@@ -36,7 +36,7 @@ not_out() {
 
 run_do warp
 expect_status 0 "this repository is reported without refusing"
-# shortcut: a report with no findings prints no header, so this and the check below depend on the repository carrying one; the last one goes with block 4.
+# shortcut: a report with no findings prints no header, so this and the check below pass only while the repository carries a finding; when it carries none, point them at a fixture that does.
 expect_out 'By rule and module' "the findings it carries are printed"
 not_out 'worsened' "the report is of the codebase, not of a change"
 
