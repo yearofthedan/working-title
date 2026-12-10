@@ -24,6 +24,7 @@ export default {
     '!src/**/test-helpers/**',
     '!src/ui/strings/**',
     'src/test-helpers/drivers/aria-tree.ts',
+    'src/adapters/piece-file.ts',
   ],
   incremental: true,
   thresholds: { break: 90 },
