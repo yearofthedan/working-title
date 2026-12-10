@@ -1,3 +1,4 @@
+import { parsing } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver, Opening } from '../../../test-helpers/drivers/driver';
 import type { SeededProject } from '../../../test-helpers/seed/seed';
 
@@ -12,6 +13,7 @@ export const storyDrawn = [
 export const recording = (tree: readonly string[]) => {
   const calls: string[] = [];
   const started: SeededProject[] = [];
+  const drawn = parsing(tree);
   const driver: Driver = {
     press: async (key) => {
       calls.push(`press ${key}`);
@@ -47,7 +49,7 @@ export const recording = (tree: readonly string[]) => {
       calls.push(`focusIs ${role} "${name}"${root}`);
       return false;
     },
-    tree: async () => tree,
+    tree: async () => drawn,
   };
   const opening: Opening = {
     fresh: async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import { parsing } from '../drivers/aria-tree';
 import { playScenarios, type Runner, type ScenarioSource } from './play';
 import { reporting, reportingFocus, type StepAction } from './steps';
 
@@ -63,7 +64,7 @@ const runnerFor = (text: string, readsTheFolder = false) => {
   const runner: Runner & { written: typeof written; marked: typeof marked } = {
     tree: async (markFocus) => {
       marked.push(markFocus);
-      return toyTree(markFocus);
+      return parsing(toyTree(markFocus));
     },
     ...(readsTheFolder ? { folder: async () => theFolder } : {}),
     read: async () => held,

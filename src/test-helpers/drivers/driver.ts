@@ -1,4 +1,5 @@
-import { namedOn, same, type Named, type Role } from './narrowing';
+import type { AriaNode, Focus, Marks } from './aria-tree';
+import { type Named, type Role } from './narrowing';
 
 export interface Within {
   readonly role: Role;
@@ -33,7 +34,7 @@ export interface Driver {
   clickAway(): Promise<void>;
   value(label: string, within: Within): Promise<string>;
   focusIs(role: Role, name: string, within?: Within): Promise<boolean>;
-  tree(markFocus?: boolean): Promise<readonly string[]>;
+  tree(markFocus?: boolean): Promise<readonly AriaNode[]>;
 }
 
 export interface ReloadingDriver extends Driver {
@@ -80,18 +81,8 @@ export const typing =
 export const linesOf = (tree: string): readonly string[] =>
   tree.replace(/^\n/, '').replace(/\n$/, '').split('\n');
 
-export interface Focus {
-  readonly element: Named | undefined;
-  readonly inside: Named | undefined;
-}
-
-export interface Marks {
-  readonly focus?: Focus;
-  readonly current?: Focus;
-}
-
 // shortcut: the roles and the name sources below are the markup the app renders today; anything else throws, so add it here then
-export const focusAndCurrentIn = (root: Element = document.body): Marks => {
+export const marksIn = (root: Element = document.body): Marks => {
   const roles: Readonly<Record<string, string>> = {
     ASIDE: 'complementary',
     BUTTON: 'button',
@@ -102,6 +93,7 @@ export const focusAndCurrentIn = (root: Element = document.body): Marks => {
     H4: 'heading',
     H5: 'heading',
     H6: 'heading',
+    LI: 'listitem',
     MAIN: 'main',
     NAV: 'navigation',
     TEXTAREA: 'textbox',
@@ -148,55 +140,10 @@ export const focusAndCurrentIn = (root: Element = document.body): Marks => {
 
   return {
     focus: marksOf(document.activeElement),
-    current: marksOf(
-      [...root.querySelectorAll('main fieldset')].find(
-        (card) => card.getAttribute('aria-current') === 'location',
-      ),
-    ),
+    // shortcut: neither runner prints aria-current, so the pieces the page holds as current are read from the document rather than by role or label; upgrade when a runner's snapshot prints it.
+    current: [...root.querySelectorAll('[aria-current="location"]')].flatMap((at) => {
+      const mark = marksOf(at);
+      return mark === undefined ? [] : [mark];
+    }),
   };
 };
-
-const marking = (
-  lines: readonly string[],
-  marked: Focus | undefined,
-  marker: string,
-  holding: string,
-): readonly string[] => {
-  if (marked === undefined) return lines;
-  if (marked.element === undefined) {
-    throw new Error(
-      `the element that holds ${holding} is one whose role or name this reader cannot read: name it in focusAndCurrentIn`,
-    );
-  }
-  const enclosing: (Named | undefined)[] = [];
-  let seen = false;
-  const markedLines = lines.map((line) => {
-    const level = (line.length - line.trimStart().length) / 2;
-    const here = namedOn(line);
-    const inside = enclosing.filter((at, depth) => depth < level && at !== undefined).at(-1);
-    enclosing.length = level;
-    enclosing[level] = here;
-    if (seen || !same(here, marked.element) || !same(inside, marked.inside)) return line;
-    seen = true;
-    return line.includes(marker) ? line : line.replace(/^(\s*- [\w-]+ "[^"]*")/, `$1 ${marker}`);
-  });
-  if (!seen) {
-    const inside =
-      marked.inside === undefined ? '' : ` in ${marked.inside.role} "${marked.inside.name}"`;
-    throw new Error(
-      `no line reads ${marked.element.role} "${marked.element.name}"${inside}, so a tree holding ${holding} would print as one that does not`,
-    );
-  }
-  return markedLines;
-};
-
-export const markingFocus = (
-  lines: readonly string[],
-  focus: Focus | undefined,
-): readonly string[] => marking(lines, focus, '[active]', 'focus');
-
-// workaround: Playwright 1.65 and Vitest 5.1 aria snapshots print no aria-current; remove when a snapshot prints it, which the "leaves a marker the renderer printed itself" case in driver.test.ts guards.
-export const markingCurrent = (
-  lines: readonly string[],
-  current: Focus | undefined,
-): readonly string[] => marking(lines, current, '[current]', 'the current piece');

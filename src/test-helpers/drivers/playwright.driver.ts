@@ -1,11 +1,10 @@
 import { type Locator, type Page } from '@playwright/test';
+import { merging, parsing, type AriaNode } from './aria-tree';
 import {
   clicking,
   farEnoughToReachTheEnd,
-  focusAndCurrentIn,
   linesOf,
-  markingCurrent,
-  markingFocus,
+  marksIn,
   settled,
   typing,
   wholeNameAnyCase,
@@ -47,16 +46,15 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
       : page.getByRole(within.role, { name: wholeNameAnyCase(within.name) });
   const found = (role: Role, name: string, within?: Within) =>
     rootIn(within).getByRole(role, { name: wholeNameAnyCase(name) });
-  const tree = async (markFocus = false): Promise<readonly string[]> => {
+  const tree = async (markFocus = false): Promise<readonly AriaNode[]> => {
     await page.evaluate(settled);
     const wholePage = reads === 'page';
     const pane = wholePage ? undefined : await page.getByRole('main').elementHandle();
-    const { focus, current } = await page.evaluate(focusAndCurrentIn, pane);
-    const marked = markingCurrent(
-      linesOf(await (wholePage ? page : page.getByRole('main')).ariaSnapshot()),
-      current,
+    const { focus, current } = await page.evaluate(marksIn, pane);
+    return merging(
+      parsing(linesOf(await (wholePage ? page : page.getByRole('main')).ariaSnapshot())),
+      { focus: markFocus ? focus : undefined, current },
     );
-    return markFocus ? markingFocus(marked, focus) : marked;
   };
   return {
     reload: async () => {

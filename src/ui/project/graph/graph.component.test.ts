@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
+import { printing } from '../../../test-helpers/drivers/aria-tree';
 import { settled } from '../../../test-helpers/drivers/driver';
 import { easesOut } from '../test-helpers/frames';
 import {
@@ -154,7 +155,7 @@ describe('the graph around the current piece', () => {
     await writer.clicks('The story');
 
     expect(graph.look('hidden').elements()).toHaveLength(8);
-    expect((await sees.tree()).join('\n')).not.toContain('Scene');
+    expect(printing(await sees.tree()).join('\n')).not.toContain('Scene');
 
     for (let at = 0; at < 12; at += 1) {
       await writer.presses('Tab');
@@ -926,7 +927,7 @@ describe('what a tree says about focus', () => {
     await writer.clicks('Beat 1');
 
     const marked = async (): Promise<readonly string[]> => {
-      const lines = await sees.tree(true);
+      const lines = printing(await sees.tree(true));
       const at = lines.findIndex((line) => line.includes('[active]'));
       const markedLine = at < 0 ? undefined : lines[at];
       if (markedLine === undefined) return [];

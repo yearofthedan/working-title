@@ -1,11 +1,10 @@
 import * as browser from 'vite-plus/test/browser';
+import { merging, parsing, type AriaNode } from '../../test-helpers/drivers/aria-tree';
 import {
   clicking,
   farEnoughToReachTheEnd,
-  focusAndCurrentIn,
   linesOf,
-  markingCurrent,
-  markingFocus,
+  marksIn,
   settled,
   typing,
   wholeNameAnyCase,
@@ -47,14 +46,13 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
       : within.getByRole(group.role, { name: wholeNameAnyCase(group.name) });
   const found = (role: Role, name: string, group?: Within) =>
     rootIn(group).getByRole(role, { name: wholeNameAnyCase(name) });
-  const tree = async (markFocus = false): Promise<readonly string[]> => {
+  const tree = async (markFocus = false): Promise<readonly AriaNode[]> => {
     await settled();
-    const { focus, current } = focusAndCurrentIn(root());
-    const marked = markingCurrent(
-      linesOf(utils.aria.renderAriaTree(utils.aria.generateAriaTree(root()))),
-      current,
+    const { focus, current } = marksIn(root());
+    return merging(
+      parsing(linesOf(utils.aria.renderAriaTree(utils.aria.generateAriaTree(root())))),
+      { focus: markFocus ? focus : undefined, current },
     );
-    return markFocus ? markingFocus(marked, focus) : marked;
   };
   return {
     press: async (key) => {

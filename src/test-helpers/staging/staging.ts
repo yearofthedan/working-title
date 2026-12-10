@@ -23,6 +23,26 @@ export const aPageFocusedOnSomethingUnnamed = (): Element => {
   unnamed.focus();
   return document.body;
 };
+export const aPageWithAPathAndACard = (): Element => {
+  stopTheApp();
+  const path = document.createElement('nav');
+  path.setAttribute('aria-label', 'Where you are');
+  const item = document.createElement('li');
+  item.setAttribute('aria-current', 'location');
+  item.textContent = 'Beat 1';
+  path.append(item);
+  const main = document.createElement('main');
+  const card = document.createElement('fieldset');
+  const legend = document.createElement('legend');
+  legend.textContent = 'Beat 1';
+  const field = document.createElement('textarea');
+  field.setAttribute('aria-label', 'One-sentence summary');
+  field.textContent = 'Maren rows out';
+  card.append(legend, field);
+  main.append(card);
+  document.body.replaceChildren(path, main);
+  return main;
+};
 export const setStyleOn = (part: Locator, property: string, value: string): void => {
   part.element().style.setProperty(property, value);
 };

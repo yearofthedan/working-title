@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Page } from '@playwright/test';
+import { printing } from '../src/test-helpers/drivers/aria-tree';
 import { playwrightDriver } from '../src/test-helpers/drivers/playwright.driver';
 import type { PrivateBuild } from './new-version.dsl';
 import { expect, test as base } from './writer';
@@ -44,7 +45,9 @@ export const privateBuildOn = (page: Page, build: Build): PrivateBuild => {
 
   const waitForTheNotice = async (): Promise<void> => {
     await expect
-      .poll(async () => (await driver.tree()).some((line) => line.includes('button "Reload"')))
+      .poll(async () =>
+        printing(await driver.tree()).some((line) => line.includes('button "Reload"')),
+      )
       .toBe(true);
   };
 

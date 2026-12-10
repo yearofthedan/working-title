@@ -1,3 +1,4 @@
+import type { AriaNode } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver, Opening } from '../../../test-helpers/drivers/driver';
 import type { Part } from '../../../test-helpers/drivers/narrowing';
 import { aProject, beat, scene, story, type SeededProject } from '../../../test-helpers/seed/seed';
@@ -47,7 +48,7 @@ export interface Around {
 export interface Sees {
   currentIs(piece: string, around?: Around): Promise<Evidence>;
   becomesCurrentAndHasFocus(piece: string): Promise<Evidence>;
-  tree(markFocus?: boolean): Promise<readonly string[]>;
+  tree(markFocus?: boolean): Promise<readonly AriaNode[]>;
   focusIsIn(piece: string, facet: string): Promise<Evidence>;
   focusIsOn(piece: string): Promise<Evidence>;
   focusIsOnTheName(piece: string): Promise<Evidence>;
