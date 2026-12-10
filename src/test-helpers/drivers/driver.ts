@@ -121,6 +121,9 @@ export const marksIn = (root: Element = document.body): Marks => {
     return name === '' ? undefined : { role, name };
   };
 
+  // shortcut: the renderers print a listed item unnamed, so it names no line a mark could be placed on; anything else they print named, so add it here then.
+  const unnamedRoles: Readonly<Record<string, true>> = { listitem: true };
+
   const namedAround = (at: Element): Named | undefined => {
     for (
       let above = at.parentElement;
@@ -128,7 +131,7 @@ export const marksIn = (root: Element = document.body): Marks => {
       above = above.parentElement
     ) {
       const inside = named(above);
-      if (inside !== undefined) return inside;
+      if (inside !== undefined && unnamedRoles[inside.role] !== true) return inside;
     }
     return undefined;
   };

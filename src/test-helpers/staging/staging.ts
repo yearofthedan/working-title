@@ -27,10 +27,17 @@ export const aPageWithAPathAndACard = (): Element => {
   stopTheApp();
   const path = document.createElement('nav');
   path.setAttribute('aria-label', 'Where you are');
+  const list = document.createElement('ol');
+  const earlier = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'The story';
+  earlier.append(button);
   const item = document.createElement('li');
   item.setAttribute('aria-current', 'location');
   item.textContent = 'Beat 1';
-  path.append(item);
+  list.append(earlier, item);
+  path.append(list);
   const main = document.createElement('main');
   const card = document.createElement('fieldset');
   const legend = document.createElement('legend');
