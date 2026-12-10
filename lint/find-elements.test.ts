@@ -30,7 +30,7 @@ beforeAll(() => {
   const samples: Record<string, string> = {
     'sample-no-locator.ts': callingOnPage('reload'),
     'driver-acting-on-a-locator/sample.driver.ts': actingOnALocator,
-    'finding/test-helpers/drivers/driver.ts': callingOnPage('getByText'),
+    'finding/test-helpers/drivers/aria-tree.ts': callingOnPage('locator'),
     'acting/test-helpers/drivers/driver.ts': actingOnALocator,
   };
   for (const call of calls) {
@@ -97,8 +97,8 @@ describe('the DSL', { timeout: 60_000 }, () => {
 });
 
 describe('the driver interface', { timeout: 60_000 }, () => {
-  it('the driver interface calling page.getByText fails lint', () => {
-    expect(lint.errorsIn('finding/test-helpers/drivers/driver.ts')).toEqual([
+  it('a file beside the driver interface calling page.locator fails lint', () => {
+    expect(lint.errorsIn('finding/test-helpers/drivers/aria-tree.ts')).toEqual([
       expect.stringContaining('by role or label'),
     ]);
   });
