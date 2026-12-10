@@ -55,7 +55,9 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
 
     contrastViolations: async () => {
       await expect
-        .poll(async () => nodesIn(await driver.tree()).some((node) => node.role === 'group'))
+        .poll(async () => nodesIn(await driver.tree()).some((node) => node.role === 'group'), {
+          message: 'the graph is drawn',
+        })
         .toBe(true);
       const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       return violations.flatMap((violation) =>
