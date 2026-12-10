@@ -203,6 +203,13 @@ track
 expect_status 1 "an unreachable site fails in CI"
 expect_err 'could not be reached' "the CI failure says what could not be reached"
 
+write docs/gone.md '# Gone\n'
+track
+rm "$project/docs/gone.md"
+status=0
+(cd "$project" && env -u CI node "$root/scripts/_check-links.mjs" "$project") >"$work/out" 2>"$work/err" || status=$?
+expect_status 0 "a file deleted but not yet staged is not read"
+
 empty="$work/empty"
 mkdir -p "$empty"
 (cd "$empty" && git init -q -b main . && git config user.email t@example.com && git config user.name t && printf 'notes\n' > notes.txt && git add -A)
