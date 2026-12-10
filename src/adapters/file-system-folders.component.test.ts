@@ -1,9 +1,37 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { snowflakeExtended } from '../methods/snowflake-extended';
+import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
 import { aChosenFolderAt, anEmptyFolderNamed } from '../test-helpers/folders/folders';
 import { fileSystemFolders, type DirectoryPicker } from './file-system-folders';
 
 const theFolderOnDisk = 'a folder on disk';
+
+const theBeat =
+  '---\nid: "a beat"\ndefinition: "beat"\nparent: "the story"\norder: 2\n---\n## One-sentence summary\nMaren rows out\n';
+
+const aBeat = (over: Partial<PieceDocument> = {}): PieceDocument => ({
+  directory: 'beat',
+  stem: 'Beat 2',
+  id: 'a beat',
+  definition: 'beat',
+  parent: 'the story',
+  order: 2,
+  facets: [{ label: 'One-sentence summary', text: 'Maren rows out' }],
+  ...over,
+});
+
+const theBeatFileIn = async (projects: FileSystemDirectoryHandle): Promise<string> => {
+  const beat = await (await projects.getDirectoryHandle('The Ferryman')).getDirectoryHandle('beat');
+  return await (await (await beat.getFileHandle('Beat 2.md')).getFile()).text();
+};
+
+const theWriterWroteTheBeat = async (projects: FileSystemDirectoryHandle): Promise<void> => {
+  const project = await projects.getDirectoryHandle('The Ferryman');
+  const beat = await project.getDirectoryHandle('beat', { create: true });
+  const writable = await (await beat.getFileHandle('Beat 2.md', { create: true })).createWritable();
+  await writable.write('the writer’s own text');
+  await writable.close();
+};
 
 const entryNamesIn = async (folder: FileSystemDirectoryHandle): Promise<string[]> => {
   const names: string[] = [];
@@ -182,6 +210,84 @@ describe('starting a project in the projects folder', () => {
     for (const name of taken) await onDisk.getDirectoryHandle(name, { create: true });
 
     expect((await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman')).name).toBe(made);
+  });
+});
+
+describe('writing a piece into the project’s folder', () => {
+  const theChanged =
+    '---\nid: "a beat"\ndefinition: "beat"\nparent: "the story"\norder: 2\n---\n## One-sentence summary\nMaren rows out.\n';
+  const changedBeat = aBeat({
+    facets: [{ label: 'One-sentence summary', text: 'Maren rows out.' }],
+  });
+
+  it('makes the piece’s folder and writes its file under the piece’s stem', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+
+    const written = await folder.write(aBeat(), undefined);
+
+    expect(written).toBe(theBeat);
+    expect(await theBeatFileIn(onDisk)).toBe(theBeat);
+    expect(await entryNamesIn(await onDisk.getDirectoryHandle('The Ferryman'))).toEqual([
+      'beat',
+      'project.md',
+    ]);
+  });
+
+  it('replaces the file the app last wrote with the text the app holds now', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    const written = await folder.write(aBeat(), undefined);
+
+    expect(await folder.write(changedBeat, written)).toBe(theChanged);
+    expect(await theBeatFileIn(onDisk)).toBe(theChanged);
+  });
+
+  it('refuses to write over a file the text the app last wrote is not the file’s, and leaves it', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    await theWriterWroteTheBeat(onDisk);
+
+    await expect(folder.write(aBeat(), 'the text the app last wrote')).rejects.toBeInstanceOf(
+      FolderFileNotOurs,
+    );
+
+    expect(await theBeatFileIn(onDisk)).toBe('the writer’s own text');
+  });
+
+  it('refuses to write over a file the app holds no text it wrote for', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    await theWriterWroteTheBeat(onDisk);
+
+    await expect(folder.write(aBeat(), undefined)).rejects.toBeInstanceOf(FolderFileNotOurs);
+
+    expect(await theBeatFileIn(onDisk)).toBe('the writer’s own text');
+  });
+
+  it('leaves the newer text last when the caller chains the two writes', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+
+    const first = folder.write(aBeat(), undefined);
+    const second = first.then((written) => folder.write(changedBeat, written));
+
+    expect(await second).toBe(theChanged);
+    expect(await theBeatFileIn(onDisk)).toBe(theChanged);
+  });
+
+  it.each([
+    ['a parent', '..'],
+    ['a folder and a name', 'a/b'],
+  ])('refuses the directory %s, which is no folder of the platform’s', async (_, directory) => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+
+    await expect(folder.write(aBeat({ directory }), undefined)).rejects.toThrow();
+
+    expect(await entryNamesIn(await onDisk.getDirectoryHandle('The Ferryman'))).toEqual([
+      'project.md',
+    ]);
   });
 });
 
