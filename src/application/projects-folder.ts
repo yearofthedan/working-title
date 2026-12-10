@@ -23,7 +23,7 @@ export interface FolderChooser {
 export const folderOf = (folder: PortProjectsFolder): ProjectsFolder => ({
   name: folder.name,
   nameFor: (title) => folder.freeNameFor(title).catch(() => undefined),
-  start: (title) => folder.start(title),
+  start: async (title) => (await folder.start(title)).name,
 });
 
 export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser => ({

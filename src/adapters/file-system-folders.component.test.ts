@@ -181,7 +181,7 @@ describe('starting a project in the projects folder', () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     for (const name of taken) await onDisk.getDirectoryHandle(name, { create: true });
 
-    expect(await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman')).toBe(made);
+    expect((await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman')).name).toBe(made);
   });
 });
 
