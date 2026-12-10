@@ -13,4 +13,3 @@ Each entry is a bold title, a tag, and what was observed:
 
 ## Entries
 
-- **`drivers/driver.ts` and `graph/graph.dsl.ts` fall into unrelated groups** `[needs design]`: 202 and 376 lines against a 200-line tripwire, in 4 and 2 groups that share no calls or types (warp `file-cohesion`).
