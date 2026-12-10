@@ -142,7 +142,17 @@ archetypes:
           dir: '*',
           archetype: component,
           dependencies: [strings, icons, shared, header, methods, application],
-          test: { dependencies: [ports, adapters, testHelpers, testing, helpers] },
+          test:
+            {
+              dependencies:
+                {
+                  ports: ports,
+                  adapters: adapters,
+                  testHelpers: testHelpers,
+                  testing: testing,
+                  above: helpersAbove,
+                },
+            },
         }
       logic:
         description: >-
@@ -156,29 +166,20 @@ archetypes:
         dependencies: [logic, subcomponent.render, strings, icons, shared, header, application]
         exposes: all
     test:
-      requires: [ports, adapters, testHelpers, testing]
+      requires: [ports, adapters, testHelpers, testing, above]
+      provides: { helpersAbove: [helpers, above] }
       exposes: [tests, dsl, helpers, subcomponent]
       modules:
         dsl: { files: '*.dsl.ts', dependencies: [testing, subcomponent.dsl] }
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.page-object.ts']
           of: [self]
-          dependencies:
-            [testing, dsl, helpers, application, testHelpers.browserDriver, testHelpers.kit]
+          dependencies: [testing, dsl, helpers, above, application, testHelpers.browserDriver]
         helpers:
           {
             dir: test-helpers,
             dependencies:
-              [
-                testing,
-                testHelpers.kit,
-                tests,
-                subcomponent.tests,
-                application,
-                methods,
-                ports,
-                adapters,
-              ],
+              [testing, above, tests, subcomponent.tests, application, methods, ports, adapters],
           }
 
   ui:
@@ -205,7 +206,17 @@ archetypes:
                 module-dependencies: { ignore: [strings, icons, shared] },
               },
           }
-        test: { dependencies: [ports, adapters, testHelpers, testing] }
+        test:
+          {
+            dependencies:
+              {
+                ports: ports,
+                adapters: adapters,
+                testHelpers: testHelpers,
+                testing: testing,
+                above: testHelpers.kit,
+              },
+          }
     test:
       requires: [ports, adapters, testing]
       exposes: [components, app]
