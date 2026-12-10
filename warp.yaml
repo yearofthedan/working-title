@@ -18,7 +18,8 @@ root:
       dir: src/adapters
       dependencies: [domain, ports]
       exposes: { files: [file-system-folders.ts, local-storage-project-store.ts] }
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [methods] } } }
+      test:
+        { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, methods] } } }
     ui:
       description: >-
         The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's layout and each
@@ -27,7 +28,7 @@ root:
       dir: src/ui
       archetype: ui
       dependencies: [application, methods]
-      test: { dependencies: [ports, adapters] }
+      test: { dependencies: [ports, adapters, testing] }
     main:
       description: src/main.ts registers the service worker and starts the app; src/app.ts places the screens.
       files: src/*.ts
@@ -60,28 +61,41 @@ root:
   test:
     ruleset: [warp:test]
     provides:
-      [
-        domain,
-        helpers.seed,
-        helpers.driver,
-        helpers.folders,
-        helpers.runner,
-        helpers.staging,
-        main,
-        npm:vite-plus,
-        npm:@playwright/test,
-        npm:@axe-core/playwright,
-        'node:*',
-      ]
+      testing:
+        [
+          domain,
+          helpers.seed,
+          helpers.driver,
+          helpers.folders,
+          helpers.runner,
+          helpers.staging,
+          main,
+          npm:vite-plus,
+          npm:@playwright/test,
+          npm:@axe-core/playwright,
+          'node:*',
+        ]
     modules:
       helpers:
         dir: src/test-helpers
+        dependencies:
+          [
+            domain,
+            methods,
+            ports,
+            adapters,
+            ui,
+            main,
+            npm:vite-plus,
+            npm:@playwright/test,
+            'node:*',
+          ]
         exposes: [seed, driver, playwright, folders, runner, staging]
         modules:
           seed:
             description: A project the writer cannot make, its ids, and a method the code runs in place of a real one.
             dir: seed
-            dependencies: [domain, methods, ports]
+            dependencies: [domain, methods, ports, npm:vite-plus]
           driver:
             description: The protocol driver interface every DSL calls, the accessibility tree as nodes, and how a printed tree is read and narrowed.
             files: [drivers/driver.ts, drivers/narrowing.ts, drivers/aria-tree.ts]
@@ -96,11 +110,11 @@ root:
               The folder the writer chose: what it holds, narrowed to the folder or file a step reported, and the
               folders on the writer's machine standing in for the one the writer picks.
             dir: folders
-            dependencies: [driver, adapters, methods, ports]
+            dependencies: [driver, adapters, methods, ports, npm:vite-plus]
           runner:
             description: The scenario file, the step table, and what plays them.
             dir: runner
-            dependencies: [driver, folders, 'node:*']
+            dependencies: [driver, folders, npm:vite-plus, 'node:*']
           registrations:
             description: locators.ts and matchers.ts, which every browser test loads.
             files: '*.ts'
@@ -110,12 +124,12 @@ root:
               A page or a project the writer cannot make, a wait for the page to lay out, and the app opened on it.
             dir: staging
             dependencies: [adapters, driver, ports, seed, ui, main, npm:vite-plus]
-      tests: { files: 'src/**/*.test.ts', of: [self] }
-      scripts: { files: 'scripts/*.test.ts' }
+      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [testing] }
+      scripts: { files: 'scripts/*.test.ts', dependencies: [testing] }
       e2e:
         description: 'The journeys: *.spec.ts and *.approved.md, played by scenarios.spec.ts.'
         dir: e2e
-        dependencies: [ui, helpers.playwright]
+        dependencies: [testing, ui, helpers.playwright]
 
 archetypes:
   component:
@@ -128,7 +142,7 @@ archetypes:
           dir: '*',
           archetype: component,
           dependencies: [strings, icons, shared, header, methods, application],
-          test: { dependencies: [ports, adapters, testHelpers] },
+          test: { dependencies: [ports, adapters, testHelpers, testing, helpers] },
         }
       logic:
         description: >-
@@ -142,19 +156,29 @@ archetypes:
         dependencies: [logic, subcomponent.render, strings, icons, shared, header, application]
         exposes: all
     test:
-      requires: [ports, adapters, testHelpers]
+      requires: [ports, adapters, testHelpers, testing]
       exposes: [tests, dsl, helpers, subcomponent]
-      provides: [tests, dsl, helpers]
       modules:
-        dsl: { files: '*.dsl.ts', dependencies: [subcomponent.dsl] }
+        dsl: { files: '*.dsl.ts', dependencies: [testing, subcomponent.dsl] }
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.page-object.ts']
           of: [self]
-          dependencies: [dsl, helpers, application, testHelpers.browserDriver]
+          dependencies:
+            [testing, dsl, helpers, application, testHelpers.browserDriver, testHelpers.kit]
         helpers:
           {
             dir: test-helpers,
-            dependencies: [subcomponent.tests, application, methods, ports, adapters],
+            dependencies:
+              [
+                testing,
+                testHelpers.kit,
+                tests,
+                subcomponent.tests,
+                application,
+                methods,
+                ports,
+                adapters,
+              ],
           }
 
   ui:
@@ -181,11 +205,10 @@ archetypes:
                 module-dependencies: { ignore: [strings, icons, shared] },
               },
           }
-        test: { dependencies: [ports, adapters, testHelpers] }
+        test: { dependencies: [ports, adapters, testHelpers, testing] }
     test:
-      requires: [ports, adapters]
+      requires: [ports, adapters, testing]
       exposes: [components, app]
-      provides: [testHelpers.kit]
       modules:
         testHelpers:
           dir: test-helpers
@@ -194,9 +217,10 @@ archetypes:
             browserDriver:
               description: The protocol driver for Vitest's browser mode, which only src/ui/ reads.
               files: vitest-browser.driver.ts
+              dependencies: [testing]
               exposes: all
-            kit: { files: '*.ts', dependencies: [browserDriver], exposes: all }
-        tests: { files: '*.test.ts', of: [self] }
+            kit: { files: '*.ts', dependencies: [testing, browserDriver], exposes: all }
+        tests: { files: '*.test.ts', of: [self], dependencies: [testing] }
         app:
           files: [app.component.test.ts, app.dsl.ts, app.harness.ts]
-          dependencies: [components, header, testHelpers.browserDriver]
+          dependencies: [testing, components, header, testHelpers.browserDriver, testHelpers.kit]
