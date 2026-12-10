@@ -1,4 +1,4 @@
-import { printing, type AriaNode } from '../../../test-helpers/drivers/aria-tree';
+import { nodesIn, type AriaNode } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver } from '../../../test-helpers/drivers/driver';
 import { reporting, type Evidence } from '../../../test-helpers/runner/steps';
 
@@ -18,9 +18,7 @@ export const projectsFolderWriterOn = (driver: Driver): ProjectsFolderWriter => 
 export const projectsFolderSeesOn = (driver: Driver): ProjectsFolderSees => ({
   tree: (markFocus = false) => driver.tree(markFocus),
   says: async (text) => {
-    const said = printing(await driver.tree())
-      .map((line) => /^\s*- alert: (.*)$/.exec(line)?.[1])
-      .find((line) => line !== undefined);
+    const said = nodesIn(await driver.tree()).find((node) => node.role === 'alert')?.text;
     if (said !== text) {
       throw new Error(
         `the app says ${JSON.stringify(said ?? 'nothing')}, not ${JSON.stringify(text)}`,

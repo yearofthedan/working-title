@@ -100,6 +100,9 @@ const linesFor = (nodes: readonly AriaNode[], depth: number): readonly string[] 
 
 export const printing = (nodes: readonly AriaNode[]): readonly string[] => linesFor(nodes, 0);
 
+export const nodesIn = (nodes: readonly AriaNode[]): readonly AriaNode[] =>
+  nodes.flatMap((node) => [node, ...nodesIn(node.children)]);
+
 interface Standing {
   readonly node: AriaNode;
   readonly inside: Named | undefined;

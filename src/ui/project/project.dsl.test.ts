@@ -4,11 +4,10 @@ import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
 
 describe('the project DSL', () => {
   it('goes to a piece first when adding a scene under it', async () => {
-    const { calls, cards, driver, opening, whereYouAre } = recording(storyDrawn);
-    const add = projectSteps(
-      projectWriterOn(driver, opening),
-      projectSeesOn(driver, cards, whereYouAre),
-    )['the writer adds a {child} under {piece}']!;
+    const { calls, driver, opening } = recording(storyDrawn);
+    const add = projectSteps(projectWriterOn(driver, opening), projectSeesOn(driver))[
+      'the writer adds a {child} under {piece}'
+    ]!;
 
     await add({ child: 'scene', piece: 'Beat 4' });
 
@@ -23,11 +22,10 @@ describe('the project DSL', () => {
       ['scene 1 under beat 2', 'Scene 1'],
       ['scene 2 under beat 2', 'Scene 2'],
     ] as const) {
-      const { calls, cards, driver, opening, whereYouAre } = recording(storyDrawn);
-      const opens = projectSteps(
-        projectWriterOn(driver, opening),
-        projectSeesOn(driver, cards, whereYouAre),
-      )['opens {piece} beside the graph']!;
+      const { calls, driver, opening } = recording(storyDrawn);
+      const opens = projectSteps(projectWriterOn(driver, opening), projectSeesOn(driver))[
+        'opens {piece} beside the graph'
+      ]!;
 
       await opens({ piece: words });
 
@@ -51,11 +49,10 @@ describe('the project DSL', () => {
   });
 
   it('refuses a scene that is not under the beat named', async () => {
-    const { cards, driver, opening, whereYouAre } = recording(storyDrawn);
-    const type = projectSteps(
-      projectWriterOn(driver, opening),
-      projectSeesOn(driver, cards, whereYouAre),
-    )['types "{text}" as {scene}\'s list line under {beat}']!;
+    const { driver, opening } = recording(storyDrawn);
+    const type = projectSteps(projectWriterOn(driver, opening), projectSeesOn(driver))[
+      'types "{text}" as {scene}\'s list line under {beat}'
+    ]!;
 
     await expect(
       Promise.resolve(type({ text: 'Maren rows out', scene: 'Scene 1', beat: 'Beat 2' })),

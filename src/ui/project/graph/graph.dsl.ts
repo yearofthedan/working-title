@@ -87,9 +87,6 @@ export const pieceNamed = (words: string): string => {
 
 export const besideTheGraph = ' beside the graph';
 
-export const shows = (tree: readonly string[], piece: string): boolean =>
-  tree.some((line) => line.toLowerCase().includes(`group "${piece.toLowerCase()}"`));
-
 export const clicking = (driver: Driver, piece: string): Promise<void> => {
   const named = pieceNamed(piece);
   return driver.click('heading', named, { role: 'group', name: named });
@@ -148,7 +145,29 @@ export const writerOn = (
   };
 };
 
-const theCurrent = (pieces: readonly DrawnCard[], name: string): DrawnCard => {
+interface Drawn {
+  readonly name: string;
+  readonly current: boolean;
+  readonly row: string;
+}
+
+const drawnIn = (nodes: readonly AriaNode[]): readonly Drawn[] =>
+  nodes.flatMap((node) => {
+    const row = node.role === 'toolbar' ? node.name : undefined;
+    const under =
+      row === undefined
+        ? []
+        : node.children.flatMap((child) =>
+            child.role === 'group' && child.name !== undefined
+              ? [{ name: child.name, current: child.current, row }]
+              : [],
+          );
+    return [...under, ...drawnIn(node.children)];
+  });
+
+const drawn = async (driver: Driver): Promise<readonly Drawn[]> => drawnIn(await driver.tree());
+
+const theCurrent = (pieces: readonly Drawn[], name: string): Drawn => {
   const current = pieces.filter((piece) => piece.current);
   const [only] = current;
   if (current.length !== 1 || only?.name !== name) {
@@ -163,11 +182,10 @@ const sameNames = (what: string, found: readonly string[], wanted: readonly stri
   }
 };
 
-const above = (pieces: readonly DrawnCard[], current: DrawnCard, name: string): DrawnCard => {
+const above = (pieces: readonly Drawn[], current: Drawn, name: string): Drawn => {
   const at = pieces.indexOf(current);
   const parent = pieces.find(
-    (piece, index) =>
-      index < at && piece.row !== '' && piece.row !== current.row && piece.name === name,
+    (piece, index) => index < at && piece.row !== current.row && piece.name === name,
   );
   if (parent === undefined) {
     throw new Error(`${name} is not on the graph above the current piece`);
@@ -176,10 +194,10 @@ const above = (pieces: readonly DrawnCard[], current: DrawnCard, name: string): 
 };
 
 const beside = (
-  pieces: readonly DrawnCard[],
-  current: DrawnCard,
+  pieces: readonly Drawn[],
+  current: Drawn,
   names: readonly string[],
-): readonly DrawnCard[] => {
+): readonly Drawn[] => {
   const siblings = pieces.filter((piece) => piece.row === current.row && !piece.current);
   sameNames(
     'pieces beside the current piece',
@@ -190,14 +208,12 @@ const beside = (
 };
 
 const under = (
-  pieces: readonly DrawnCard[],
-  current: DrawnCard,
+  pieces: readonly Drawn[],
+  current: Drawn,
   names: readonly string[],
-): readonly DrawnCard[] => {
+): readonly Drawn[] => {
   const at = pieces.indexOf(current);
-  const children = pieces.filter(
-    (piece, index) => index > at && piece.row !== '' && piece.row !== current.row,
-  );
+  const children = pieces.filter((piece, index) => index > at && piece.row !== current.row);
   sameNames(
     'pieces under the current piece',
     children.map((piece) => piece.name),
@@ -206,7 +222,7 @@ const under = (
   return children;
 };
 
-const theRowsOf = (cards: readonly DrawnCard[]): readonly Part[] => {
+const theRowsOf = (cards: readonly Drawn[]): readonly Part[] => {
   const rows = new Set<string>();
   return cards
     .map((card): Part => ({ role: 'toolbar', name: card.row }))
@@ -218,7 +234,7 @@ const theRowsOf = (cards: readonly DrawnCard[]): readonly Part[] => {
     });
 };
 
-export const seesOn = (driver: Driver, cards: DrawnCards): Sees => {
+export const seesOn = (driver: Driver): Sees => {
   const readsOnTheCard = async (piece: string, facet: string, text: string): Promise<Evidence> => {
     const field = underABeat.exec(facet)?.groups?.['facet'] ?? facet;
     const held = await driver.value(field, { role: 'group', name: pieceNamed(piece) });
@@ -235,7 +251,7 @@ export const seesOn = (driver: Driver, cards: DrawnCards): Sees => {
   };
 
   const partsOfTheCurrent = async (piece: string, around: Around = {}): Promise<Part[]> => {
-    const pieces = await cards.drawn();
+    const pieces = await drawn(driver);
     const current = theCurrent(pieces, piece);
     const parts: Part[] = [{ role: 'group', name: current.name }];
     if (around.above !== undefined) {
@@ -251,7 +267,7 @@ export const seesOn = (driver: Driver, cards: DrawnCards): Sees => {
   };
 
   const insistTheFocusIsOnTheCurrentCard = async (): Promise<Part> => {
-    const current = (await cards.drawn()).filter((piece) => piece.current);
+    const current = (await drawn(driver)).filter((piece) => piece.current);
     const [only] = current;
     if (current.length !== 1 || only === undefined) {
       throw new Error('the graph draws no one current piece');
@@ -264,7 +280,7 @@ export const seesOn = (driver: Driver, cards: DrawnCards): Sees => {
 
   const insistNoLongerCurrent = async (piece: string): Promise<string> => {
     const named = pieceNamed(piece);
-    const found = (await cards.drawn()).find((card) => card.name === named);
+    const found = (await drawn(driver)).find((card) => card.name === named);
     if (found === undefined) throw new Error(`${piece} is not on the graph`);
     if (found.current) throw new Error(`${piece} is still the current piece`);
     return named;

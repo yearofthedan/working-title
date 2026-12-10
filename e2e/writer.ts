@@ -3,18 +3,15 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { Opening } from '../src/test-helpers/drivers/driver';
-import { printing } from '../src/test-helpers/drivers/aria-tree';
+import { nodesIn, printing } from '../src/test-helpers/drivers/aria-tree';
 import {
   openingANewProjectOn,
   playwrightDriver,
   projectStorageKey,
 } from '../src/test-helpers/drivers/playwright.driver';
-import {
-  playwrightCards,
-  playwrightWhereYouAre,
-} from '../src/ui/project/graph/test-helpers/playwright-reads';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import { appSeesOn, type AppSees } from '../src/ui/app.dsl';
+import { opensWatchingTheGraph } from '../src/ui/project/graph/test-helpers/frames';
 import { journeyOn, type Journey } from './journey.dsl';
 
 export interface ContrastFinding {
@@ -51,15 +48,15 @@ const startingFrom =
 
 const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
   const driver = playwrightDriver(page, treeRoot);
-  const cards = playwrightCards(page);
-  const whereYouAre = playwrightWhereYouAre(page);
 
   return {
     ...journeyOn(driver, openingOn(page), startingFrom(page)),
-    sees: appSeesOn(driver, cards, whereYouAre),
+    sees: appSeesOn(driver),
 
     contrastViolations: async () => {
-      expect(await cards.drawn(), 'the graph is drawn').not.toHaveLength(0);
+      await expect
+        .poll(async () => nodesIn(await driver.tree()).some((node) => node.role === 'group'))
+        .toBe(true);
       const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       return violations.flatMap((violation) =>
         violation.nodes.map((node) => ({
@@ -79,18 +76,18 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
     },
 
     theKeysLine: async () => {
-      const [card] = (await cards.drawn()).filter((piece) => piece.current);
-      if (card === undefined) throw new Error('the graph draws no current piece');
-      await driver.focus('group', card.name);
-      const line = printing(await driver.tree()).find((one) =>
-        one.trim().startsWith('- paragraph:'),
-      );
-      if (line === undefined) throw new Error(`${card.name}'s card prints no keys line`);
-      return line.trim();
+      const current = nodesIn(await driver.tree()).find(
+        (node) => node.role === 'group' && node.current,
+      )?.name;
+      if (current === undefined) throw new Error('the graph draws no current piece');
+      await driver.focus('group', current);
+      const paragraph = nodesIn(await driver.tree()).find((node) => node.role === 'paragraph');
+      if (paragraph === undefined) throw new Error(`${current}'s card prints no keys line`);
+      return printing([paragraph])[0]!.trim();
     },
 
     theHeaderHeading: driver.theHeaderHeading,
-    opensWatchingTheGraph: () => driver.opensWatchingTheGraph(),
+    opensWatchingTheGraph: () => opensWatchingTheGraph(page),
   };
 };
 

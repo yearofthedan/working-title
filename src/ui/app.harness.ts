@@ -1,6 +1,5 @@
 import { expect } from 'vite-plus/test';
 import { type Driver, type Opening } from '../test-helpers/drivers/driver';
-import { cardsIn, whereYouAreOnThePage } from './project/graph/test-helpers/reads';
 import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
 import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/folders/folders';
 import { thePage } from '../test-helpers/staging/staging';
@@ -127,11 +126,7 @@ export const appScenarioHarness = (driver: Driver) => {
     stage,
     reopen,
     writer: settling,
-    sees: appSeesOn(
-      driver,
-      cardsIn(() => document),
-      whereYouAreOnThePage(),
-    ),
+    sees: appSeesOn(driver),
     staged: stagedTheWritersMachine(driver, settling, { at, stage }),
   };
 };
@@ -152,11 +147,7 @@ export const theAppWithoutAProject = (
   return {
     stage,
     writer: appWriterOn(driver, stage),
-    sees: appSeesOn(
-      driver,
-      cardsIn(() => document),
-      whereYouAreOnThePage(),
-    ),
+    sees: appSeesOn(driver),
   };
 };
 
@@ -179,11 +170,7 @@ export const pageWith = (project: SeededProject, width = 1440, store = inMemory(
   return {
     stage,
     writer: appWriterOn(driver, stage),
-    sees: appSeesOn(
-      driver,
-      cardsIn(() => document),
-      whereYouAreOnThePage(),
-    ),
+    sees: appSeesOn(driver),
     store,
   };
 };
