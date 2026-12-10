@@ -11,7 +11,8 @@ export default {
      *.harness.ts is browser-mode test code and is left out for the same reason, and so is a
      test-helpers/ folder, which holds measures, staging and seed code for browser tests. The app's
      words in src/ui/strings/ are left out too: the browser tests and the approved scenarios pin
-     them; mutate them once the runner can run browser mode. */
+     them; mutate them once the runner can run browser mode. drivers/aria-tree.ts is named after
+     them because the node tests alone cover it. */
   mutate: [
     'src/domain/**/*.ts',
     'src/application/**/*.ts',
@@ -23,6 +24,7 @@ export default {
     '!src/**/*.harness.ts',
     '!src/**/test-helpers/**',
     '!src/ui/strings/**',
+    'src/test-helpers/drivers/aria-tree.ts',
   ],
   incremental: true,
   thresholds: { break: 90 },
