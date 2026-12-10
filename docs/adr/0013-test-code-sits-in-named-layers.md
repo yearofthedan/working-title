@@ -1,6 +1,6 @@
 # 13. Test code sits in named layers
 
-Status: Proposed, 2026-12-09
+Status: Accepted, 2026-12-10
 
 ## Context
 
@@ -17,7 +17,7 @@ We will keep the test code in six layers, and [the testing standard](../standard
 - The **test cases** are the approved scenarios, the component tests and the journeys.
 - The **test framework** plays them: the runner, the harnesses, the fixtures and the setup.
 - The **DSL** names what the writer does and sees, and turns it into roles and labels. A DSL imports the driver interface and no runner's API, except a DSL in `e2e/`, which shares the journeys' reach to the Playwright driver.
-- The **protocol driver** is one browser-action interface with an implementation per runner. It returns the accessibility tree as nodes, with the ARIA states the runners leave out merged in from the page. It knows ARIA and no component.
+- The **protocol driver** is one browser-action interface with an implementation per runner. It returns the accessibility tree as nodes, with the ARIA states the runners leave out merged in from the page. It knows ARIA and no component's markup; the Playwright driver also knows how to open the built app on a new project, since only a journey starts that way.
 - **Page objects** give the hand-written tests a locator for each part of a component.
 - **Measures** give them boxes and frame samples.
 
