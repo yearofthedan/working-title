@@ -13,4 +13,5 @@ Each entry is a bold title, a tag, and what was observed:
 
 ## Entries
 
+- **The shell suites' scratch repositories write to this one when a git command runs them** `[chore]`: a `git rebase --exec` in a linked worktree exports `GIT_DIR`, and the `git init`/`git config` calls in `scripts/*.test.sh` follow it, so a run under one set `core.bare = true` and a `[user]` on the shared `.git/config`. `scripts/_test-helpers` unsets `$(git rev-parse --local-env-vars)` before any suite runs, as `scripts/precommit` already does.
 
