@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { recording, storyDrawn } from '../test-helpers/recording';
+import type { Driver } from '../../../test-helpers/drivers/driver';
 import type { SeededProject } from '../../../test-helpers/seed/seed';
+import { recording, storyDrawn } from '../test-helpers/recording';
 import { graphSteps, seesOn, writerOn } from './graph.dsl';
+
+const driverIn = (tree: readonly string[]): Driver => recording(tree).driver;
 
 describe('the graph DSL', () => {
   it('clicks a piece where it is, without going to it through the path', async () => {
-    const { calls, driver, opening, cards } = recording(storyDrawn);
-    const click = graphSteps(writerOn(driver, opening), seesOn(driver, cards))[
+    const { calls, driver, opening } = recording(storyDrawn);
+    const click = graphSteps(writerOn(driver, opening), seesOn(driver))[
       'the writer clicks {piece}'
     ]!;
 
@@ -18,10 +21,10 @@ describe('the graph DSL', () => {
 
 describe('what a graph step returns', () => {
   it('returns the sentence it read, in the card it read it on', async () => {
-    const { driver, cards } = recording(storyDrawn);
+    const { driver } = recording(storyDrawn);
     const step = graphSteps(
       writerOn(driver, { fresh: async () => {}, reopen: async () => {} }),
-      seesOn(driver, cards),
+      seesOn(driver),
     )['{piece}\'s {facet} on its card reads "{text}"']!;
 
     expect(await step({ piece: 'The story', facet: 'One-sentence summary', text: '' })).toEqual({
@@ -37,10 +40,10 @@ describe('what a graph step returns', () => {
   });
 
   it('refuses a card whose sentence reads something else', async () => {
-    const { driver, cards } = recording(storyDrawn);
+    const { driver } = recording(storyDrawn);
     const step = graphSteps(
       writerOn(driver, { fresh: async () => {}, reopen: async () => {} }),
-      seesOn(driver, cards),
+      seesOn(driver),
     )['{piece}\'s {facet} on its card reads "{text}"']!;
 
     await expect(
@@ -51,8 +54,8 @@ describe('what a graph step returns', () => {
   });
 
   it('returns the part that holds focus, telling the runner to mark it', async () => {
-    const { driver, cards } = recording(storyDrawn);
-    const sees = seesOn({ ...driver, focusIs: async () => true }, cards);
+    const { driver } = recording(storyDrawn);
+    const sees = seesOn({ ...driver, focusIs: async () => true });
 
     expect(await sees.focusIsOnTheName('Beat 4')).toEqual({
       kind: 'part',
@@ -66,43 +69,42 @@ describe('what a graph step returns', () => {
     });
   });
 
-  const drawing = (current: boolean) => ({
-    drawn: async () => [{ name: 'Beat 4', current, row: 'Beats under The story' }],
-  });
-
-  const theWorld = {
-    drawn: async () => [
-      { name: 'The story', current: false, row: 'The story' },
-      { name: 'Beat 1', current: false, row: 'Beats under The story' },
-      { name: 'Beat 2', current: true, row: 'Beats under The story' },
-      { name: 'Scene 1', current: false, row: 'Scenes under Beat 2' },
-    ],
-  };
-
-  const rowOfScenes = [
-    { name: 'Scene 2', current: false, row: 'Scenes under Beat 2' },
-    { name: 'Scene 3', current: false, row: 'Scenes under Beat 2' },
+  const theWorld = [
+    '- main:',
+    '  - toolbar "The story":',
+    '    - group "The story":',
+    '  - toolbar "Beats under The story":',
+    '    - group "Beat 1":',
+    '    - group "Beat 2" [current]:',
+    '  - toolbar "Scenes under Beat 2":',
+    '    - group "Scene 1":',
   ];
-  const twoChipsInOneRow = {
-    drawn: async () => [
-      { name: 'Scene 1', current: true, row: 'Scenes under Beat 2' },
-      ...rowOfScenes,
-    ],
-  };
+
+  const theBeatDrawn = ['- main:', '  - toolbar "Beats under The story":', '    - group "Beat 4":'];
+
+  const theBeatCurrent = [
+    '- main:',
+    '  - toolbar "Beats under The story":',
+    '    - group "Beat 4" [current]:',
+  ];
+
+  const threeScenesInOneRow = [
+    '- main:',
+    '  - toolbar "Scenes under Beat 2":',
+    '    - group "Scene 1" [current]:',
+    '    - group "Scene 2":',
+    '    - group "Scene 3":',
+  ];
 
   it('returns the card it checked as current, and not the row it shares', async () => {
-    const { driver } = recording(storyDrawn);
-
-    expect(await seesOn(driver, theWorld).currentIs('Beat 2')).toEqual({
+    expect(await seesOn(driverIn(theWorld)).currentIs('Beat 2')).toEqual({
       kind: 'part',
       parts: [{ role: 'group', name: 'Beat 2' }],
     });
   });
 
   it("returns the parent's card where it checked the piece above", async () => {
-    const { driver } = recording(storyDrawn);
-
-    expect(await seesOn(driver, theWorld).currentIs('Beat 2', { above: 'The story' })).toEqual({
+    expect(await seesOn(driverIn(theWorld)).currentIs('Beat 2', { above: 'The story' })).toEqual({
       kind: 'part',
       parts: [
         { role: 'group', name: 'Beat 2' },
@@ -112,9 +114,7 @@ describe('what a graph step returns', () => {
   });
 
   it('returns the row of the pieces under it, and not the row it shares with its siblings', async () => {
-    const { driver } = recording(storyDrawn);
-
-    expect(await seesOn(driver, theWorld).currentIs('Beat 2', { under: ['Scene 1'] })).toEqual({
+    expect(await seesOn(driverIn(theWorld)).currentIs('Beat 2', { under: ['Scene 1'] })).toEqual({
       kind: 'part',
       parts: [
         { role: 'group', name: 'Beat 2' },
@@ -124,9 +124,7 @@ describe('what a graph step returns', () => {
   });
 
   it('returns the row of the pieces beside it', async () => {
-    const { driver } = recording(storyDrawn);
-
-    expect(await seesOn(driver, theWorld).currentIs('Beat 2', { beside: ['Beat 1'] })).toEqual({
+    expect(await seesOn(driverIn(theWorld)).currentIs('Beat 2', { beside: ['Beat 1'] })).toEqual({
       kind: 'part',
       parts: [
         { role: 'group', name: 'Beat 2' },
@@ -136,10 +134,8 @@ describe('what a graph step returns', () => {
   });
 
   it('reports a row once where it checked two pieces drawn in it', async () => {
-    const { driver } = recording(storyDrawn);
-
     expect(
-      await seesOn(driver, twoChipsInOneRow).currentIs('Scene 1', {
+      await seesOn(driverIn(threeScenesInOneRow)).currentIs('Scene 1', {
         beside: ['Scene 2', 'Scene 3'],
       }),
     ).toEqual({
@@ -152,48 +148,37 @@ describe('what a graph step returns', () => {
   });
 
   it('refuses a piece above that is drawn in the current piece’s row', async () => {
-    const { driver } = recording(storyDrawn);
-
-    await expect(seesOn(driver, theWorld).currentIs('Beat 2', { above: 'Beat 1' })).rejects.toThrow(
-      'Beat 1 is not on the graph above the current piece',
-    );
+    await expect(
+      seesOn(driverIn(theWorld)).currentIs('Beat 2', { above: 'Beat 1' }),
+    ).rejects.toThrow('Beat 1 is not on the graph above the current piece');
   });
 
   it('refuses a piece above that is drawn after the current piece', async () => {
-    const { driver } = recording(storyDrawn);
-
     await expect(
-      seesOn(driver, theWorld).currentIs('Beat 2', { above: 'Scene 1' }),
+      seesOn(driverIn(theWorld)).currentIs('Beat 2', { above: 'Scene 1' }),
     ).rejects.toThrow('Scene 1 is not on the graph above the current piece');
   });
 
   it('refuses a piece under that is drawn in the current piece’s row', async () => {
-    const { driver } = recording(storyDrawn);
-
     await expect(
-      seesOn(driver, twoChipsInOneRow).currentIs('Scene 1', { under: ['Scene 2'] }),
+      seesOn(driverIn(threeScenesInOneRow)).currentIs('Scene 1', { under: ['Scene 2'] }),
     ).rejects.toThrow('the pieces under the current piece are none, not Scene 2');
   });
 
   it('refuses a piece under that is drawn before the current piece', async () => {
-    const { driver } = recording(storyDrawn);
-
     await expect(
-      seesOn(driver, theWorld).currentIs('Beat 2', { under: ['The story'] }),
+      seesOn(driverIn(theWorld)).currentIs('Beat 2', { under: ['The story'] }),
     ).rejects.toThrow('the pieces under the current piece are Scene 1, not The story');
   });
 
   it('refuses a piece beside that is drawn in another row', async () => {
-    const { driver } = recording(storyDrawn);
-
     await expect(
-      seesOn(driver, theWorld).currentIs('Beat 2', { beside: ['The story'] }),
+      seesOn(driverIn(theWorld)).currentIs('Beat 2', { beside: ['The story'] }),
     ).rejects.toThrow('the pieces beside the current piece are Beat 1, not The story');
   });
 
   it('returns the card that is current and holds focus, telling the runner to mark it', async () => {
-    const { driver } = recording(storyDrawn);
-    const sees = seesOn({ ...driver, focusIs: async () => true }, drawing(true));
+    const sees = seesOn({ ...driverIn(theBeatCurrent), focusIs: async () => true });
 
     expect(await sees.becomesCurrentAndHasFocus('Beat 4')).toEqual({
       kind: 'part',
@@ -203,8 +188,7 @@ describe('what a graph step returns', () => {
   });
 
   it('returns the card of a piece that is neither current nor holding focus', async () => {
-    const { driver } = recording(storyDrawn);
-    const sees = seesOn({ ...driver, focusIs: async () => false }, drawing(false));
+    const sees = seesOn({ ...driverIn(theBeatDrawn), focusIs: async () => false });
 
     expect(await sees.isNoLongerCurrentAndHasNoFocus('Beat 4')).toEqual({
       kind: 'part',
@@ -214,60 +198,56 @@ describe('what a graph step returns', () => {
   });
 
   it('refuses a piece that is not current, or whose card does not hold focus', async () => {
-    const { driver } = recording(storyDrawn);
-
     await expect(
-      seesOn({ ...driver, focusIs: async () => true }, drawing(false)).becomesCurrentAndHasFocus(
+      seesOn({ ...driverIn(theBeatDrawn), focusIs: async () => true }).becomesCurrentAndHasFocus(
         'Beat 4',
       ),
     ).rejects.toThrow('the current piece is nothing, not Beat 4');
 
     await expect(
-      seesOn({ ...driver, focusIs: async () => false }, drawing(true)).becomesCurrentAndHasFocus(
+      seesOn({ ...driverIn(theBeatCurrent), focusIs: async () => false }).becomesCurrentAndHasFocus(
         'Beat 4',
       ),
     ).rejects.toThrow("the focus is not on Beat 4's card");
   });
 
   it('refuses a piece that is still current, or still holding focus', async () => {
-    const { driver } = recording(storyDrawn);
-
     await expect(
-      seesOn(
-        { ...driver, focusIs: async () => false },
-        drawing(true),
-      ).isNoLongerCurrentAndHasNoFocus('Beat 4'),
+      seesOn({
+        ...driverIn(theBeatCurrent),
+        focusIs: async () => false,
+      }).isNoLongerCurrentAndHasNoFocus('Beat 4'),
     ).rejects.toThrow('Beat 4 is still the current piece');
 
     await expect(
-      seesOn(
-        { ...driver, focusIs: async () => true },
-        drawing(false),
-      ).isNoLongerCurrentAndHasNoFocus('Beat 4'),
+      seesOn({
+        ...driverIn(theBeatDrawn),
+        focusIs: async () => true,
+      }).isNoLongerCurrentAndHasNoFocus('Beat 4'),
     ).rejects.toThrow("the focus is still on Beat 4's card");
   });
 
   it('returns the piece it checked is no longer current', async () => {
-    const { driver } = recording(storyDrawn);
-
-    expect(await seesOn(driver, drawing(false)).isNoLongerCurrent('Beat 4')).toEqual({
+    expect(await seesOn(driverIn(theBeatDrawn)).isNoLongerCurrent('Beat 4')).toEqual({
       kind: 'part',
       parts: [{ role: 'group', name: 'Beat 4' }],
     });
   });
 
   it('refuses a piece that is still current', async () => {
-    const { driver } = recording(storyDrawn);
-
-    await expect(seesOn(driver, drawing(true)).isNoLongerCurrent('Beat 4')).rejects.toThrow(
+    await expect(seesOn(driverIn(theBeatCurrent)).isNoLongerCurrent('Beat 4')).rejects.toThrow(
       'Beat 4 is still the current piece',
     );
   });
 
-  it('returns the card it checked as holding the current piece', async () => {
-    const { driver } = recording(storyDrawn);
+  it('refuses a piece the graph does not draw, which is what a hidden piece reads as', async () => {
+    await expect(
+      seesOn(driverIn(['- main:', '  - toolbar "The story":'])).isNoLongerCurrent('Beat 4'),
+    ).rejects.toThrow('Beat 4 is not on the graph');
+  });
 
-    expect(await seesOn(driver, drawing(true)).currentIs('Beat 4')).toEqual({
+  it('returns the card it checked as holding the current piece', async () => {
+    expect(await seesOn(driverIn(theBeatCurrent)).currentIs('Beat 4')).toEqual({
       kind: 'part',
       parts: [{ role: 'group', name: 'Beat 4' }],
     });
@@ -303,8 +283,8 @@ describe('a seeded Given', () => {
     phrase: string,
     vars: Record<string, string> = {},
   ): Promise<{ calls: readonly string[]; worlds: readonly (readonly string[])[] }> => {
-    const { calls, driver, opening, cards, startFrom, started } = recording(storyDrawn);
-    const step = graphSteps(writerOn(driver, opening, startFrom), seesOn(driver, cards))[phrase]!;
+    const { calls, driver, opening, startFrom, started } = recording(storyDrawn);
+    const step = graphSteps(writerOn(driver, opening, startFrom), seesOn(driver))[phrase]!;
 
     await step(vars);
 
@@ -344,8 +324,8 @@ describe('a seeded Given', () => {
   });
 
   it('refuses when the writer was given no way to start from a seeded project', async () => {
-    const { driver, opening, cards } = recording(storyDrawn);
-    const step = graphSteps(writerOn(driver, opening), seesOn(driver, cards))[
+    const { driver, opening } = recording(storyDrawn);
+    const step = graphSteps(writerOn(driver, opening), seesOn(driver))[
       'two beats, the first current with tab focus'
     ]!;
 

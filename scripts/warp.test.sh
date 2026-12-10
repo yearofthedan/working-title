@@ -36,16 +36,12 @@ not_out() {
 
 run_do warp
 expect_status 0 "this repository is reported without refusing"
-# shortcut: a report with no findings prints no header, so this and the check below pass only while the repository carries a finding; when it carries none, point them at a fixture that does.
-expect_out 'By rule and module' "the findings it carries are printed"
 not_out 'worsened' "the report is of the codebase, not of a change"
-
-run_do warp --fail
-expect_status 1 "adding --fail refuses"
+cp "$work/out" "$work/report"
 
 run_warp_in "$root/src"
 expect_status 0 "the repository is reported from inside one of its folders"
-expect_out 'By rule and module' "the same report comes from there"
+if cmp -s "$work/out" "$work/report"; then ok "the same report comes from there"; else no "the same report comes from there"; fi
 
 write tsconfig.json '{
   "compilerOptions": { "strict": true },
@@ -71,6 +67,13 @@ advisory "an import out of turn is reported without refusing"
 expect_out 'src/ui/card.ts' "the file that imports is named"
 expect_out 'src/domain/story.ts' "the file it reached is named"
 expect_out 'keeps private' "the reason says why it is refused"
+
+run_do_in "$project" warp
+expect_status 0 "a project that carries a finding is reported without refusing"
+expect_out 'By rule and module' "the findings it carries are printed"
+
+run_do_in "$project" warp --fail
+expect_status 1 "adding --fail refuses"
 
 write src/ui/card.ts 'export const card = (): string => "card";'
 run_warp

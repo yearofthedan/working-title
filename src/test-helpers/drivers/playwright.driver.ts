@@ -17,7 +17,6 @@ export const projectStorageKey = 'working-title:project';
 
 export interface PlaywrightDriver extends ReloadingDriver {
   readonly theHeaderHeading: Locator;
-  opensWatchingTheGraph(): Promise<readonly string[]>;
 }
 
 export const openingANewProjectOn = async (page: Page): Promise<void> => {
@@ -85,39 +84,6 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
         .first()
         .evaluate((element) => element === document.activeElement),
     tree,
-    opensWatchingTheGraph: async () => {
-      await page.addInitScript(() => {
-        const frames: string[] = [];
-        const sample = (): void => {
-          const cards = [...document.querySelectorAll<HTMLElement>('main fieldset')];
-          if (cards.length > 0) {
-            frames.push(
-              cards
-                .map((card) => {
-                  const box = card.getBoundingClientRect();
-                  return `${card.querySelector('h2, h3, h4')?.textContent ?? ''} ${box.left} ${box.top} ${box.width} ${box.height}`;
-                })
-                .join(' | '),
-            );
-            document.documentElement.dataset.graphFrames = frames.join('\n');
-          }
-          requestAnimationFrame(sample);
-        };
-        requestAnimationFrame(sample);
-      });
-      await page.reload();
-      return page.evaluate(async () => {
-        await document.fonts.ready;
-        const { promise, resolve } = Promise.withResolvers<void>();
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-        await promise;
-        return (document.documentElement.dataset.graphFrames ?? '')
-          .split('\n')
-          .filter((frame) => frame !== '');
-      });
-    },
     theHeaderHeading: page.getByRole('heading', { level: 1 }),
   };
 };

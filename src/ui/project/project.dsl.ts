@@ -1,4 +1,4 @@
-import { printing } from '../../test-helpers/drivers/aria-tree';
+import { nodesIn, type AriaNode } from '../../test-helpers/drivers/aria-tree';
 import type { Driver, Opening } from '../../test-helpers/drivers/driver';
 import { aProject, beat, story, type SeededProject } from '../../test-helpers/seed/seed';
 import {
@@ -13,10 +13,8 @@ import {
   graphSteps,
   pieceNamed,
   seesOn,
-  shows,
   underABeat,
   writerOn,
-  type DrawnCards,
   type Sees,
   type Writer,
 } from './graph/graph.dsl';
@@ -37,18 +35,25 @@ export interface WhereYouAre {
 }
 
 export interface ProjectSees extends Sees {
-  pathIs(pieces: readonly string[]): Promise<void>;
   panelIsOpenOn(piece: string): Promise<Evidence>;
   noPanelIsOpen(): Promise<Evidence>;
   readsBeside(piece: string, facet: string, text: string): Promise<Evidence>;
   focusIsInTheParagraph(): Promise<void>;
 }
 
+const shows = (nodes: readonly AriaNode[], piece: string): boolean =>
+  nodesIn(nodes).some(
+    (node) => node.role === 'group' && node.name?.toLowerCase() === piece.toLowerCase(),
+  );
+
+const panelsIn = (nodes: readonly AriaNode[]): readonly AriaNode[] =>
+  nodesIn(nodes).filter((node) => node.role === 'complementary');
+
 const clickingThePathTo = (driver: Driver, piece: string): Promise<void> =>
   driver.click('button', piece, { role: 'navigation', name: 'Where you are' });
 
 const reaching = async (driver: Driver, piece: string): Promise<void> => {
-  if (!shows(printing(await driver.tree()), pieceNamed(piece))) {
+  if (!shows(await driver.tree(), pieceNamed(piece))) {
     await clickingThePathTo(driver, 'The story');
   }
   await clicking(driver, piece);
@@ -93,27 +98,17 @@ export const projectWriterOn = (
     driver.type(text, at.facet, { role: 'complementary', name: pieceNamed(at.piece) }),
 });
 
-export const projectSeesOn = (
-  driver: Driver,
-  cards: DrawnCards,
-  whereYouAre: WhereYouAre,
-): ProjectSees => ({
-  ...seesOn(driver, cards),
-  pathIs: async (pieces) => {
-    const path = await whereYouAre.path();
-    if (path !== pieces.join('')) {
-      throw new Error(`the path reads ${path || 'nothing'}, not ${pieces.join(' › ')}`);
-    }
-  },
+export const projectSeesOn = (driver: Driver): ProjectSees => ({
+  ...seesOn(driver),
   panelIsOpenOn: async (piece) => {
-    const open = printing(await driver.tree()).some((line) =>
-      line.toLowerCase().includes(`- complementary "${pieceNamed(piece).toLowerCase()}"`),
+    const open = panelsIn(await driver.tree()).some(
+      (node) => node.name?.toLowerCase() === pieceNamed(piece).toLowerCase(),
     );
     if (!open) throw new Error(`${piece} is not open beside the graph`);
     return reporting({ role: 'complementary', name: pieceNamed(piece) });
   },
   noPanelIsOpen: async () => {
-    if (printing(await driver.tree()).some((line) => line.includes('- complementary'))) {
+    if (panelsIn(await driver.tree()).length > 0) {
       throw new Error('something is open beside the graph');
     }
     return wholeTree();
@@ -175,8 +170,7 @@ export const projectSteps = (
   },
   'types "{text}" as {scene}\'s list line under {beat}': async ({ text, scene, beat }) => {
     await writer.makesCurrent(beat);
-    if (!shows(printing(await sees.tree()), scene))
-      throw new Error(`${scene} is not under ${beat}`);
+    if (!shows(await sees.tree(), scene)) throw new Error(`${scene} is not under ${beat}`);
     await writer.types(text, { piece: scene, facet: 'List line' });
   },
 });

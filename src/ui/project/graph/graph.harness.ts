@@ -1,7 +1,6 @@
 import * as browser from 'vite-plus/test/browser';
 import { type OpenProject } from '../../../application/project';
 import { type Driver, type Opening } from '../../../test-helpers/drivers/driver';
-import { cardsIn } from './test-helpers/reads';
 import { anInMemoryProject } from './test-helpers/seed';
 import { type SeededProject } from '../../../test-helpers/seed/seed';
 import { root } from '../../test-helpers/staging';
@@ -59,12 +58,6 @@ export const reopenTheGraph = async (): Promise<void> => {
   await drawOn(at.main, at.project());
 };
 
-const theMain = (): HTMLElement => {
-  const main = document.querySelector<HTMLElement>('main');
-  if (main === null) throw new Error('the page has no main');
-  return main;
-};
-
 const graphDriver = (name?: string): Driver => ({
   ...vitestBrowserDriver(name),
   clickAway: async () => blurTheFocus(),
@@ -84,10 +77,7 @@ export const graphWith = (
   return {
     stage,
     writer: writerOn(driver, stage),
-    sees: seesOn(
-      driver,
-      cardsIn(() => theMain()),
-    ),
+    sees: seesOn(driver),
   };
 };
 
@@ -98,8 +88,5 @@ export const graphScenarioSteps = (driver: Driver) =>
       { fresh: () => mountTheGraph(), reopen: () => reopenTheGraph() },
       (project: SeededProject) => mountTheGraph({ project }),
     ),
-    seesOn(
-      driver,
-      cardsIn(() => theMain()),
-    ),
+    seesOn(driver),
   );
