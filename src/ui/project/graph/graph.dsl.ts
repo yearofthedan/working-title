@@ -58,16 +58,6 @@ export interface Sees {
   isNoLongerCurrentAndHasNoFocus(piece: string): Promise<Evidence>;
 }
 
-export interface DrawnCard {
-  readonly name: string;
-  readonly current: boolean;
-  readonly row: string;
-}
-
-export interface DrawnCards {
-  drawn(): Promise<readonly DrawnCard[]>;
-}
-
 const pieces: Readonly<Record<string, string>> = {
   'beat one': 'Beat 1',
   'beat 1': 'Beat 1',

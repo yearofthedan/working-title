@@ -30,10 +30,6 @@ export interface ProjectWriter extends Writer, PanelWriter {
   typesBeside(text: string, at: { readonly piece: string; readonly facet: string }): Promise<void>;
 }
 
-export interface WhereYouAre {
-  path(): Promise<string>;
-}
-
 export interface ProjectSees extends Sees {
   panelIsOpenOn(piece: string): Promise<Evidence>;
   noPanelIsOpen(): Promise<Evidence>;
