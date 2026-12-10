@@ -19,4 +19,4 @@ How to decide whether a decision needs a record, and how to write one: [the writ
 | [10](0010-a-component-builds-its-own-element-and-the-app-places-it.md) | A component builds its own element and the app places it | Accepted |
 | [11](0011-a-projects-folder-is-the-project.md) | A project's folder is the project | Proposed |
 | [12](0012-one-markdown-file-per-piece-holding-every-formatting-the-editor-offers.md) | One Markdown file per piece, holding every formatting the editor offers | Proposed |
-| [13](0013-test-code-sits-in-named-layers.md) | Test code sits in named layers | Proposed |
+| [13](0013-test-code-sits-in-named-layers.md) | Test code sits in named layers | Accepted |
