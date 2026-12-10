@@ -5,6 +5,7 @@ export interface AriaNode {
   readonly name?: string;
   readonly text?: string;
   readonly level?: number;
+  readonly quoted: boolean;
   readonly attributes: readonly string[];
   readonly current: boolean;
   readonly focused: boolean;
@@ -31,25 +32,33 @@ const bracketsIn = (brackets: string): readonly string[] => {
 
 const unreadable = (line: string): string => `"${line}" is not a line of a printed tree`;
 
+const aQuotedKey = /^'((?:[^']|'')*)'(.*)$/;
+const aPlainKey = /^([\w-]+)(?: "((?:[^"\\]|\\.)*)")?((?: \[[^\]]*\])*)/;
+
 const nodeIn = (line: string, children: AriaNode[]): AriaNode => {
-  const found = /^(\s*)- ([\w-]+)(?: "([^"]*)")?((?: \[[^\]]*\])*)(.*)$/.exec(line);
+  const found = /^(\s*)- (.*)$/.exec(line);
   if (found === null) throw new Error(unreadable(line));
-  const role: string = found[2];
-  const name: string | undefined = found[3];
-  const brackets: string = found[4];
-  const rest: string = found[5];
-  if (rest !== '' && !rest.startsWith(':')) {
-    throw new Error(unreadable(line));
-  }
+  const head: string = found[2];
+  // shortcut: the key is wrapped in single quotes, a `'` inside it doubled, when a name holds ": ", "{}" or another YAML special; read back as printed rather than re-derived.
+  const quotedKey = aQuotedKey.exec(head);
+  const key = quotedKey === null ? head : quotedKey[1].replaceAll("''", "'");
+  const plain = aPlainKey.exec(key);
+  if (plain === null) throw new Error(unreadable(line));
+  const role: string = plain[1];
+  const nameToken: string | undefined = plain[2];
+  const brackets: string = plain[3];
+  if (quotedKey !== null && key.slice(plain[0].length) !== '') throw new Error(unreadable(line));
+  const tail = quotedKey === null ? key.slice(plain[0].length) : quotedKey[2];
+  if (tail !== '' && !tail.startsWith(':')) throw new Error(unreadable(line));
   const inBrackets = bracketsIn(brackets);
   const theLevel = inBrackets.find((at) => at.startsWith('level='));
-  const text = rest === '' ? undefined : rest.startsWith(': ') ? rest.slice(2) : rest.slice(1);
   return {
     role,
-    name,
-    text,
+    name: nameToken === undefined ? undefined : String(JSON.parse(`"${nameToken}"`)),
+    text: tail === '' ? undefined : tail.startsWith(': ') ? tail.slice(2) : tail.slice(1),
     level: theLevel === undefined ? undefined : Number(theLevel.slice('level='.length)),
-    attributes: inBrackets.filter((at) => at !== theLevel && at !== 'active' && at !== 'current'),
+    quoted: quotedKey !== null,
+    attributes: inBrackets,
     current: inBrackets.includes('current'),
     focused: inBrackets.includes('active'),
     children,
@@ -76,16 +85,15 @@ export const parsing = (lines: readonly string[]): readonly AriaNode[] => {
 };
 
 const lineFor = (node: AriaNode, depth: number): string => {
-  const name = node.name === undefined ? '' : ` "${node.name}"`;
-  const brackets = [
-    ...(node.level === undefined ? [] : [`level=${node.level}`]),
-    ...node.attributes,
-    ...(node.focused ? ['active'] : []),
-    ...(node.current ? ['current'] : []),
-  ];
+  const key =
+    node.role +
+    (node.name === undefined ? '' : ` ${JSON.stringify(node.name)}`) +
+    (node.focused && !node.attributes.includes('active') ? ' [active]' : '') +
+    (node.current && !node.attributes.includes('current') ? ' [current]' : '') +
+    node.attributes.map((at) => ` [${at}]`).join('');
   const colon = node.text === undefined ? '' : ':';
   const text = node.text === undefined || node.text === '' ? '' : ` ${node.text}`;
-  return `${'  '.repeat(depth)}- ${node.role}${name}${brackets.map((at) => ` [${at}]`).join('')}${colon}${text}`;
+  return `${'  '.repeat(depth)}- ${node.quoted ? `'${key.replaceAll("'", "''")}'` : key}${colon}${text}`;
 };
 
 const linesFor = (nodes: readonly AriaNode[], depth: number): readonly string[] =>
