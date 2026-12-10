@@ -27,15 +27,23 @@ describe('the tree as nodes', () => {
     '- button "Open beside" [pressed]',
     '- textbox "Page" [disabled]',
     '- button "Scene 1" [expanded=false]',
+    '- button "Open beside" [active] [pressed]',
+    '- heading "Scene 1" [active] [level=1]',
+    `- 'heading "A: b" [level=1]'`,
+    `- 'heading "A: b" [level=1]': Maren rows`,
+    `- 'heading "It''s a: b" [level=1]'`,
+    `- heading "He said \\"hi\\"" [level=1]`,
     '- textbox "One-sentence summary": Maren said "no more"',
   ])('reads and prints %s as the line it is', (line) => {
     expect(printing(parsing([line]))).toEqual([line]);
   });
 
   it('reads a heading’s level as a field of its own', () => {
-    const [heading] = parsing(['- heading "Scene 1" [level=4]']);
+    const [alone] = parsing(['- heading "Scene 1" [level=4]']);
+    const [last] = parsing(['- heading "Scene 1" [active] [level=4]']);
 
-    expect(heading?.level).toBe(4);
+    expect(alone?.level).toBe(4);
+    expect(last?.level).toBe(4);
   });
 
   it('refuses a line with no printed tree in it', () => {
@@ -57,6 +65,16 @@ describe('the tree as nodes', () => {
   it('refuses a line whose name or text it cannot read', () => {
     expect(() => parsing(['- heading "Scene 1'])).toThrow(
       '"- heading "Scene 1" is not a line of a printed tree',
+    );
+  });
+
+  it('refuses a single-quoted key it cannot read', () => {
+    expect(() => parsing(["- 'heading"])).toThrow(`"- 'heading" is not a line of a printed tree`);
+  });
+
+  it('refuses a single-quoted key holding more than the tree prints', () => {
+    expect(() => parsing([`- 'heading "Scene 1" [level=1] and more'`])).toThrow(
+      `"- 'heading "Scene 1" [level=1] and more'" is not a line of a printed tree`,
     );
   });
 });
@@ -155,6 +173,15 @@ describe('merging the marks the page holds', () => {
 
   it('leaves a tree with no mark as it was printed', () => {
     expect(printing(merging(parsing(tree), readingAsCurrent()))).toEqual(tree);
+  });
+
+  it('puts a merged mark straight after the name, before the brackets the renderer printed', () => {
+    const bracketed = ['- button "Scene 1" [pressed]'];
+    const focused: Focus = { element: { role: 'button', name: 'Scene 1' }, inside: undefined };
+
+    expect(printing(merging(parsing(bracketed), focusing(focused)))).toEqual([
+      '- button "Scene 1" [active] [pressed]',
+    ]);
   });
 
   it('leaves a marker the renderer printed itself', () => {
