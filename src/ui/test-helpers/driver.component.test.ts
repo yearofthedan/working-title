@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { aPageFocusedOnSomethingUnnamed } from '../../test-helpers/staging/staging';
+import { utils } from 'vite-plus/test/browser';
+import { parsing, printing } from '../../test-helpers/drivers/aria-tree';
+import { linesOf, marksIn } from '../../test-helpers/drivers/driver';
+import {
+  aPageFocusedOnSomethingUnnamed,
+  aPageWithAPathAndACard,
+} from '../../test-helpers/staging/staging';
 import { vitestBrowserDriver } from './vitest-browser.driver';
 
 describe('reading a tree while something unnamed holds focus', () => {
@@ -8,14 +14,36 @@ describe('reading a tree while something unnamed holds focus', () => {
   it('reads it unmarked, since the step asserted no focus', async () => {
     aPageFocusedOnSomethingUnnamed();
 
-    expect(await theDriver().tree(false)).toEqual(['- paragraph']);
+    expect(printing(await theDriver().tree(false))).toEqual(['- paragraph']);
   });
 
   it('refuses it where the tree is marked', async () => {
     aPageFocusedOnSomethingUnnamed();
 
     await expect(theDriver().tree(true)).rejects.toThrow(
-      'the element that holds focus is one whose role or name this reader cannot read: name it in focusAndCurrentIn',
+      'the element that holds focus is one whose role or name this reader cannot read: name it in the roles marksIn reads',
     );
+  });
+});
+
+describe('reading the marks the page holds', () => {
+  it('skips a piece the page holds as current outside the root it is given', () => {
+    const main = aPageWithAPathAndACard();
+
+    expect(marksIn(main).current).toEqual([]);
+    expect(marksIn(main.ownerDocument.body).current).toEqual([
+      {
+        element: { role: 'listitem', name: 'Beat 1' },
+        inside: { role: 'navigation', name: 'Where you are' },
+      },
+    ]);
+  });
+
+  it('reads a snapshot of the live page and prints it back as it reads', () => {
+    const main = aPageWithAPathAndACard();
+    const lines = linesOf(utils.aria.renderAriaTree(utils.aria.generateAriaTree(main)));
+
+    expect(lines.length).toBeGreaterThan(0);
+    expect(printing(parsing(lines))).toEqual(lines);
   });
 });

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { Opening } from '../src/test-helpers/drivers/driver';
+import { printing } from '../src/test-helpers/drivers/aria-tree';
 import {
   openingANewProjectOn,
   playwrightDriver,
@@ -81,7 +82,9 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
       const [card] = (await cards.drawn()).filter((piece) => piece.current);
       if (card === undefined) throw new Error('the graph draws no current piece');
       await driver.focus('group', card.name);
-      const line = (await driver.tree()).find((one) => one.trim().startsWith('- paragraph:'));
+      const line = printing(await driver.tree()).find((one) =>
+        one.trim().startsWith('- paragraph:'),
+      );
       if (line === undefined) throw new Error(`${card.name}'s card prints no keys line`);
       return line.trim();
     },

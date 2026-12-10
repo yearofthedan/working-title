@@ -1,3 +1,4 @@
+import { printing, type AriaNode } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver } from '../../../test-helpers/drivers/driver';
 import { reporting, type Evidence } from '../../../test-helpers/runner/steps';
 
@@ -6,7 +7,7 @@ export interface ProjectsFolderWriter {
 }
 
 export interface ProjectsFolderSees {
-  tree(markFocus?: boolean): Promise<readonly string[]>;
+  tree(markFocus?: boolean): Promise<readonly AriaNode[]>;
   says(text: string): Promise<Evidence>;
 }
 
@@ -17,7 +18,7 @@ export const projectsFolderWriterOn = (driver: Driver): ProjectsFolderWriter => 
 export const projectsFolderSeesOn = (driver: Driver): ProjectsFolderSees => ({
   tree: (markFocus = false) => driver.tree(markFocus),
   says: async (text) => {
-    const said = (await driver.tree())
+    const said = printing(await driver.tree())
       .map((line) => /^\s*- alert: (.*)$/.exec(line)?.[1])
       .find((line) => line !== undefined);
     if (said !== text) {

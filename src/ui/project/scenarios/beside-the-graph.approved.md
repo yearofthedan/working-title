@@ -96,7 +96,7 @@ Then nothing is open beside the graph
     - list:
       - listitem:
         - button "The story"
-      - listitem: ›" / "Beat 1
+      - listitem [current]: ›" / "Beat 1
 - main:
   - toolbar "The story":
     - group "The story":
@@ -125,7 +125,7 @@ Then nothing is open beside the graph
     - list:
       - listitem:
         - button "The story"
-      - listitem: ›" / "Beat 1
+      - listitem [current]: ›" / "Beat 1
 - main:
   - toolbar "The story":
     - group "The story":

@@ -1,3 +1,4 @@
+import { printing, type AriaNode } from '../drivers/aria-tree';
 import { narrowing as narrowingTheFolder, namingIds } from '../folders/folder';
 import { narrowing } from '../drivers/narrowing';
 import { OBSERVED, kindOf, readScenarioFile, withObserved, type Scenario } from './scenario-file';
@@ -9,7 +10,7 @@ export interface ScenarioSource {
 }
 
 export interface Runner {
-  tree(markFocus: boolean): Promise<readonly string[]>;
+  tree(markFocus: boolean): Promise<readonly AriaNode[]>;
   folder?(): Promise<readonly string[]>;
   read?(path: string): Promise<string>;
   write?(path: string, text: string): Promise<void>;
@@ -52,12 +53,12 @@ const print = async (
   runner: Runner,
   said: string,
 ): Promise<readonly string[]> => {
-  if (evidence.kind === 'whole') return await runner.tree(false);
+  if (evidence.kind === 'whole') return printing(await runner.tree(false));
   const inTheFolder = evidence.parts.filter(
     (part) => part.role === 'folder' || part.role === 'file',
   );
   if (inTheFolder.length === 0) {
-    return narrowing(await runner.tree(evidence.focus === true), evidence.parts);
+    return narrowing(printing(await runner.tree(evidence.focus === true)), evidence.parts);
   }
   if (inTheFolder.length !== evidence.parts.length) {
     throw new Error(
