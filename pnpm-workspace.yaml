@@ -5,8 +5,8 @@ overrides:
   # override when the core takes a typed-rest-client that allows 6.16.0, as 3.1.1 does.
   qs@*: 6.17.1
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 # The peer rule (https://pnpm.io/settings/peer-dependencies#peerdependencyrules)
 # accepts any vite version, because the core's own version number falls outside
 # the ranges other packages ask for. A dependency that needs a newer Vite than
