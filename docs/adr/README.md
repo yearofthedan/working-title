@@ -1,22 +1,19 @@
 # Architecture decision records
 
-**Audience:** anyone who needs to know why the [architecture](../architecture.md) is the way it is, before changing it.
-**Purpose:** records why each architecture decision was chosen over its alternatives, one record per decision.
+**Audience:** anyone who needs to know why a technical choice was made, before changing it or what rests on it.
+**Purpose:** records each technical choice made between real alternatives, on the facts known when it was last assessed, and the facts it holds while.
 
-How to decide whether a decision needs a record, and how to write one: [the writing-adrs skill](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/skills/writing-adrs/SKILL.md).
+How to decide whether a choice needs a record, and how to write or reassess one: [the writing-adrs skill](https://github.com/yearofthedan/snippets/blob/main/plugins/dev-skills/skills/writing-adrs/SKILL.md). Follow a record's decision and don't re-argue it. If a fact in its Holds while is no longer true, say which one, and propose a reassessment.
 
-| # | Decision | Status |
+| # | Question | Decision |
 | --- | --- | --- |
-| [1](0001-no-backend-in-v1.md) | No backend in v1 | Accepted |
-| [2](0002-hexagonal-layers.md) | Hexagonal layers | Accepted |
-| [3](0003-browser-copy-mirrored-to-folder.md) | Browser working copy, mirrored to the writer's folder | Superseded by [11](0011-a-projects-folder-is-the-project.md) |
-| [4](0004-one-markdown-file-per-piece.md) | One Markdown file per piece, in flat folders | Superseded by [12](0012-one-markdown-file-per-piece-holding-every-formatting-the-editor-offers.md) |
-| [5](0005-method-as-data.md) | Method as data | Accepted |
-| [6](0006-vite-plus-toolchain.md) | Vite+ as the toolchain | Accepted |
-| [7](0007-playwright-for-browser-specs.md) | Playwright for the browser specs | Accepted |
-| [8](0008-story-scenarios-run-from-their-approved-files.md) | Story scenarios run from their approved files | Accepted |
-| [9](0009-graph-drawn-in-plain-html-and-css.md) | Graph drawn in plain HTML and CSS | Accepted |
-| [10](0010-a-component-builds-its-own-element-and-the-app-places-it.md) | A component builds its own element and the app places it | Accepted |
-| [11](0011-a-projects-folder-is-the-project.md) | A project's folder is the project | Proposed |
-| [12](0012-one-markdown-file-per-piece-holding-every-formatting-the-editor-offers.md) | One Markdown file per piece, holding every formatting the editor offers | Proposed |
-| [13](0013-test-code-sits-in-named-layers.md) | Test code sits in named layers | Accepted |
+| [1](0001-whether-the-app-runs-a-server.md) | Whether the app runs a server | No server, no accounts, no network after the first load |
+| [5](0005-how-the-app-knows-the-writing-method.md) | How the app knows the writing method | A method definition, read by a generic engine |
+| [6](0006-which-tools-check-and-test-the-code.md) | Which tools check and test the code | Vite+ |
+| [7](0007-what-runs-specs-of-the-built-app-in-a-browser.md) | What runs specs of the built app in a browser | Playwright |
+| [8](0008-how-tests-show-what-the-writer-sees.md) | How tests show what the writer sees | Scenario files, played and approved |
+| [9](0009-how-the-graph-is-drawn.md) | How the graph is drawn | Absolute-positioned HTML, no framework or layout library |
+| [11](0011-which-copy-of-the-work-the-app-trusts.md) | Which copy of the work the app trusts | The browser first, written to the folder in the background; the folder read only to restore |
+| [12](0012-which-format-holds-the-prose.md) | Which format holds the prose | Markdown, with a documented extension where it has no syntax |
+| [13](0013-where-knowledge-of-the-page-sits-in-test-code.md) | Where knowledge of the page sits in test code | The DSL, over one driver interface with an implementation per runner |
+| [14](0014-how-a-projects-folder-is-laid-out.md) | How a project's folder is laid out | A file per piece, in flat folders by type, its structure in its frontmatter |

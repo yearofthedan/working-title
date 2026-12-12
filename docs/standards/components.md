@@ -1,0 +1,11 @@
+# Components
+
+**Audience:** anyone writing or placing a UI component.
+**Purpose:** where a component's root element comes from, who places it, and what a component may reach outside it.
+
+- **A component builds and returns its root element, and whoever creates it places it.** The element a component builds carries the tag and role it chose ([markup](markup.md)), the element travels with the component wherever the app places it, and its harness supplies only a place to append it ([testing](testing.md)).
+- **Only start-up, `renderApp`, finds elements of the page.** The app holds where each component goes, so a component is placed without changing it, and its markup is read whole in its own file.
+- **A component never looks up, listens on or writes to an element outside its root.** It may read global state, such as focus (`document.activeElement`) and the viewport's size (`window.innerHeight`).
+- **A component that measures itself is placed first, then asked to draw**, because it can measure only once its element is attached and its parent gives it a size. Its harness does the same.
+
+What would show these rules are wrong: a parent wrapping a component's element in a host of its own to place it, or a component that needs to know where it is placed to work.

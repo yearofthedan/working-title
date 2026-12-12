@@ -17,7 +17,7 @@ export const walksFromAnElement = [
 ];
 
 const looksOutsideItsRoot =
-  'A component looks up and listens on nothing outside its root; it may create elements and read focus, fonts and the viewport height (docs/adr/0010).';
+  'A component looks up and listens on nothing outside its root; it may create elements and read focus, fonts and the viewport height (docs/standards/components.md).';
 const allowedInTheDocument = [...createsInTheDocument, ...readsFromTheDocument].join('|');
 const outsideLookups = [
   `MemberExpression[object.name='document']:not([property.name=/^(${allowedInTheDocument})$/])`,
