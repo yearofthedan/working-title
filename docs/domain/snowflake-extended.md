@@ -1,7 +1,7 @@
 # Snowflake, extended
 
 **Audience:** anyone writing a story, a scenario or a method definition for Snowflake, extended.
-**Purpose:** names what the method is agreed to hold. It is data the app reads ([ADR 5](../adr/0005-method-as-data.md)), so [`src/methods/snowflake-extended.ts`](../../src/methods/snowflake-extended.ts) and [`src/domain/project.ts`](../../src/domain/project.ts) hold the part built so far, and the [ubiquitous language](ubiquitous-language.md) says what a piece, a facet and a stage are.
+**Purpose:** names what the method is agreed to hold. It is data the app reads ([record 5](../adr/0005-how-the-app-knows-the-writing-method.md)), so [`src/methods/snowflake-extended.ts`](../../src/methods/snowflake-extended.ts) and [`src/domain/project.ts`](../../src/domain/project.ts) hold the part built so far, and the [ubiquitous language](ubiquitous-language.md) says what a piece, a facet and a stage are.
 
 ## Pieces
 

@@ -13,7 +13,7 @@ The words to use in code, tests, scenarios and UI:
 
 ## Read before writing a story or making a call
 
-- [docs/product.md](docs/product.md): what the product is for, and the design principles that decide calls no story or epic covers.
+- [docs/product.md](docs/product.md): what the product is for, and the design principles that decide calls no story or epic covers. [docs/product/](docs/product/) holds how each area behaves for the writer and why.
 - [docs/domain/model.md](docs/domain/model.md): the numbered statements a story cites.
 - [docs/domain/snowflake-extended.md](docs/domain/snowflake-extended.md): the built-in method's pieces, facets and stages, and the rules between them.
 
@@ -21,7 +21,7 @@ The words to use in code, tests, scenarios and UI:
 
 - [docs/architecture.md](docs/architecture.md): the shape of the system, its parts and constraints, and the quality targets.
 - [warp.yaml](warp.yaml): where each folder and file lives, and what may import what.
-- [docs/adr/](docs/adr/README.md): why each architecture decision was made. Read the record before changing what it decided.
+- [docs/adr/](docs/adr/README.md): why each technical choice was made, and the facts it holds while. Follow a record's decision and don't re-argue it. If a fact in its Holds while is no longer true, say which one, and propose a reassessment.
 
 ## Running tasks
 
