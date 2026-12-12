@@ -16,14 +16,14 @@ Most cases are unit or component tests; a journey is kept for what only the buil
 | --- | --- | --- | --- | --- | --- |
 | Unit | `*.test.ts` beside the code | the code it tests, alone | node | `describe`/`it` | the code it tests |
 | Component | `*.component.test.ts` beside a component | one component, mounted by its `*.harness.ts`. The app's harness, `src/ui/app.harness.ts`, starts the whole app instead, for the cases that open it, change screens or open it again | Vitest browser mode | scenario files in its `scenarios/` folder, or `describe`/`it` for style, geometry or timing | its `*.page-object.ts`, its `*.dsl.ts`, and the Vitest driver |
-| Journey | `e2e/*.spec.ts`, since it drives the whole product and no one file owns it | the built app, with the browser's own storage | Playwright ([ADR 7](../adr/0007-playwright-for-browser-specs.md)) | scenario files in `e2e/`, played by `e2e/scenarios.spec.ts`, or `test` | `e2e/journey.dsl.ts`, the `writer` fixture, and the Playwright driver |
+| Journey | `e2e/*.spec.ts`, since it drives the whole product and no one file owns it | the built app, with the browser's own storage | Playwright ([record 7](../adr/0007-what-runs-specs-of-the-built-app-in-a-browser.md)) | scenario files in `e2e/`, played by `e2e/scenarios.spec.ts`, or `test` | `e2e/journey.dsl.ts`, the `writer` fixture, and the Playwright driver |
 
 - **A case is tested at the lowest level that can catch it.** Everything a unit test can reach is pushed down, where it runs in milliseconds and reads in one screen. A component test is for what only the rendered page shows. A journey is the last resort: it is worth its cost only where the built app, a driver, or the browser's own storage is what could break.
 - **The file's name decides what runs it**: a `*.component.test.ts` runs in Vitest's browser project, any other test file under `src/` in node, and Playwright runs `e2e/`, which Vitest excludes.
 
 ## Where test code goes
 
-The test code sits in layers ([ADR 13](../adr/0013-test-code-sits-in-named-layers.md)), and each file belongs to one. The test cases are the files in the levels above; the other layers are these.
+The test code sits in layers ([record 13](../adr/0013-where-knowledge-of-the-page-sits-in-test-code.md)), and each file belongs to one. The test cases are the files in the levels above; the other layers are these.
 
 | Layer | File | Holds |
 | --- | --- | --- |
