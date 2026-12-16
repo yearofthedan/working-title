@@ -3,8 +3,9 @@
 **Audience:** anyone landing a change here, human or agent.
 **Purpose:** the commands that check and hand over a change, and where the conventions for one are written.
 
-- **Set up.** Two parts:
+- **Set up.** Three parts:
   - **The harness**, once per machine and again to update it: [snippets](https://github.com/yearofthedan/snippets#dev-skills)' `./do setup` installs OMP's plugins, Ponytail and dev-skills, or upgrades whichever is behind. Start a new OMP session after it changes anything.
+  - **The environment**, optional on a Mac: open the repo in [`.devcontainer/`](.devcontainer/devcontainer.json), which has Node, pnpm, and Chromium with its system libraries at the Playwright version `package.json` names. CI runs in it, the harness builds its workers from it, and any dev container tool, such as VS Code, opens it. Outside it, the scripts download Chromium but not the system libraries it needs on Linux, so on Linux use the container.
   - **The repo:** `pnpm install` once per clone and once per worktree, which installs the dependencies and the git hooks; then `./do setup`, which installs weaver's skills into `.agents/skills/`.
 - **Check.** `./do check` runs every local check. [Testing](docs/standards/testing.md) says what runs each test.
 - **Coverage.** `./do coverage` runs the node and browser tests and the journeys, prints a per-file table of `src/` and writes an HTML report of it to `coverage/`. [Testing](docs/standards/testing.md) says what it measures and which columns to read. A pull request from this repository gets the table as one comment, edited on each push whose coverage run passes; the comment keeps the last table when a run fails.

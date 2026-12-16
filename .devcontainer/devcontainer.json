@@ -1,0 +1,6 @@
+{
+  "name": "working-title",
+  "build": { "dockerfile": "containerfile", "context": ".." },
+  "forwardPorts": [4173],
+  "postCreateCommand": "pnpm install --frozen-lockfile"
+}

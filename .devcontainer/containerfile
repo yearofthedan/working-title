@@ -1,0 +1,9 @@
+FROM node:26-bookworm-slim
+RUN npm install -g corepack && corepack enable pnpm
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+COPY package.json /tmp/package.json
+RUN version=$(node -p "require('/tmp/package.json').devDependencies['@playwright/test']") \
+  && npx -y "playwright@$version" install --with-deps chromium \
+  && chmod -R a+rwX /ms-playwright \
+  && rm -rf /var/lib/apt/lists/* /tmp/package.json /root/.npm

@@ -9,7 +9,7 @@ root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 
 rm -rf "$root/coverage"
 
-playwright install --with-deps chromium
+playwright install chromium
 
 "$root/scripts/test" --coverage "$@"
 COVERAGE_DIR="$root/coverage/raw/journeys" "$root/scripts/e2e"
