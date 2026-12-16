@@ -1,5 +1,8 @@
 FROM node:26-bookworm-slim
-RUN npm install -g corepack && corepack enable pnpm
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates git \
+  && rm -rf /var/lib/apt/lists/* \
+  && npm install -g corepack && corepack enable pnpm
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY package.json /tmp/package.json
