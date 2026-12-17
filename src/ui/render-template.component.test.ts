@@ -22,4 +22,10 @@ describe('the root of a rendered template', () => {
       "SVGElement expected the template's root, which was P",
     );
   });
+
+  it('names nothing when the template builds no element', () => {
+    expect(() => rootOf(html``, HTMLElement)).toThrow(
+      "HTMLElement expected the template's root, which was nothing",
+    );
+  });
 });
