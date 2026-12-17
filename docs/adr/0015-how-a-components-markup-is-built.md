@@ -12,30 +12,29 @@ How is the markup a component shows built, and what keeps building it cheap as t
 - **Movement and start-up.** A change of the current piece starts within 100 ms and every frame renders within one frame, at about 300 pieces; the app is usable within 2 s, and offline after the first load ([architecture](../architecture.md#quality-targets)). A builder that is slow at the design size, or heavy in the first bundle, misses one of those.
 - **Integrity.** The writer's tab holds their manuscript and their folder's permission, so every runtime dependency is code that can reach both; the install guards, `./do audit`, Renovate and CodeQL are what keep that in hand ([architecture](../architecture.md#for-the-code)). The app has one runtime dependency, the service worker client, so a builder becomes the second.
 
-The figures below come from a probe: a throwaway checkout of commit `0528272`, lit-html 3.3.3 added with `./do add`, run in headless Chromium, three runs each.
+The figures below come from a probe in a throwaway checkout of commit `0528272`, which is not kept in the repository: `bun build --minify` of an entry importing `html`, `svg`, `render` and `static.js` gave the bundle sizes; 300 cards built in headless Chromium, three runs each, gave the timings; and the lockfile diff after `./do add lit-html` gave the resolution.
 
 ## Options considered
 
 | Option | The words | Accessibility tree | Movement at the design size | Bundle and runtime dependencies |
 | --- | --- | --- | --- | --- |
 | Hand-written `createElement` | A word is a literal in the code that names one node, and the lint reads literals | The elements the code writes, node by node | 300 cards built in 1.2, 1.5 and 3.8 ms | Nothing added |
-| lit-html templates | A word sits in a template's text or attribute, where one lint over the template reads the markup, its words and its bindings together | The template's own elements, with a marker comment beside each binding | 300 cards built in 2.3, 2.8 and 4.2 ms | 8,218 B, 3,628 B gzip for `html`, `svg`, `render` and `static.js`; a second runtime dependency, and `@types/trusted-types` type-only |
-| A tagged template of our own | As lit-html | As lit-html, once its marker behaviour is learned and kept | Not measured: it would be written here | Nothing added |
+| lit-html templates | A word sits in a template's text or attribute, where one lint over the template reads the markup, its words and its bindings together | The template's own elements; a rendered fragment's first child is a marker comment | 300 cards built in 2.3, 2.8 and 4.2 ms | 8,218 B, 3,628 B gzip for `html`, `svg`, `render` and `static.js`; a second runtime dependency, and `@types/trusted-types` type-only |
+| A tagged template of our own | As lit-html | Not measured; would be written here | Not measured: it would be written here | Nothing added |
 
 ## Decision
 
 Each component builds its markup from a lit-html template, and returns the element that template built; the code that updates the element afterwards stays. `src/ui/lit.ts` is the one file that imports lit-html, and every other file imports its templates from there.
 
-The two plain-HTML options are far inside the movement target at the design size — 300 cards build in 2.3–4.2 ms through lit-html and 1.2–3.8 ms by hand — so movement decides neither. The words decide it: a template holds the markup, its words and its bindings in one expression, so the lint reads a word where the markup is written, and a word is refused as one rule rather than a rule per node. The bundle is small against the start-up target, and a second runtime dependency is what the integrity row's guards already cover. Writing a tagged template of our own would be lit-html hand-written: the marker comment it renders beside every binding would have to be learned and kept, for behaviour lit-html already has.
+Both measured options are far inside the movement target at the design size, 2.3–4.2 ms through lit-html and 1.2–3.8 ms by hand, so movement decides neither. The words decide it: a template holds the markup, its words and its bindings in one expression, so the lint reads a word where the markup is written, and a word is refused as one rule rather than a rule per node. The bundle is small against the start-up target, and a second runtime dependency is what the integrity row's guards already cover. A tagged template of our own would reproduce what lit-html already does, with code to write and keep; it is not measured.
 
-lit-html is a template builder, not a framework: it turns a template into elements. [Record 9](0009-how-the-graph-is-drawn.md) stands, and the UI still writes each card's width, its position and its class.
+lit-html turns a template into elements; [record 9](0009-how-the-graph-is-drawn.md) stands, and the UI still writes each card's width, its position and its class.
 
 ## Consequences
 
-- A component's markup, and its bindings, read as one expression, and the words in it are the words lint refuses.
-- Text read as one name or description is written in one flat template, because lit-html puts a marker comment beside each binding: a loop of bindings dropped the space between the card's paired keys, which the keys journey caught.
+- A word written in a template is refused by the strings lint, so the strings file stays the only place a word is written.
+- A spike reported that a loop of bindings dropped the space between the card's paired keys, caught only by `e2e/the-keys-on-the-current-card.spec.ts` (not re-measured here).
 - lit-html is imported from `src/ui/lit.ts` alone, so a version change, or replacing it, touches one file.
-- Ruled out: a framework or layout library for the graph ([record 9](0009-how-the-graph-is-drawn.md)), and a tagged template of our own.
 
 ## Holds while
 
@@ -43,4 +42,4 @@ lit-html is a template builder, not a framework: it turns a template into elemen
 - Checked: building 300 cards takes 2.3–4.2 ms through lit-html and 1.2–3.8 ms by hand (the same probe, one process per run), both far inside the movement target. Wrong if a built app at the design size misses 100 ms.
 - Checked: lit-html resolves to itself and `@types/trusted-types` alone, which is type-only, so the app's runtime dependency count moves by one (the same probe). Wrong once the resolution brings in a runtime package, which puts the integrity row of [architecture](../architecture.md#for-the-code) in front of the builder.
 - Decided: the graph is drawn in absolute-positioned HTML the UI computes, with no framework ([record 9](0009-how-the-graph-is-drawn.md)). Wrong if a framework is adopted for the graph.
-- Assumed: a flat template keeps the space between two adjacent bindings in text read as one name or description. The probe showed it in isolation — `<p class="keys"><kbd>←</kbd> <kbd>→</kbd> along</p>` reads "← → along" — and the card's conversion settles it in the app. Wrong if the keys journey fails over a missing space.
+- Assumed: a flat template keeps the space between two adjacent bindings in text read as one name or description. A fully static probe, `<p class="keys"><kbd>←</kbd> <kbd>→</kbd> along</p>`, read "← → along"; the card's conversion is what tests adjacent bindings. Wrong if the keys journey fails over a missing space.
