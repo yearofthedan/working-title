@@ -12,7 +12,7 @@ expect_status 0 "screenshot exits 0"
 expect_vp 'build' "screenshot builds the app"
 expect_vp 'preview --port 4174 --strictPort' "screenshot serves the build on 4174"
 expect_vp 'curl -fsS http://localhost:4174' "screenshot checks what answers on 4174"
-expect_vp 'playwright install --with-deps chromium' "screenshot installs chromium"
+expect_vp 'playwright install chromium' "screenshot installs chromium"
 
 for width in 1440 1100; do
   expect_vp_literal "node $copy/scripts/_screenshot.mjs $width $copy/screenshots/story-$width.png --load-storage $copy/scripts/_screenshot-long-sentences.json" \

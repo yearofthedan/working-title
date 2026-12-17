@@ -5,5 +5,5 @@ set -eu
 
 . "$(dirname "$0")/_vp"
 
-playwright install --with-deps chromium
+playwright install chromium
 playwright test "$@"
