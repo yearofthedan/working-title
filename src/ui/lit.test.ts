@@ -7,4 +7,8 @@ describe('the heading for a level', () => {
     expect(headingFor(1, 'Name').strings.join('')).toBe('<h3></h3>');
     expect(headingFor(2, 'Name').strings.join('')).toBe('<h4></h4>');
   });
+
+  it('keeps the text it is given in the template', () => {
+    expect(headingFor(1, 'Name').values).toEqual(['Name']);
+  });
 });
