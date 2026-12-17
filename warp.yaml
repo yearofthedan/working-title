@@ -191,7 +191,7 @@ archetypes:
         dir: strings
         exposes: { files: [strings.ts] }
       icons: { dir: icons, exposes: all }
-      shared: { files: '*.ts', exposes: all }
+      shared: { files: '*.ts', dependencies: ['npm:lit-html'], exposes: all }
       header:
         { dir: header, dependencies: [strings, application], exposes: { files: [header.dom.ts] } }
       components:
