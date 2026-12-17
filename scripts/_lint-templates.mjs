@@ -1,11 +1,25 @@
 import { definePlugin, defineRule } from 'vite-plus/lint/plugins';
 import { showsAnAttribute, theAppWordsComeFromTheStrings } from '../lint/words-from-the-strings.ts';
 
+export { showsAnAttribute };
+
 const showsWords = new Set(showsAnAttribute);
 const aWord = /\p{L}/u;
 const anAttribute = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/g;
 
-// shortcut: a word built inside a binding (${'Close'}), written under another name for the tag (h`…`), or in a comment node, passes; add a check over the module's imports and the comment nodes when one slips through.
+const tagEnd = (source, at) => {
+  let quote = '';
+  for (let index = at; index < source.length; index += 1) {
+    const character = source[index];
+    if (quote !== '') {
+      if (character === quote) quote = '';
+    } else if (character === '"' || character === "'") quote = character;
+    else if (character === '>') return index;
+  }
+  return -1;
+};
+
+// shortcut: a word built in a binding, under another tag name, or in a comment node passes, upgrade when one slips through
 const wordsShownInTemplate = (quasis) => {
   const source = quasis.join('\u0000');
   let at = 0;
@@ -17,7 +31,7 @@ const wordsShownInTemplate = (quasis) => {
       at = stop;
       continue;
     }
-    const end = source.indexOf('>', at);
+    const end = tagEnd(source, at);
     const tag = source.slice(at + 1, end === -1 ? source.length : end);
     for (const [, name, doubleQuoted, singleQuoted, bare] of tag.matchAll(anAttribute)) {
       if (showsWords.has(name.toLowerCase()) && aWord.test(doubleQuoted ?? singleQuoted ?? bare))
@@ -35,7 +49,8 @@ const rule = defineRule({
       TaggedTemplateExpression(node) {
         if (node.tag.type !== 'Identifier') return;
         if (node.tag.name !== 'html' && node.tag.name !== 'svg') return;
-        if (!wordsShownInTemplate(node.quasi.quasis.map((quasi) => quasi.value.raw))) return;
+        const quasis = node.quasi.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw);
+        if (!wordsShownInTemplate(quasis)) return;
         context.report({ node, messageId: 'words' });
       },
     };
