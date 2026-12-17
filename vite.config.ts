@@ -54,6 +54,7 @@ export default defineConfig({
     },
     jsPlugins: [
       './scripts/_lint-comments.mjs',
+      './scripts/_lint-templates.mjs',
       { name: 'eslint-js', specifier: 'oxlint-plugin-eslint' },
     ],
     rules: {

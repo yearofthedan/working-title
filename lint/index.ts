@@ -13,4 +13,5 @@ export const overrides = compose([
   testThroughTheirOwner,
   waitOnThePage,
   wordsFromTheStrings,
+  [{ files: ['src/ui/**/*.dom.ts'], rules: { 'templates/words': 'error' } }],
 ]);

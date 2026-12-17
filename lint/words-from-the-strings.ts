@@ -30,7 +30,7 @@ export const readsThePage = ['querySelector', 'querySelectorAll'];
 
 const anyOf = (names: string[]) => names.join('|');
 
-const theAppWordsComeFromTheStrings =
+export const theAppWordsComeFromTheStrings =
   "The app's words come from the strings file, src/ui/strings/, not a literal in a *.dom.ts (docs/standards/markup.md).";
 
 // shortcut: a one-word literal handed to a helper, such as paragraph('Cancel'), or passed through a call inside an assigned expression, passes, and the sentence selector also reads className = 'a b' as words; add a selector or a stricter rule when one slips through.
