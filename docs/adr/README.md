@@ -17,3 +17,4 @@ How to decide whether a choice needs a record, and how to write or reassess one:
 | [12](0012-which-format-holds-the-prose.md) | Which format holds the prose | Markdown, with a documented extension where it has no syntax |
 | [13](0013-where-knowledge-of-the-page-sits-in-test-code.md) | Where knowledge of the page sits in test code | The DSL, over one driver interface with an implementation per runner |
 | [14](0014-how-a-projects-folder-is-laid-out.md) | How a project's folder is laid out | A file per piece, in flat folders by type, its structure in its frontmatter |
+| [15](0015-how-a-components-markup-is-built.md) | How a component's markup is built | lit-html templates, one entry point |
