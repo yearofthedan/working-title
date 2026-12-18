@@ -16,6 +16,7 @@ import {
   type Staged,
 } from './app.dsl';
 import { yourProjects } from './your-projects/your-projects.page-object';
+import { theHeading } from './project/heading/heading.page-object';
 import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
 
 const stagingTheAppAt = async (
@@ -32,6 +33,11 @@ const theFolderThePickerGives = (): readonly string[] => [theProjectsFolderName]
 
 const theOneHeadingOnThePage = browser.page.getByRole('heading', { level: 1, includeHidden: true });
 
+const theProjectIsDrawn = async (name: string): Promise<void> => {
+  await expect.element(theHeading().path).toBeInTheDocument();
+  await expect.element(theOneHeadingOnThePage).toHaveTextContent(name);
+};
+
 const reachingYourProjects = async (driver: Driver): Promise<void> => {
   await driver.click('button', 'Choose a folder…');
   await expect
@@ -43,18 +49,18 @@ const reachingTheProject = async (driver: Driver): Promise<void> => {
   await reachingYourProjects(driver);
   await driver.click('button', 'Start a project');
   await driver.press('Enter');
-  await expect.element(theOneHeadingOnThePage).toHaveTextContent('Untitled project');
+  await theProjectIsDrawn('Untitled project');
 };
 
 const settlingOnTheProject = (writer: AppWriter): AppWriter => ({
   ...writer,
   startsAProjectTitled: async (title) => {
     await writer.startsAProjectTitled(title);
-    await expect.element(theOneHeadingOnThePage).toHaveTextContent(title);
+    await theProjectIsDrawn(title);
   },
   startsAProjectWithNoTitle: async () => {
     await writer.startsAProjectWithNoTitle();
-    await expect.element(theOneHeadingOnThePage).toHaveTextContent('Untitled project');
+    await theProjectIsDrawn('Untitled project');
   },
 });
 
