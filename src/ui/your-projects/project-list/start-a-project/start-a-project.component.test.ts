@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { folderOf } from '../../../../application/projects-folder';
+import { folderOf, type StartedProject } from '../../../../application/projects-folder';
 import {
   aChosenFolderAt,
   anEmptyFolderNamed,
@@ -254,7 +254,7 @@ describe('starting a project', () => {
   it('names the field’s text on the line after a start fails', async () => {
     const made: string[] = [];
     const theRead = Promise.withResolvers<string>();
-    const theMake = Promise.withResolvers<string>();
+    const theMake = Promise.withResolvers<StartedProject>();
     const folder = aProjectsFolder();
     mountStartRow({
       folder: {

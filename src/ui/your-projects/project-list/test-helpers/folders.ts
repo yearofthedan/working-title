@@ -1,10 +1,13 @@
 import { untitledProjectTitle } from '../../../../domain/project';
-import type { ProjectsFolder } from '../../../../application/projects-folder';
+import type { ProjectFolder, ProjectsFolder } from '../../../../application/projects-folder';
 import { theProjectsFolderName } from '../../../test-helpers/folders';
+
+export const aProjectFolder: ProjectFolder = { write: async () => '' };
 
 export const aProjectsFolder = (over: Partial<ProjectsFolder> = {}): ProjectsFolder => ({
   name: theProjectsFolderName,
   nameFor: (title) => Promise.resolve(title === '' ? untitledProjectTitle : title),
-  start: (title) => Promise.resolve(title === '' ? untitledProjectTitle : title),
+  start: (title) =>
+    Promise.resolve({ name: title === '' ? untitledProjectTitle : title, folder: aProjectFolder }),
   ...over,
 });

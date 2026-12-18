@@ -1,4 +1,8 @@
-import type { FolderChooser, ProjectsFolder } from '../../application/projects-folder';
+import type {
+  FolderChooser,
+  ProjectFolder,
+  ProjectsFolder,
+} from '../../application/projects-folder';
 import { html } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
@@ -8,7 +12,7 @@ import { renderProjectList } from './project-list/project-list.dom';
 export interface YourProjectsHooks {
   readonly chooser: FolderChooser;
   readonly showingYourProjects: (draw: () => void) => Promise<void>;
-  readonly start: (title: string) => Promise<void>;
+  readonly start: (title: string, folder: ProjectFolder) => Promise<void>;
 }
 
 export interface YourProjects {

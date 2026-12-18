@@ -66,8 +66,8 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         placeHeading(screen.heading);
         draw();
       }),
-    start: async (title) => {
-      await showTheProject(await startProject(snowflakeExtended, store, title), true);
+    start: async (title, folder) => {
+      await showTheProject(await startProject(snowflakeExtended, store, title, folder), true);
     },
   });
 

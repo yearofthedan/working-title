@@ -1,12 +1,22 @@
 import type {
+  PieceDocument,
   ProjectsFolder as PortProjectsFolder,
   ProjectsFolderChooser as PortProjectsFolderChooser,
 } from '../ports/projects-folder';
 
+export interface ProjectFolder {
+  write(piece: PieceDocument, lastWritten: string | undefined): Promise<string>;
+}
+
+export interface StartedProject {
+  readonly name: string;
+  readonly folder: ProjectFolder;
+}
+
 export interface ProjectsFolder {
   readonly name: string;
   nameFor(title: string): Promise<string | undefined>;
-  start(title: string): Promise<string>;
+  start(title: string): Promise<StartedProject>;
 }
 
 export type FolderChoice =
@@ -23,7 +33,7 @@ export interface FolderChooser {
 export const folderOf = (folder: PortProjectsFolder): ProjectsFolder => ({
   name: folder.name,
   nameFor: (title) => folder.freeNameFor(title).catch(() => undefined),
-  start: async (title) => (await folder.start(title)).name,
+  start: (title) => folder.start(title),
 });
 
 export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser => ({

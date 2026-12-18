@@ -1,4 +1,8 @@
-import { folderChooser, type FolderChooser } from '../../application/projects-folder';
+import {
+  folderChooser,
+  type FolderChooser,
+  type ProjectFolder,
+} from '../../application/projects-folder';
 import { aChooserGivingTheFolder } from '../../test-helpers/folders/folders';
 import { root } from '../test-helpers/staging';
 import { renderYourProjects } from './your-projects.dom';
@@ -7,7 +11,7 @@ import { theProjectsFolderName } from '../test-helpers/folders';
 export interface Staged {
   readonly chooser?: FolderChooser;
   readonly showingYourProjects?: (draw: () => void) => Promise<void>;
-  readonly start?: (title: string) => Promise<void>;
+  readonly start?: (title: string, folder: ProjectFolder) => Promise<void>;
 }
 
 const theAppShowsTheScreenRightAway = (draw: () => void): Promise<void> => {

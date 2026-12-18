@@ -9,6 +9,7 @@ import {
   type Project,
 } from '../domain/project';
 import type { ProjectStore } from '../ports/project-store';
+import type { ProjectFolder } from './projects-folder';
 
 export interface FacetView {
   readonly id: string;
@@ -29,6 +30,7 @@ export interface PieceView {
 export interface OpenProject {
   readonly title: string;
   readonly root: PieceView;
+  readonly folder?: ProjectFolder;
   readonly read: (pieceId: string) => PieceView;
   readonly elaborate: (pieceId: string, facetId: string, text: string) => Promise<void>;
   readonly branch: (
@@ -94,6 +96,7 @@ export const openProject = async (
   method: Method,
   store: ProjectStore,
   newId: () => string = () => crypto.randomUUID(),
+  folder?: ProjectFolder,
 ): Promise<OpenProject> => {
   let project = (await store.load()) ?? newProject(method, newId);
   const save = () => store.save(project);
@@ -101,6 +104,7 @@ export const openProject = async (
   const projectOf = (): OpenProject => ({
     title: project.title,
     root: listed(project, method),
+    folder,
 
     read: (pieceId) => {
       const found = pieceIn(listed(project, method), pieceId);
@@ -130,8 +134,9 @@ export const startProject = async (
   method: Method,
   store: ProjectStore,
   title: string,
+  folder: ProjectFolder,
   newId: () => string = () => crypto.randomUUID(),
 ): Promise<OpenProject> => {
   await store.save(newProject(method, newId, title));
-  return openProject(method, store, newId);
+  return openProject(method, store, newId, folder);
 };

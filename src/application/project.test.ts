@@ -6,6 +6,9 @@ import { ids } from '../test-helpers/seed/ids';
 import { aProject, beat, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
 import { openProject, startProject, type OpenProject } from './project';
+import type { ProjectFolder } from './projects-folder';
+
+const aFolder: ProjectFolder = { write: async () => '' };
 
 const rootName = 'Root';
 const names = ['Item 1', 'Item 2'];
@@ -274,7 +277,7 @@ describe('starting a project', () => {
   it('opens it under the title it is given, saving that title in the browser copy', async () => {
     const store = copyingStore();
 
-    const opened = await startProject(toyMethod, store, 'The Ferryman', ids());
+    const opened = await startProject(toyMethod, store, 'The Ferryman', aFolder, ids());
 
     expect(opened.title).toBe('The Ferryman');
     expect(opened.root.name).toBe(rootName);
@@ -283,8 +286,14 @@ describe('starting a project', () => {
 
   it('reads the title back on the next open', async () => {
     const store = copyingStore();
-    await startProject(toyMethod, store, 'The Ferryman', ids());
+    await startProject(toyMethod, store, 'The Ferryman', aFolder, ids());
 
     expect((await openProject(toyMethod, store, ids())).title).toBe('The Ferryman');
+  });
+
+  it('keeps the folder the start flow made', async () => {
+    const opened = await startProject(toyMethod, copyingStore(), 'The Ferryman', aFolder, ids());
+
+    expect(opened.folder).toBe(aFolder);
   });
 });

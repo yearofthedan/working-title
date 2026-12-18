@@ -104,12 +104,15 @@ describe('a folder', () => {
     expect(await folderOf(portFolder({ freeNameFor })).nameFor('Draft')).toBeUndefined();
   });
 
-  it('gives the name of the folder the port started', async () => {
+  it('gives the name and the folder the port started', async () => {
     const start = async (title: string): Promise<StartedProject> => ({
       name: `${title}!`,
       folder: aFolder,
     });
 
-    expect(await folderOf(portFolder({ start })).start('Draft')).toBe('Draft!');
+    expect(await folderOf(portFolder({ start })).start('Draft')).toEqual({
+      name: 'Draft!',
+      folder: aFolder,
+    });
   });
 });
