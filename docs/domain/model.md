@@ -109,7 +109,7 @@ erDiagram
 
 ## Not in the model yet
 
-- **Names:** better words for Graph and Notice. Storyboard and canvas are candidates for Graph.
+- **Names:** a better word for Graph; storyboard and canvas are candidates.
 - **Facets that are choices:** a value shift is picked from a set, not written. Left until a method needs one.
 - **Switching method:** changing genre partway through means changing method. The piece definitions both methods include carry over.
 - **Outputs:** a pitch synopsis or a logline presents the work to someone else. Proposed: outside the model for now.

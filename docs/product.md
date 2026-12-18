@@ -62,7 +62,7 @@ When a call isn't covered by a story or an epic (issues #2 to #12), name the pri
 
 Anything the writer has written survives a crash, a closed tab, a lost folder or a mistake. Anything that removes words asks first and leaves a way back.
 
-**Example.** The folder loses permission while the writer is drafting. Their work keeps saving in the browser, a quiet notice offers to reconnect, and the folder catches up once it's back.
+**Example.** The folder loses permission while the writer is drafting. Their work keeps saving in the browser, a quiet notification offers to reconnect, and the folder catches up once it's back.
 
 **Rules out.** A save that waits on the folder. Any change, such as an import or a method update, that replaces text without keeping a version.
 
