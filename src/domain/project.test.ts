@@ -31,6 +31,13 @@ const withTwoItems = (): Project =>
 
 const accented: PieceDefinition = { id: 'accented', label: 'Café', facets: [] };
 
+const aStoredPiece = (stem: string): unknown => ({
+  title: '',
+  method: 'toy',
+  version: 1,
+  pieces: [{ id: 'id-1', definition: 'item', parent: null, order: 0, facets: {}, stem }],
+});
+
 describe('newProject', () => {
   it('starts the project untitled, with the root alone', () => {
     expect(project()).toEqual({ title: '', method: 'toy', version: 1, pieces: theRootAlone });
@@ -128,6 +135,20 @@ describe('naming a piece', () => {
     expect(namingOf([piece], accented, null, 0).stem).toBe('Café (2)');
   });
 
+  it('folds case by lowercasing, so "Straße" and "STRASSE" are different stems', () => {
+    const sharp: PieceDefinition = { id: 'sharp', label: 'STRASSE', facets: [] };
+    const piece: Piece = {
+      id: 'id-1',
+      definition: sharp.id,
+      parent: null,
+      order: 0,
+      facets: {},
+      stem: 'Straße',
+    };
+
+    expect(namingOf([piece], sharp, null, 0)).toEqual({ name: 'STRASSE', stem: 'STRASSE' });
+  });
+
   it('counts a same stem under another definition as free', () => {
     const piece: Piece = {
       id: 'id-1',
@@ -146,9 +167,10 @@ describe('naming a piece', () => {
 
   it('keeps the stem within the length a folder name can hold', () => {
     const long: PieceDefinition = { id: 'long', label: 'a'.repeat(260), facets: [] };
-    const { stem } = namingOf([], long, null, 0);
+    const exact: PieceDefinition = { id: 'exact', label: 'a'.repeat(255), facets: [] };
 
-    expect(new TextEncoder().encode(stem).length).toBeLessThanOrEqual(255);
+    expect(namingOf([], long, null, 0).stem).toBe('a'.repeat(255));
+    expect(namingOf([], exact, null, 0).stem).toBe('a'.repeat(255));
   });
 
   it('gives the next stem after the ones already taken', () => {
@@ -169,6 +191,7 @@ describe('isProject', () => {
   it('reads a project, with its facets filled in or not', () => {
     expect(isProject(project())).toBe(true);
     expect(isProject(elaborate(withTwoItems(), 'id-2', 'title', 'the first'))).toBe(true);
+    expect(isProject(aStoredPiece('a'.repeat(255)))).toBe(true);
   });
 
   it.each([
@@ -201,51 +224,11 @@ describe('isProject', () => {
         pieces: [{ id: 'id-1', definition: 'item', facets: {} }],
       },
     ],
-    [
-      'a piece with an empty stem',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: '' }],
-      },
-    ],
-    [
-      'a piece with a stem a folder name cannot hold',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'a/b' }],
-      },
-    ],
-    [
-      'a piece with a reserved stem',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'CON' }],
-      },
-    ],
-    [
-      'a piece with a stem ending in a dot',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'Scene 1.' }],
-      },
-    ],
-    [
-      'a piece with a stem longer than a folder name can be',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'a'.repeat(300) }],
-      },
-    ],
+    ['a piece with an empty stem', aStoredPiece('')],
+    ['a piece with a stem a folder name cannot hold', aStoredPiece('a/b')],
+    ['a piece with a reserved stem', aStoredPiece('CON')],
+    ['a piece with a stem ending in a dot', aStoredPiece('Scene 1.')],
+    ['a piece with a stem longer than a folder name can be', aStoredPiece('a'.repeat(300))],
     [
       'a facet that is not text',
       {
@@ -259,6 +242,8 @@ describe('isProject', () => {
     ['no version', { title: '', method: 'toy', pieces: [] }],
     ['no title', { method: 'toy', version: 1, pieces: [] }],
     ['a title that is not text', { title: 7, method: 'toy', version: 1, pieces: [] }],
+    ['a method that is not text', { title: '', method: 7, version: 1, pieces: [] }],
+    ['a version that is not a number', { title: '', method: 'toy', version: '1', pieces: [] }],
     ['a piece that is nothing', { title: '', method: 'toy', version: 1, pieces: [null] }],
     [
       'facets that are nothing',
@@ -276,7 +261,7 @@ describe('isProject', () => {
         method: 'toy',
         version: 1,
         pieces: [
-          { id: 'id-1', definition: 'item', facets: { note: 'the first' } },
+          { id: 'id-1', definition: 'item', facets: { note: 'the first' }, stem: 'Item 1' },
           { id: 'id-2', facets: {} },
         ],
       },

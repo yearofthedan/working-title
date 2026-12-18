@@ -12,16 +12,14 @@ const couldBeAShortName = (name: string): boolean => {
   const firstDot = name.indexOf('.');
   if (firstDot === -1) return name.length <= 8;
   if (firstDot !== name.lastIndexOf('.')) return false;
-  return firstDot > 0 && firstDot <= 8 && firstDot + 4 >= name.length;
+  return firstDot <= 8 && firstDot + 4 >= name.length;
 };
 
 const refusesItsExtension = (name: string): boolean => {
   const lastDot = name.lastIndexOf('.');
   if (lastDot === -1) return false;
   const extension = name.slice(lastDot + 1).toLowerCase();
-  return (
-    extension !== 'local' && (refusedExtensions.test(extension) || classIdExtension.test(extension))
-  );
+  return refusedExtensions.test(extension) || classIdExtension.test(extension);
 };
 
 const lastDotAsASpace = (name: string): string => {

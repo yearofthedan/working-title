@@ -54,9 +54,7 @@ const normalised = (name: string): string => name.normalize('NFC').toLowerCase()
 
 const stemWithinCap = (name: string, suffix: string): string => {
   let kept = name;
-  while (kept !== '' && stemBytes(folderNameFor(kept) + suffix) > longestStem) {
-    kept = kept.slice(0, -1);
-  }
+  while (stemBytes(folderNameFor(kept) + suffix) > longestStem) kept = kept.slice(0, -1);
   return folderNameFor(kept) + suffix;
 };
 

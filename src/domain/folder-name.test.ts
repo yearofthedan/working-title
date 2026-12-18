@@ -83,6 +83,8 @@ describe(`folderNameFor, by the rule Chromium refuses a folder name by (${source
     ['conin$', 'conin$ project'],
     ['conout$', 'conout$ project'],
     ['DESKTOP.INI', 'DESKTOP.INI project'],
+    ['my desktop.ini', 'my desktop ini'],
+    ['desktop.ini notes', 'desktop.ini notes'],
   ])('names the whole-name reserved name %s "%s"', (title, name) => {
     expect(folderNameFor(title)).toBe(name);
   });
@@ -91,6 +93,8 @@ describe(`folderNameFor, by the rule Chromium refuses a folder name by (${source
     ['COM10', 'COM10'],
     ['LPT0', 'LPT0'],
     ['CONSOLE', 'CONSOLE'],
+    ['Salt.CON', 'Salt.CON'],
+    ['INI', 'INI'],
   ])('leaves %s alone, which Windows keeps', (title, name) => {
     expect(folderNameFor(title)).toBe(name);
   });
@@ -106,6 +110,7 @@ describe(`folderNameFor, by the rule Chromium refuses a folder name by (${source
     ['Report.manifest', 'Report manifest'],
     ['Report.CFG', 'Report CFG'],
     ['Notes.v2.ini', 'Notes.v2 ini'],
+    ['a.ini', 'a ini'],
   ])(
     'turns the last dot before the refused extension in %s into a space, giving "%s"',
     (title, name) => {
@@ -119,6 +124,14 @@ describe(`folderNameFor, by the rule Chromium refuses a folder name by (${source
       expect(folderNameFor(`Report.${extension}`)).toBe(`Report ${extension}`);
     },
   );
+
+  it.each([
+    ['only part of the extension is in braces', 'Report.x{y}'],
+    ['the braces do not close the extension', 'Report.{x}y'],
+    ['the extension merely ends in one Windows refuses', 'Report.xlnk'],
+  ])('leaves the title alone, since %s: %s', (why, title) => {
+    expect(folderNameFor(title)).toBe(title);
+  });
 
   it('names CON.ini "CON project ini", the reserved rule running first', () => {
     expect(folderNameFor('CON.ini')).toBe('CON project ini');
@@ -137,6 +150,9 @@ describe(`folderNameFor, by the rule Chromium refuses a folder name by (${source
       ['A~1', 'A 1'],
       ['Salt~1.txt', 'Salt 1.txt'],
       ['Sheet~2.xls', 'Sheet 2.xls'],
+      ['Report~1.txt', 'Report 1.txt'],
+      ['Excerpt~.txt', 'Excerpt .txt'],
+      ['A~~1', 'A 1'],
     ])('turns the tilde in %s into a space, giving "%s"', (title, name) => {
       expect(folderNameFor(title)).toBe(name);
     });
@@ -149,6 +165,8 @@ describe(`folderNameFor, by the rule Chromium refuses a folder name by (${source
       ['it holds more than one dot', 'Salt~1.ta.ble'],
       ['it holds a character Windows refuses in a short name', 'Sal[t~1]'],
       ['it holds a space, which Windows refuses in a short name', 'Salt~ Year'],
+      ['the dot runs past the eighth character while the name still fits twelve', 'Excerpts~.t'],
+      ['it holds more than one dot and still fits twelve characters', 'a~b.c.d'],
     ])('leaves the title as it is, since %s: %s', (why, title) => {
       expect(folderNameFor(title)).toBe(title);
     });
