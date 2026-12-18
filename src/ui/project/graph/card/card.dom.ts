@@ -122,27 +122,16 @@ const openBesideButton = (openBeside: () => void): HTMLElement => {
   return button;
 };
 
-const cap = (key: string): HTMLElement => {
-  const element = document.createElement('kbd');
-  element.textContent = key;
-  return element;
-};
-
-const caps = (keys: readonly string[]): DocumentFragment => {
-  const fragment = document.createDocumentFragment();
-  keys.forEach((key, at) => {
-    if (at > 0) fragment.append(' ');
-    fragment.append(cap(key));
-  });
-  return fragment;
-};
-
 const keysHint = (piece: PieceView): HTMLElement => {
-  const hint = document.createElement('p');
-  hint.className = 'keys';
-  hint.id = `keys-${piece.id}`;
-  for (const { keys, after } of strings.card.keyHints) hint.append(caps(keys), after);
-  return hint;
+  const { write, nextRow, along, level } = strings.card.keyHints;
+  return rootOf(
+    html`<p class="keys" id="keys-${piece.id}">
+      <kbd>${write.keys[0]}</kbd>${write.after} <kbd>${nextRow.keys[0]}</kbd>${nextRow.after}
+      <kbd>${along.keys[0]}</kbd> <kbd>${along.keys[1]}</kbd>${along.after}
+      <kbd>${level.keys[0]}</kbd> <kbd>${level.keys[1]}</kbd>${level.after}
+    </p>`,
+    HTMLParagraphElement,
+  );
 };
 
 const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEvent) => void) => {

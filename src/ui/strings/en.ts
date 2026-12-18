@@ -52,12 +52,12 @@ export const en = {
   card: {
     openBeside: 'Open beside',
     addA: (label: string) => `Add a ${label.toLowerCase()}`,
-    keyHints: [
-      { keys: ['Enter'], after: ' to write · ' },
-      { keys: ['Tab'], after: ' for the next row · ' },
-      { keys: ['←', '→'], after: ' along the row · ' },
-      { keys: ['↑', '↓'], after: ' a level' },
-    ],
+    keyHints: {
+      write: { keys: ['Enter'], after: ' to write · ' },
+      nextRow: { keys: ['Tab'], after: ' for the next row · ' },
+      along: { keys: ['←', '→'], after: ' along the row · ' },
+      level: { keys: ['↑', '↓'], after: ' a level' },
+    },
   },
 
   graph: {
