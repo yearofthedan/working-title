@@ -31,6 +31,13 @@ export interface Piece {
   readonly order: number;
   readonly facets: FacetText;
   readonly stem: string;
+  readonly written?: string;
+  readonly pending?: string;
+}
+
+export interface PieceWrite {
+  readonly pending?: string;
+  readonly written?: string;
 }
 
 export interface Project {
@@ -42,6 +49,19 @@ export interface Project {
 
 export const nameOf = (definition: PieceDefinition, parent: string | null, at: number): string =>
   parent === null ? definition.label : `${definition.label} ${at + 1}`;
+
+export const definitionsOf = (method: Method): ReadonlyMap<string, PieceDefinition> => {
+  const withChildren = (definition: PieceDefinition): readonly PieceDefinition[] =>
+    definition.childDefinition === undefined
+      ? [definition]
+      : [definition, ...withChildren(definition.childDefinition)];
+  return new Map(
+    withChildren(method.rootDefinition).map((definition): [string, PieceDefinition] => [
+      definition.id,
+      definition,
+    ]),
+  );
+};
 
 const longestStem = 255;
 
@@ -117,7 +137,9 @@ export const isProject = (value: unknown): value is Project => {
       typeof piece.definition === 'string' &&
       typeof piece.stem === 'string' &&
       isStem(piece.stem) &&
-      isFacetText(piece.facets),
+      isFacetText(piece.facets) &&
+      (piece.written === undefined || typeof piece.written === 'string') &&
+      (piece.pending === undefined || typeof piece.pending === 'string'),
   );
 };
 
@@ -155,3 +177,8 @@ export const branch = (
     ],
   };
 };
+
+export const recorded = (project: Project, pieceId: string, write: PieceWrite): Project => ({
+  ...project,
+  pieces: project.pieces.map((piece) => (piece.id === pieceId ? { ...piece, ...write } : piece)),
+});

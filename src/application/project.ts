@@ -1,5 +1,6 @@
 import {
   branch as withBranch,
+  definitionsOf,
   elaborate as withFacet,
   nameOf,
   newProject,
@@ -37,19 +38,6 @@ export interface OpenProject {
     pieceId: string,
   ) => Promise<{ readonly project: OpenProject; readonly added: string }>;
 }
-
-const definitionsOf = (method: Method): ReadonlyMap<string, PieceDefinition> => {
-  const withChildren = (definition: PieceDefinition): readonly PieceDefinition[] =>
-    definition.childDefinition === undefined
-      ? [definition]
-      : [definition, ...withChildren(definition.childDefinition)];
-  return new Map(
-    withChildren(method.rootDefinition).map((definition): [string, PieceDefinition] => [
-      definition.id,
-      definition,
-    ]),
-  );
-};
 
 // shortcut: a child is named for its definition and its place, until the method's own names arrive with their guidance in #4.
 const listed = (project: Project, method: Method): PieceView => {

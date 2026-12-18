@@ -3,10 +3,12 @@ import { ids } from '../test-helpers/seed/ids';
 import { toyMethod } from '../test-helpers/seed/toy-method';
 import {
   branch,
+  definitionsOf,
   elaborate,
   isProject,
   namingOf,
   newProject,
+  recorded,
   type Piece,
   type PieceDefinition,
   type Project,
@@ -31,11 +33,11 @@ const withTwoItems = (): Project =>
 
 const accented: PieceDefinition = { id: 'accented', label: 'Café', facets: [] };
 
-const aStoredPiece = (stem: string): unknown => ({
+const aStoredPiece = (stem: string, sync: object = {}): unknown => ({
   title: '',
   method: 'toy',
   version: 1,
-  pieces: [{ id: 'id-1', definition: 'item', parent: null, order: 0, facets: {}, stem }],
+  pieces: [{ id: 'id-1', definition: 'item', parent: null, order: 0, facets: {}, stem, ...sync }],
 });
 
 describe('newProject', () => {
@@ -105,6 +107,40 @@ describe('branch', () => {
       { id: 'id-4', definition: 'child', parent: 'id-2', order: 0, facets: {}, stem: 'Child 1' },
       { id: 'id-5', definition: 'child', parent: 'id-2', order: 1, facets: {}, stem: 'Child 2' },
     ]);
+  });
+});
+
+describe('recording a write', () => {
+  it('records a pending digest on the piece it names, leaving every other piece alone', () => {
+    expect(recorded(withTwoItems(), 'id-2', { pending: 'the pending digest' }).pieces).toEqual([
+      everyPiece[0],
+      { ...everyPiece[1], pending: 'the pending digest' },
+      everyPiece[2],
+    ]);
+  });
+
+  it('records a written digest on the piece it names, leaving every other piece alone', () => {
+    expect(recorded(withTwoItems(), 'id-3', { written: 'the written digest' }).pieces).toEqual([
+      everyPiece[0],
+      everyPiece[1],
+      { ...everyPiece[2], written: 'the written digest' },
+    ]);
+  });
+
+  it('keeps what the piece already held', () => {
+    const typed = recorded(elaborate(withTwoItems(), 'id-2', 'title', 'the first'), 'id-2', {
+      written: 'the written digest',
+    });
+
+    expect(typed.pieces[1]!.facets).toEqual({ title: 'the first' });
+    expect(typed.pieces[1]!.written).toBe('the written digest');
+  });
+});
+
+describe('the definitions a method holds', () => {
+  it('reads every definition down the chain, by its id', () => {
+    expect([...definitionsOf(toyMethod).keys()]).toEqual(['root', 'item', 'child']);
+    expect(definitionsOf(toyMethod).get('child')).toBe(theItem.childDefinition);
   });
 });
 
@@ -194,6 +230,12 @@ describe('isProject', () => {
     expect(isProject(aStoredPiece('a'.repeat(255)))).toBe(true);
   });
 
+  it('reads a project whose pieces hold the digests of what was written', () => {
+    expect(isProject(aStoredPiece('Item 1', { written: 'a digest', pending: 'another' }))).toBe(
+      true,
+    );
+  });
+
   it.each([
     ['null', null],
     ['undefined', undefined],
@@ -229,6 +271,8 @@ describe('isProject', () => {
     ['a piece with a reserved stem', aStoredPiece('CON')],
     ['a piece with a stem ending in a dot', aStoredPiece('Scene 1.')],
     ['a piece with a stem longer than a folder name can be', aStoredPiece('a'.repeat(300))],
+    ['a piece whose written digest is not text', aStoredPiece('Item 1', { written: 7 })],
+    ['a piece whose pending digest is not text', aStoredPiece('Item 1', { pending: null })],
     [
       'a facet that is not text',
       {
