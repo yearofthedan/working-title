@@ -24,7 +24,6 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
 
   let heading: HTMLElement | undefined;
   const placeHeading = (next: HTMLElement): void => {
-    if (heading === next) return;
     if (heading === undefined) {
       main.before(next);
       if (notification !== undefined) next.after(notification);
@@ -61,11 +60,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
 
   const screen = renderYourProjects({
     chooser: folderChooser(fileSystemFolders(snowflakeExtended, picker)),
-    showingYourProjects: (draw) =>
-      show(() => {
-        placeHeading(screen.heading);
-        draw();
-      }),
+    showingYourProjects: (draw) => show(draw),
     start: async (title, folder) => {
       await showTheProject(await startProject(snowflakeExtended, store, title, folder), true);
     },
