@@ -18,6 +18,7 @@ import {
   theAppWithoutAProject,
 } from './app.harness';
 import { theHeader, thePageHolds } from './project/project.page-object';
+import { theNotification } from './notification/notification.page-object';
 import { leftOf, rightOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
 
@@ -47,31 +48,17 @@ describe('starting the app', () => {
 });
 
 describe('a new version waiting', () => {
-  it('shows the writer a way to reload on the first screen once a new version is ready to run', async () => {
-    const waiting = Promise.withResolvers<void>();
-    await theAppWaitingForANewVersion({ waiting: waiting.promise, reload: () => undefined });
-    await expect.element(yourProjects().question.screen).toBeInTheDocument();
-
-    const { notice, noticeReload } = theHeader();
-    await expect.element(notice).toBeEmptyDOMElement();
-    await expect.element(noticeReload).not.toBeInTheDocument();
-
-    waiting.resolve();
-
-    await expect.element(notice).toHaveTextContent('A new version is ready. Reload');
-    await expect.element(noticeReload).toBeInTheDocument();
-  });
-
-  it('keeps the path beside the project’s name, ahead of the notice', async () => {
+  it('keeps the path beside the project’s name, ahead of the notification', async () => {
     const waiting = Promise.withResolvers<void>();
     const store = inMemory();
     await store.save(aProject(story()));
     await theAppWaitingForANewVersion({ waiting: waiting.promise, reload: () => undefined }, store);
     waiting.resolve();
-    const { path, notice } = theHeader();
-    await expect.element(notice).toHaveTextContent('A new version is ready. Reload');
+    const { path } = theHeader();
+    const { notification } = theNotification();
+    await expect.element(notification).toHaveTextContent('A new version is ready. Reload');
 
-    expect(rightOf(path.element())).toBeLessThan(leftOf(notice.element()));
+    expect(rightOf(path.element())).toBeLessThan(leftOf(notification.element()));
   });
 });
 

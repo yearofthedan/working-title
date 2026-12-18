@@ -247,4 +247,4 @@ archetypes:
         tests: { files: '*.test.ts', of: [self], dependencies: [testing] }
         app:
           files: [app.component.test.ts, app.dsl.ts, app.harness.ts]
-          dependencies: [testing, components, header, testHelpers.browserDriver, testHelpers.kit]
+          dependencies: [testing, components, testHelpers.browserDriver, testHelpers.kit]

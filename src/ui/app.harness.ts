@@ -5,7 +5,7 @@ import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/f
 import { thePage } from '../test-helpers/staging/staging';
 import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
-import { type NewVersion } from './header/header.dom';
+import { type NewVersion } from './notification/notification.dom';
 import {
   appSeesOn,
   appSteps,

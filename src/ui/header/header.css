@@ -29,13 +29,7 @@
     color: var(--color-text-muted);
   }
 
-  [role='status'] {
-    margin: 0 0 0 auto;
-    font-size: var(--text-small);
-    color: var(--color-text-muted);
-  }
-
-  :is(nav, [role='status']) button {
+  nav button {
     padding: 0;
     border: none;
     background: none;
@@ -45,7 +39,7 @@
     cursor: pointer;
   }
 
-  :is(nav, [role='status']) button:focus-visible {
+  nav button:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: var(--space-1);
   }

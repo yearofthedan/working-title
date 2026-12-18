@@ -2,9 +2,12 @@ export const en = {
   header: {
     appTitle: 'working-title',
     yourProjectsTitle: 'Your projects',
-    reload: 'Reload',
-    newVersionIsReady: 'A new version is ready. ',
     whereYouAre: 'Where you are',
+  },
+
+  notification: {
+    newVersionIsReady: 'A new version is ready.',
+    reload: 'Reload',
   },
 
   project: {

@@ -3,33 +3,15 @@ import { html } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
 
-export interface NewVersion {
-  readonly waiting: Promise<void>;
-  reload(): void;
-}
-
 export interface Header {
   readonly element: HTMLElement;
   setTitle(title: string): void;
   showPath(path: readonly PieceView[], onGoTo: (pieceId: string) => void): void;
 }
 
-export const renderHeader = (newVersion?: NewVersion): Header => {
+export const renderHeader = (): Header => {
   const element = rootOf(html`<header class="header"><h1></h1></header>`, HTMLElement);
   const name = element.querySelector('h1')!;
-
-  if (newVersion !== undefined) {
-    const notice = rootOf(html`<p role="status"></p>`, HTMLParagraphElement);
-    element.append(notice);
-    void newVersion.waiting.then(() => {
-      const button = rootOf(
-        html`<button type="button">${strings.header.reload}</button>`,
-        HTMLButtonElement,
-      );
-      button.addEventListener('click', () => newVersion.reload());
-      notice.append(strings.header.newVersionIsReady, button);
-    });
-  }
 
   return {
     element,

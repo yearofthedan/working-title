@@ -4,8 +4,9 @@ import { openProject, startProject, type OpenProject } from './application/proje
 import { folderChooser } from './application/projects-folder';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { ProjectStore } from './ports/project-store';
-import { renderHeader, type NewVersion } from './ui/header/header.dom';
+import { renderHeader } from './ui/header/header.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
+import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderYourProjects } from './ui/your-projects/your-projects.dom';
 import { strings } from './ui/strings/strings';
 
@@ -21,9 +22,12 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   const main = root.querySelector<HTMLElement>('main');
   if (main === null) throw new Error('the page has no <main>');
 
-  const header = renderHeader(newVersion);
+  const header = renderHeader();
   main.before(header.element);
   header.setTitle(strings.header.appTitle);
+
+  const notification = newVersion === undefined ? undefined : renderNotification(newVersion);
+  if (notification !== undefined) main.before(notification);
 
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => app?.keys(event), { signal: keys.signal });
@@ -71,5 +75,6 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     keys.abort();
     app?.stop();
     header.element.remove();
+    notification?.remove();
   };
 };
