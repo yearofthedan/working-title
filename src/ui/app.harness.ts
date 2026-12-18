@@ -1,4 +1,5 @@
 import { expect } from 'vite-plus/test';
+import * as browser from 'vite-plus/test/browser';
 import { type Driver, type Opening } from '../test-helpers/drivers/driver';
 import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
 import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/folders/folders';
@@ -15,7 +16,6 @@ import {
   type Staged,
 } from './app.dsl';
 import { yourProjects } from './your-projects/your-projects.page-object';
-import { theHeading } from './project/heading/heading.page-object';
 import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
 
 const stagingTheAppAt = async (
@@ -30,6 +30,8 @@ const stagingTheAppAt = async (
 
 const theFolderThePickerGives = (): readonly string[] => [theProjectsFolderName];
 
+const theOneHeadingOnThePage = browser.page.getByRole('heading', { level: 1, includeHidden: true });
+
 const reachingYourProjects = async (driver: Driver): Promise<void> => {
   await driver.click('button', 'Choose a folder…');
   await expect
@@ -41,18 +43,18 @@ const reachingTheProject = async (driver: Driver): Promise<void> => {
   await reachingYourProjects(driver);
   await driver.click('button', 'Start a project');
   await driver.press('Enter');
-  await expect.element(theHeading().path).toBeInTheDocument();
+  await expect.element(theOneHeadingOnThePage).toHaveTextContent('Untitled project');
 };
 
 const settlingOnTheProject = (writer: AppWriter): AppWriter => ({
   ...writer,
   startsAProjectTitled: async (title) => {
     await writer.startsAProjectTitled(title);
-    await expect.element(theHeading().path).toBeInTheDocument();
+    await expect.element(theOneHeadingOnThePage).toHaveTextContent(title);
   },
   startsAProjectWithNoTitle: async () => {
     await writer.startsAProjectWithNoTitle();
-    await expect.element(theHeading().path).toBeInTheDocument();
+    await expect.element(theOneHeadingOnThePage).toHaveTextContent('Untitled project');
   },
 });
 
@@ -142,7 +144,7 @@ export const theAppWithoutAProject = (
   const driver = vitestBrowserDriver(undefined, 'page');
   const stage: Opening = {
     fresh: () => stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), ...on }),
-    reopen: () => reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives)),
+    reopen: () => reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives), on),
   };
   return {
     stage,
