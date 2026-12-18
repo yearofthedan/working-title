@@ -52,21 +52,6 @@ body > header {
     color: var(--color-text-muted);
   }
 
-  nav button {
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  nav button:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: var(--space-1);
-  }
-
   nav [aria-current] {
     color: var(--color-text-muted);
   }
@@ -80,6 +65,7 @@ body > [role='status'] {
   color: var(--color-text-muted);
 }
 
+body > header nav button,
 body > [role='status'] button {
   padding: 0;
   border: none;
@@ -90,6 +76,7 @@ body > [role='status'] button {
   cursor: pointer;
 }
 
+body > header nav button:focus-visible,
 body > [role='status'] button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: var(--space-1);
