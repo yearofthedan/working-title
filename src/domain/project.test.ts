@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ids } from '../test-helpers/seed/ids';
 import { toyMethod } from '../test-helpers/seed/toy-method';
-import { branch, elaborate, isProject, newProject, type Project } from './project';
+import {
+  branch,
+  elaborate,
+  isProject,
+  namingOf,
+  newProject,
+  type Piece,
+  type PieceDefinition,
+  type Project,
+} from './project';
 
 const project = (): Project => newProject(toyMethod, ids());
 
@@ -19,6 +28,8 @@ const theItem = toyMethod.rootDefinition.childDefinition!;
 
 const withTwoItems = (): Project =>
   branch(branch(project(), 'id-1', theItem, 'id-2'), 'id-1', theItem, 'id-3');
+
+const accented: PieceDefinition = { id: 'accented', label: 'Café', facets: [] };
 
 describe('newProject', () => {
   it('starts the project untitled, with the root alone', () => {
@@ -87,6 +98,70 @@ describe('branch', () => {
       { id: 'id-4', definition: 'child', parent: 'id-2', order: 0, facets: {}, stem: 'Child 1' },
       { id: 'id-5', definition: 'child', parent: 'id-2', order: 1, facets: {}, stem: 'Child 2' },
     ]);
+  });
+});
+
+describe('naming a piece', () => {
+  it('names a piece for its place, and gives it that name as its stem, or the next one free', () => {
+    const items = withTwoItems();
+
+    expect(namingOf([], theItem, 'id-1', 0)).toEqual({ name: 'Item 1', stem: 'Item 1' });
+    expect(namingOf(items.pieces, theItem, 'id-1', 0)).toEqual({
+      name: 'Item 1',
+      stem: 'Item 1 (2)',
+    });
+  });
+
+  it.each([
+    ['case', 'CAFÉ'],
+    ['Unicode form', 'Cafe\u0301'],
+  ])('counts a stem that differs only in %s as taken', (_, stem) => {
+    const piece: Piece = {
+      id: 'id-1',
+      definition: accented.id,
+      parent: null,
+      order: 0,
+      facets: {},
+      stem,
+    };
+
+    expect(namingOf([piece], accented, null, 0).stem).toBe('Café (2)');
+  });
+
+  it('counts a same stem under another definition as free', () => {
+    const piece: Piece = {
+      id: 'id-1',
+      definition: theItem.id,
+      parent: null,
+      order: 0,
+      facets: {},
+      stem: 'Child 1',
+    };
+
+    expect(namingOf([piece], theItem.childDefinition!, null, 0)).toEqual({
+      name: 'Child',
+      stem: 'Child',
+    });
+  });
+
+  it('keeps the stem within the length a folder name can hold', () => {
+    const long: PieceDefinition = { id: 'long', label: 'a'.repeat(260), facets: [] };
+    const { stem } = namingOf([], long, null, 0);
+
+    expect(new TextEncoder().encode(stem).length).toBeLessThanOrEqual(255);
+  });
+
+  it('gives the next stem after the ones already taken', () => {
+    const taken: readonly Piece[] = ['Child 1', 'Child 1 (2)'].map((stem, order) => ({
+      id: `id-${order + 1}`,
+      definition: theItem.childDefinition!.id,
+      parent: 'id-2',
+      order,
+      facets: {},
+      stem,
+    }));
+
+    expect(namingOf(taken, theItem.childDefinition!, 'id-2', 0).stem).toBe('Child 1 (3)');
   });
 });
 

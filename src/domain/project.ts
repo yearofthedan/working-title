@@ -45,10 +45,20 @@ export const nameOf = (definition: PieceDefinition, parent: string | null, at: n
 
 const longestStem = 255;
 
+const stemBytes = (name: string): number => new TextEncoder().encode(name).length;
+
 const isStem = (stem: string): boolean =>
-  stem === folderNameFor(stem) && new TextEncoder().encode(stem).length <= longestStem;
+  stem === folderNameFor(stem) && stemBytes(stem) <= longestStem;
 
 const normalised = (name: string): string => name.normalize('NFC').toLowerCase();
+
+const stemWithinCap = (name: string, suffix: string): string => {
+  let kept = name;
+  while (kept !== '' && stemBytes(folderNameFor(kept) + suffix) > longestStem) {
+    kept = kept.slice(0, -1);
+  }
+  return folderNameFor(kept) + suffix;
+};
 
 const freeStem = (pieces: readonly Piece[], definition: PieceDefinition, name: string): string => {
   const taken = new Set(
@@ -57,7 +67,7 @@ const freeStem = (pieces: readonly Piece[], definition: PieceDefinition, name: s
       .map((piece) => normalised(piece.stem)),
   );
   for (let number = 1; ; number += 1) {
-    const stem = number === 1 ? name : `${name} (${number})`;
+    const stem = stemWithinCap(name, number === 1 ? '' : ` (${number})`);
     if (!taken.has(normalised(stem))) return stem;
   }
 };
