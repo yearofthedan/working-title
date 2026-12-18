@@ -185,6 +185,32 @@ describe('writing a piece as the writer types', () => {
     expect(folder.finished).toEqual(['id-3', 'id-2']);
   });
 
+  it('writes one piece’s changes one after another, the last text winning', async () => {
+    const timer = aFakeTimer();
+    const asked = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const folder = aFolder(timer, async () => {
+      asked.resolve();
+      await release.promise;
+    });
+    const { writer, project, setProject } = aWriter({ folder, timer });
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked.promise;
+    setProject(elaborate(project(), 'id-2', 'title', 'typed while the write was in flight'));
+    writer.changed('id-2');
+    timer.advance(2000);
+
+    await expect.poll(() => folder.writes).toHaveLength(1);
+
+    release.resolve();
+    await writer.settled();
+
+    expect(folder.writes).toHaveLength(2);
+    expect(folder.writes[1]?.text).toContain('typed while the write was in flight');
+  });
+
   it('returns at once from a change while a write never settles', async () => {
     const timer = aFakeTimer();
     const asked = Promise.withResolvers<void>();
@@ -261,6 +287,12 @@ describe('writing a piece as the writer types', () => {
     expect(writer.stateOf('id-2')).toBe('written');
   });
 
+  it('reports a piece nothing has changed as written', () => {
+    const { writer } = aWriter();
+
+    expect(writer.stateOf('id-3')).toBe('written');
+  });
+
   it('reports a piece waiting while a change is owed, and written once the file holds it', async () => {
     const { writer, timer } = aWriter();
 
@@ -308,6 +340,30 @@ describe('a write that cannot go through', () => {
     await writer.settled();
 
     expect(writer.stateOf('id-2')).toBe('failed');
+  });
+
+  it('writes nothing for a piece the project does not have', async () => {
+    const { writer, folder, timer } = aWriter();
+
+    writer.changed('a piece the project does not have');
+    timer.advance(10000);
+    await writer.settled();
+
+    expect(folder.writes).toEqual([]);
+  });
+
+  it('leaves a piece waiting where the write fails for a reason the app may recover from', async () => {
+    const timer = aFakeTimer();
+    const folder = aFolder(timer, () => {
+      throw new DOMException('the writer did not allow it', 'NotAllowedError');
+    });
+    const { writer } = aWriter({ folder, timer });
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('waiting');
   });
 
   it('retries a piece whose write failed for a reason that may pass', async () => {

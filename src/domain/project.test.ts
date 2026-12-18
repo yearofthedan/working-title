@@ -194,11 +194,20 @@ describe('naming a piece', () => {
       facets: {},
       stem: 'Child 1',
     };
+    const elsewhere: Piece = {
+      id: 'id-2',
+      definition: theItem.childDefinition!.id,
+      parent: null,
+      order: 0,
+      facets: {},
+      stem: 'Item 1',
+    };
 
     expect(namingOf([piece], theItem.childDefinition!, null, 0)).toEqual({
       name: 'Child',
       stem: 'Child',
     });
+    expect(namingOf([elsewhere], theItem, 'id-1', 0)).toEqual({ name: 'Item 1', stem: 'Item 1' });
   });
 
   it('keeps the stem within the length a folder name can hold', () => {
@@ -273,6 +282,21 @@ describe('isProject', () => {
     ['a piece with a stem longer than a folder name can be', aStoredPiece('a'.repeat(300))],
     ['a piece whose written digest is not text', aStoredPiece('Item 1', { written: 7 })],
     ['a piece whose pending digest is not text', aStoredPiece('Item 1', { pending: null })],
+    ['facets that are text', aStoredPiece('Item 1', { facets: 'a sentence' })],
+    ['facets that are nothing', aStoredPiece('Item 1', { facets: null })],
+    [
+      'a facet that is not text beside a stem',
+      aStoredPiece('Item 1', { facets: { note: { a: 1 } } }),
+    ],
+    [
+      'a piece with no definition beside a stem',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', stem: 'Item 1', facets: {} }],
+      },
+    ],
     [
       'a facet that is not text',
       {

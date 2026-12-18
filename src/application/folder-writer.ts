@@ -127,7 +127,7 @@ const start = (held: Held, pieceId: string): void => {
 
 const schedule = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (state.failed || state.running || !state.dirty) return;
+  if (state.failed || !state.dirty) return;
   const wait = Math.min(state.at! + afterAChange, state.since! + atTheLatest) - held.timer.now();
   if (wait > 0) {
     state.cancel?.();
