@@ -28,7 +28,7 @@ export const openTheApp = async (
   stops.set(page, await startApp(page, { store, newVersion: on.newVersion, picker }));
 };
 
-export const reopenTheApp = async (picker: DirectoryPicker): Promise<void> => {
+export const reopenTheApp = async (picker: DirectoryPicker, on: Staging = {}): Promise<void> => {
   stopTheApp();
 
   const main = document.querySelector<HTMLElement>('main');
@@ -41,5 +41,5 @@ export const reopenTheApp = async (picker: DirectoryPicker): Promise<void> => {
 
   main?.replaceWith(freshMain);
 
-  await openTheApp(document, {}, picker);
+  await openTheApp(document, on, picker);
 };

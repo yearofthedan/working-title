@@ -34,6 +34,16 @@ describe('starting the app', () => {
     expect(thePageHolds()).toEqual(['header', 'main']);
   });
 
+  it('sits the notification after the heading and before the main', async () => {
+    const waiting = Promise.withResolvers<void>();
+
+    await theAppWithoutAProject({
+      newVersion: { waiting: waiting.promise, reload: () => undefined },
+    }).stage.fresh();
+
+    expect(thePageHolds()).toEqual(['header', 'p', 'main']);
+  });
+
   it('shows the app’s title in the heading before the first screen is ready', async () => {
     const page = await thePage(1440);
     const loading = Promise.withResolvers<undefined>();
@@ -189,6 +199,18 @@ describe('the page drawn again', () => {
     await expect
       .element(yourProjects().list(theProjectsFolderName).startAProject)
       .toBeInTheDocument();
+  });
+
+  it('keeps one heading and one notification when the page is drawn again', async () => {
+    const waiting = Promise.withResolvers<void>();
+    const { stage } = theAppWithoutAProject({
+      newVersion: { waiting: waiting.promise, reload: () => undefined },
+    });
+    await stage.fresh();
+
+    await stage.reopen();
+
+    expect(thePageHolds()).toEqual(['header', 'p', 'main']);
   });
 
   it('gives the chosen folder from the path the harness holds when the page is drawn again', async () => {
