@@ -16,7 +16,7 @@ import type { Role } from './narrowing';
 export const projectStorageKey = 'working-title:project';
 
 export interface PlaywrightDriver extends ReloadingDriver {
-  readonly theHeaderHeading: Locator;
+  readonly theHeading: Locator;
 }
 
 export const openingANewProjectOn = async (page: Page): Promise<void> => {
@@ -84,6 +84,6 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
         .first()
         .evaluate((element) => element === document.activeElement),
     tree,
-    theHeaderHeading: page.getByRole('heading', { level: 1 }),
+    theHeading: page.getByRole('heading', { level: 1 }),
   };
 };

@@ -16,19 +16,14 @@ export const mountTheProject = async (
   stopTheProject();
   await thePage(width);
   const main = document.querySelector<HTMLElement>('main')!;
-  let heading: HTMLElement | undefined;
   const screen = await renderProject(main, await open(), {
-    showHeading: (element) => {
-      main.before(element);
-      heading = element;
-    },
+    showHeading: (element) => main.before(element),
   });
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => screen.keys(event), { signal: keys.signal });
   stopTheProject = () => {
     keys.abort();
     screen.stop();
-    heading?.remove();
   };
 };
 

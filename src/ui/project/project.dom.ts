@@ -83,6 +83,7 @@ export const renderProject = async (
       graph.stop();
       graph.element.remove();
       panel.element.remove();
+      heading.element.remove();
     },
   };
 };

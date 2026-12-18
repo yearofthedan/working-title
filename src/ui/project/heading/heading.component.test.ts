@@ -19,7 +19,7 @@ const theStory = piece('the-story', 'The story');
 const beatOne = piece('beat-1', 'Beat 1');
 
 describe('the project heading', () => {
-  it('names what the writer is working on', async () => {
+  it('names the project', async () => {
     const heading = mountTheHeading();
 
     heading.setTitle('The Ferryman');

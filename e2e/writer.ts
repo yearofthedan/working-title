@@ -22,7 +22,7 @@ export interface ContrastFinding {
 export interface Fixture extends Journey {
   readonly sees: AppSees;
   contrastViolations(): Promise<readonly ContrastFinding[]>;
-  readonly theHeaderHeading: Locator;
+  readonly theHeading: Locator;
   opensWatchingTheGraph(): Promise<readonly string[]>;
   descriptionOfTheCard(piece: string): Promise<string>;
   theKeysLine(): Promise<string>;
@@ -88,7 +88,7 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
       return printing([paragraph])[0]!.trim();
     },
 
-    theHeaderHeading: driver.theHeaderHeading,
+    theHeading: driver.theHeading,
     opensWatchingTheGraph: () => opensWatchingTheGraph(page),
   };
 };

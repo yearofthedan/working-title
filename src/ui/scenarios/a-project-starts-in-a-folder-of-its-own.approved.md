@@ -20,7 +20,7 @@ Then Your projects, in "Writing", lists no projects
 ```
 Given the writer keeps their projects in a folder
 When the writer starts a project titled "The Ferryman"
-Then the page names the project "The Ferryman"
+Then the heading names the project "The Ferryman"
 - banner:
   - heading "The Ferryman" [level=1]
 And focus is in the story's one-sentence summary
@@ -35,7 +35,7 @@ And focus is in the story's one-sentence summary
 ```
 Given the writer keeps their projects in a folder
 When the writer starts a project with no title
-Then the page names the project "Untitled project"
+Then the heading names the project "Untitled project"
 - banner:
   - heading "Untitled project" [level=1]
 ```

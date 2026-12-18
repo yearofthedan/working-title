@@ -23,7 +23,7 @@ root:
     ui:
       description: >-
         The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's layout and each
-        component's styles, and imports src/tokens.css (the design tokens), src/reset.css (the browser defaults reset)
+        component's styles, and imports src/tokens.css (the design tokens) and src/reset.css (the browser defaults reset).
       dir: src/ui
       archetype: ui
       dependencies: [application, methods]

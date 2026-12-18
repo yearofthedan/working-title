@@ -102,7 +102,7 @@ export const appSteps = (
   'the writer chooses the folder of a project titled "{title}"': ({ title }) =>
     staged.choosesTheProjectFolder(title),
   'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
-  'the page names the project "{title}"': ({ title }) => sees.namesTheProject(title),
+  'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
   "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
   'the new project\'s files are in a folder "{name}" beside it': ({ name }) =>
     sees.filesInTheFolder(name),
