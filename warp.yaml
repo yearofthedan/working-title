@@ -40,6 +40,7 @@ root:
       dir: lint
       dependencies: ['node:child_process', 'node:fs', 'node:path', npm:vite-plus]
       exposes: all
+      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
     warpRules:
       description: The plugin rules this file loads.
       dir: warp
