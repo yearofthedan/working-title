@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { PieceDocument } from '../ports/projects-folder';
-import { pieceFileText } from './piece-file';
+import type { PieceDocument } from './projects-folder';
+import { digestOf, pieceFileText } from './piece-file';
 
 const theFrontmatter =
   '---\nid: "a beat"\ndefinition: "beat"\nparent: "the story"\norder: 2\n---\n';
@@ -60,6 +60,14 @@ describe('the text a piece is written as', () => {
   it('keeps a line that reads as a heading as the writer wrote it', () => {
     expect(pieceFileText(aPiece({ facets: [aSummary('## Page\nMaren rows out.')] }))).toBe(
       `${theFrontmatter}## One-sentence summary\n## Page\nMaren rows out.\n`,
+    );
+  });
+});
+
+describe('the digest of a piece’s text', () => {
+  it('is the SHA-256 of the text’s bytes, in hex', async () => {
+    expect(await digestOf('Maren rows out.')).toBe(
+      '98298adc908045b8c277c6ebecb9ec4eb131565c161c70b73ec5f79e26ed1278',
     );
   });
 });

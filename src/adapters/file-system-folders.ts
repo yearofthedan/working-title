@@ -6,7 +6,7 @@ import {
   type ProjectsFolderChooser,
 } from '../ports/projects-folder';
 import { folderNameFor } from '../domain/folder-name';
-import { pieceFileText } from './piece-file';
+import { digestOf, pieceFileText } from '../ports/piece-file';
 
 declare global {
   interface Window {
@@ -73,21 +73,24 @@ const heldIn = async (
 const writePiece = async (
   made: FileSystemDirectoryHandle,
   piece: PieceDocument,
-  lastWritten: string | undefined,
+  ours: readonly string[],
 ): Promise<string> => {
   const text = pieceFileText(piece);
   const directory = await made.getDirectoryHandle(piece.directory, { create: true });
   const name = `${piece.stem}.md`;
   const held = await heldIn(directory, name);
-  if (held !== undefined && (await (await held.getFile()).text()) !== lastWritten) {
-    throw new FolderFileNotOurs(`${piece.directory}/${name} holds text this app did not write`);
+  if (held !== undefined) {
+    const there = await digestOf(await (await held.getFile()).text());
+    if (!ours.includes(there)) {
+      throw new FolderFileNotOurs(`${piece.directory}/${name} holds text this app did not write`);
+    }
   }
   // shortcut: the check and the write are separate awaits, so an edit made between them is lost; upgrade when the API offers an exclusive create
   const file = held ?? (await directory.getFileHandle(name, { create: true }));
   const writable = await file.createWritable();
   await writable.write(text);
   await writable.close();
-  return text;
+  return digestOf(text);
 };
 
 const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): ProjectsFolder => ({
@@ -107,7 +110,7 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
     await writable.close();
     return {
       name,
-      folder: { write: (piece, lastWritten) => writePiece(made, piece, lastWritten) },
+      folder: { write: (piece, ours) => writePiece(made, piece, ours) },
     };
   },
 });

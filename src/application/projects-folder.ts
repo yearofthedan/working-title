@@ -5,7 +5,7 @@ import type {
 } from '../ports/projects-folder';
 
 export interface ProjectFolder {
-  write(piece: PieceDocument, lastWritten: string | undefined): Promise<string>;
+  write(piece: PieceDocument, ours: readonly string[]): Promise<string>;
 }
 
 export interface StartedProject {

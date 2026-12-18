@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { snowflakeExtended } from '../methods/snowflake-extended';
 import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
+import { digestOf, pieceFileText } from '../ports/piece-file';
 import { aChosenFolderAt, anEmptyFolderNamed } from '../test-helpers/folders/folders';
 import { fileSystemFolders, type DirectoryPicker } from './file-system-folders';
 
@@ -221,44 +222,45 @@ describe('writing a piece into the project’s folder', () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
 
-    const written = await folder.write(aBeat(), undefined);
+    const written = await folder.write(aBeat(), []);
 
-    expect(await theBeatFileIn(onDisk)).toBe(written);
+    expect(await theBeatFileIn(onDisk)).toBe(pieceFileText(aBeat()));
+    expect(written).toBe(await digestOf(pieceFileText(aBeat())));
     expect(await entryNamesIn(await onDisk.getDirectoryHandle('The Ferryman'))).toEqual([
       'beat',
       'project.md',
     ]);
   });
 
-  it('replaces the file the app last wrote with the text the app holds now', async () => {
+  it('replaces a file holding a digest the app wrote, and gives the digest of what it holds now', async () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
-    const written = await folder.write(aBeat(), undefined);
+    const written = await folder.write(aBeat(), []);
 
-    const changed = await folder.write(aBeat({ order: 3 }), written);
+    const changed = await folder.write(aBeat({ order: 3 }), [written]);
 
     expect(changed).not.toBe(written);
-    expect(await theBeatFileIn(onDisk)).toBe(changed);
+    expect(await digestOf(await theBeatFileIn(onDisk))).toBe(changed);
   });
 
-  it('refuses a file whose text is not the text the app last wrote', async () => {
+  it('refuses a file holding a digest the app never wrote, and leaves it alone', async () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
     await theWriterWroteTheBeat(onDisk);
 
-    await expect(folder.write(aBeat(), 'the text the app last wrote')).rejects.toBeInstanceOf(
-      FolderFileNotOurs,
-    );
+    await expect(
+      folder.write(aBeat(), [await digestOf('text the app wrote elsewhere')]),
+    ).rejects.toBeInstanceOf(FolderFileNotOurs);
 
     expect(await theBeatFileIn(onDisk)).toBe('the writer’s own text');
   });
 
-  it('refuses a file when the app holds no text it wrote', async () => {
+  it('refuses a file when the app holds no digest of text it wrote', async () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
     await theWriterWroteTheBeat(onDisk);
 
-    await expect(folder.write(aBeat(), undefined)).rejects.toBeInstanceOf(FolderFileNotOurs);
+    await expect(folder.write(aBeat(), [])).rejects.toBeInstanceOf(FolderFileNotOurs);
 
     expect(await theBeatFileIn(onDisk)).toBe('the writer’s own text');
   });
@@ -273,9 +275,7 @@ describe('a piece’s folder or file name the platform refuses', () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
 
-    await expect(folder.write(aBeat({ directory, stem }), undefined)).rejects.toBeInstanceOf(
-      TypeError,
-    );
+    await expect(folder.write(aBeat({ directory, stem }), [])).rejects.toBeInstanceOf(TypeError);
 
     expect(await entryNamesIn(onDisk)).toEqual(['The Ferryman']);
   });
@@ -312,7 +312,7 @@ describe('a piece’s folder or file the platform holds something else at', () =
       const project = await onDisk.getDirectoryHandle('The Ferryman');
       await stage(project);
 
-      const refused = await folder.write(aBeat(), undefined).catch((error: unknown) => error);
+      const refused = await folder.write(aBeat(), []).catch((error: unknown) => error);
 
       expect(refused).toBeInstanceOf(DOMException);
       expect(refused).toHaveProperty('name', 'TypeMismatchError');

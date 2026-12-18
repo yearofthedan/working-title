@@ -9,7 +9,7 @@ export interface PieceDocument {
 }
 
 export interface ProjectFolder {
-  write(piece: PieceDocument, lastWritten: string | undefined): Promise<string>;
+  write(piece: PieceDocument, ours: readonly string[]): Promise<string>;
 }
 
 export class FolderFileNotOurs extends Error {
