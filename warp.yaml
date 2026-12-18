@@ -192,7 +192,13 @@ archetypes:
         dir: strings
         exposes: { files: [strings.ts] }
       icons: { dir: icons, dependencies: [markup], exposes: all }
-      markup: { dir: markup, dependencies: ['npm:lit-html'], exposes: all }
+      markup:
+        {
+          dir: markup,
+          dependencies: ['npm:lit-html'],
+          exposes: all,
+          ruleset: { rules: { export-consumers: off } },
+        }
       motion: { files: [transition.ts], exposes: all }
       header:
         {
