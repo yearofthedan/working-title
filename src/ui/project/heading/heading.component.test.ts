@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vite-plus/test';
+import type { PieceView } from '../../../application/project';
+import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
+import { headingWriterOn } from './heading.dsl';
+import { mountTheHeading } from './heading.harness';
+import { theHeading } from './heading.page-object';
+
+const writer = headingWriterOn(vitestBrowserDriver());
+
+const piece = (id: string, name: string): PieceView => ({
+  id,
+  name,
+  facets: [],
+  longFacets: [],
+  children: [],
+});
+
+const theStory = piece('the-story', 'The story');
+const beatOne = piece('beat-1', 'Beat 1');
+
+describe('the project heading', () => {
+  it('names what the writer is working on', async () => {
+    const heading = mountTheHeading();
+
+    heading.setTitle('The Ferryman');
+
+    await expect.element(theHeading().heading).toHaveTextContent('The Ferryman');
+  });
+
+  it('shows where the writer is, with the pieces above the current one as buttons', async () => {
+    const heading = mountTheHeading();
+    const goneTo: string[] = [];
+    heading.showPath([theStory, beatOne], (pieceId: string) => goneTo.push(pieceId));
+
+    await expect.element(theHeading().heading).toBeInTheDocument();
+    await expect.element(theHeading().path).toBeInTheDocument();
+    await expect.element(theHeading().currentPiece).toHaveTextContent('Beat 1');
+    await expect.element(theHeading().currentPiece).toHaveAttribute('aria-current', 'location');
+    expect(theHeading().pathButtons.elements()).toHaveLength(1);
+
+    await writer.clicksThePathTo('The story');
+
+    expect(goneTo).toEqual(['the-story']);
+  });
+
+  it('replaces the path when the writer moves', async () => {
+    const heading = mountTheHeading();
+    heading.showPath([theStory, beatOne], () => undefined);
+
+    heading.showPath([beatOne], () => undefined);
+
+    expect(theHeading().pathButtons.elements()).toHaveLength(0);
+    await expect.element(theHeading().path).toHaveTextContent('Beat 1');
+  });
+});

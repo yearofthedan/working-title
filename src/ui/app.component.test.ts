@@ -17,7 +17,8 @@ import {
   theAppWaitingForANewVersion,
   theAppWithoutAProject,
 } from './app.harness';
-import { theHeader, thePageHolds } from './project/project.page-object';
+import { theHeading } from './project/heading/heading.page-object';
+import { thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
 import { leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
@@ -33,14 +34,14 @@ describe('starting the app', () => {
     expect(thePageHolds()).toEqual(['header', 'main']);
   });
 
-  it('shows the app’s title in the header before the first screen is ready', async () => {
+  it('shows the app’s title in the heading before the first screen is ready', async () => {
     const page = await thePage(1440);
     const loading = Promise.withResolvers<undefined>();
     const started = startApp(page, {
       store: { load: () => loading.promise, save: async () => undefined },
     });
 
-    await expect.element(theHeader().heading).toHaveTextContent('working-title');
+    await expect.element(yourProjects().heading).toHaveTextContent('working-title');
 
     loading.resolve(undefined);
     (await started)();
@@ -54,7 +55,7 @@ describe('a new version waiting', () => {
     await store.save(aProject(story()));
     await theAppWaitingForANewVersion({ waiting: waiting.promise, reload: () => undefined }, store);
     waiting.resolve();
-    const { path, heading } = theHeader();
+    const { path, heading } = theHeading();
     const { notification } = theNotification();
     await expect.element(notification).toHaveTextContent('A new version is ready. Reload');
 

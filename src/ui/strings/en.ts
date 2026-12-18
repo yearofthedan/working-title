@@ -1,8 +1,7 @@
 export const en = {
-  header: {
+  yourProjects: {
     appTitle: 'working-title',
     yourProjectsTitle: 'Your projects',
-    whereYouAre: 'Where you are',
   },
 
   notification: {
@@ -12,6 +11,7 @@ export const en = {
 
   project: {
     untitledTitle: 'Untitled project',
+    whereYouAre: 'Where you are',
   },
 
   projectsFolder: {

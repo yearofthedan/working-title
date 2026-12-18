@@ -15,7 +15,7 @@ import {
   type Staged,
 } from './app.dsl';
 import { yourProjects } from './your-projects/your-projects.page-object';
-import { theHeader } from './project/project.page-object';
+import { theHeading } from './project/heading/heading.page-object';
 import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
 
 const stagingTheAppAt = async (
@@ -41,18 +41,18 @@ const reachingTheProject = async (driver: Driver): Promise<void> => {
   await reachingYourProjects(driver);
   await driver.click('button', 'Start a project');
   await driver.press('Enter');
-  await expect.element(theHeader().path).toBeInTheDocument();
+  await expect.element(theHeading().path).toBeInTheDocument();
 };
 
 const settlingOnTheProject = (writer: AppWriter): AppWriter => ({
   ...writer,
   startsAProjectTitled: async (title) => {
     await writer.startsAProjectTitled(title);
-    await expect.element(theHeader().path).toBeInTheDocument();
+    await expect.element(theHeading().path).toBeInTheDocument();
   },
   startsAProjectWithNoTitle: async () => {
     await writer.startsAProjectWithNoTitle();
-    await expect.element(theHeader().path).toBeInTheDocument();
+    await expect.element(theHeading().path).toBeInTheDocument();
   },
 });
 
@@ -82,7 +82,7 @@ const stagedTheWritersMachine = (
     choosesTheFolderNamed: async (name) => {
       stages.at(name);
       await writer.choosesAFolder();
-      await expect.element(theHeader().heading).toHaveTextContent('Your projects');
+      await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
     },
     choosesTheProjectFolder: async (title) => {
       stages.at(theProjectsFolderName, title);

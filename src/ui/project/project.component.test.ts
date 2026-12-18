@@ -10,8 +10,8 @@ import { nameOf, theCard, timesDrawn } from './graph/card/card.page-object';
 import { everyCard } from './graph/graph.page-object';
 import { thePanelOn } from './panel/panel.page-object';
 import { type ProjectWriter } from './project.dsl';
+import { theHeading } from './heading/heading.page-object';
 import { projectScenarioSteps, projectWith } from './project.harness';
-import { theHeader } from './project.page-object';
 import {
   bottomOf,
   boxOf,
@@ -72,7 +72,7 @@ describe('what the project keeps', () => {
   });
 });
 
-describe('the path in the header', () => {
+describe('the path in the heading', () => {
   it("leaves the cursor on the new current piece's card after a path click", async () => {
     const { stage, writer } = projectWith(aProject(story(beat())));
     await stage.fresh();
@@ -110,7 +110,7 @@ describe('the arrow keys on the page', () => {
     await expect.element(theCard('Beat 3').card).toBeCurrent();
   });
 
-  it('moves a level down with the focus on a path button in the header', async () => {
+  it('moves a level down with the focus on a path button in the heading', async () => {
     const { stage, writer } = projectWith(aProject(story(beat(scene()))));
     await stage.fresh();
     await writer.clicks('Beat 1');
@@ -180,19 +180,19 @@ describe('opening a piece beside the graph', () => {
     await sees.noPanelIsOpen();
   });
 
-  it('runs the panel the full height of the page, past the header', async () => {
+  it('runs the panel the full height of the page, past the heading', async () => {
     const { stage, writer } = projectWith(aProject(story(beat())));
     await stage.fresh();
     await writer.opensBeside('Beat 1');
     await settled();
 
     const panel = thePanelOn('Beat 1').panel;
-    const { header } = theHeader();
+    const { banner } = theHeading();
 
     expect(topOf(panel.element())).toBe(0);
     expect(heightOf(panel.element())).toBe(window.innerHeight);
-    expect(topOf(header.element())).toBeGreaterThanOrEqual(topOf(panel.element()));
-    expect(bottomOf(header.element())).toBeLessThanOrEqual(bottomOf(panel.element()));
+    expect(topOf(banner.element())).toBeGreaterThanOrEqual(topOf(panel.element()));
+    expect(bottomOf(banner.element())).toBeLessThanOrEqual(bottomOf(panel.element()));
   });
 
   it('leaves the focus on the Close button when an arrow key is pressed there', async () => {

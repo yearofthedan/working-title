@@ -34,7 +34,7 @@ test('a new version waits while the tab is open', async ({ writer, page, build }
   await writer.sees.readsOnTheCard('The story', 'One-sentence summary', summary);
 });
 
-test('a tab that was already controlled moves to the new version from the notice', async ({
+test('a tab that was already controlled moves to the new version from the notification', async ({
   writer,
   page,
   build,
@@ -49,7 +49,7 @@ test('a tab that was already controlled moves to the new version from the notice
   await version.opensOnTheNewVersion();
 });
 
-test('reloading from the notice leaves another open tab on the version it loaded', async ({
+test('reloading from the notification leaves another open tab on the version it loaded', async ({
   writer,
   page,
   context,
@@ -74,7 +74,7 @@ test('reloading from the notice leaves another open tab on the version it loaded
   const version = privateBuildOn(page, build);
   const otherVersion = privateBuildOn(other, build);
   await version.installsANewVersion();
-  await otherVersion.showsTheNotice();
+  await otherVersion.showsTheNotification();
 
   await version.driver.click('button', 'Reload');
   await version.opensOnTheNewVersion();

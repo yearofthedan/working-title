@@ -18,12 +18,12 @@ import {
   type Sees,
   type Writer,
 } from './graph/graph.dsl';
+import { headingWriterOn, type HeadingWriter } from './heading/heading.dsl';
 import { panelWriterOn, type PanelWriter } from './panel/panel.dsl';
 
-export interface ProjectWriter extends Writer, PanelWriter {
+export interface ProjectWriter extends Writer, PanelWriter, HeadingWriter {
   makesCurrent(piece: string): Promise<void>;
   opensBeside(piece: string): Promise<void>;
-  clicksThePathTo(piece: string): Promise<void>;
   hovers(piece: string): Promise<void>;
   clicksOpenBesideOn(piece: string): Promise<void>;
   types(text: string, at: { readonly piece: string; readonly facet: string }): Promise<void>;
@@ -45,12 +45,9 @@ const shows = (nodes: readonly AriaNode[], piece: string): boolean =>
 const panelsIn = (nodes: readonly AriaNode[]): readonly AriaNode[] =>
   nodesIn(nodes).filter((node) => node.role === 'complementary');
 
-const clickingThePathTo = (driver: Driver, piece: string): Promise<void> =>
-  driver.click('button', piece, { role: 'navigation', name: 'Where you are' });
-
 const reaching = async (driver: Driver, piece: string): Promise<void> => {
   if (!shows(await driver.tree(), pieceNamed(piece))) {
-    await clickingThePathTo(driver, 'The story');
+    await headingWriterOn(driver).clicksThePathTo('The story');
   }
   await clicking(driver, piece);
 };
@@ -67,6 +64,7 @@ export const projectWriterOn = (
   startFrom?: (project: SeededProject) => Promise<void>,
 ): ProjectWriter => ({
   ...writerOn(driver, opening, startFrom),
+  ...headingWriterOn(driver),
   makesCurrent: (piece) => reaching(driver, piece),
   addsUnder: async (piece, child) => {
     const named = pieceNamed(piece);
@@ -74,7 +72,6 @@ export const projectWriterOn = (
     await driver.click('button', `Add a ${child}`, { role: 'group', name: named });
   },
   opensBeside: (piece) => openingBeside(driver, piece),
-  clicksThePathTo: (piece) => clickingThePathTo(driver, piece),
   hovers: (piece) => driver.hover('group', pieceNamed(piece)),
   clicksOpenBesideOn: async (piece) => {
     const named = pieceNamed(piece);

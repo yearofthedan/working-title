@@ -1,6 +1,7 @@
 import type { FolderChooser, ProjectsFolder } from '../../application/projects-folder';
 import { html } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
+import { strings } from '../strings/strings';
 import { renderProjectsFolder } from './projects-folder/projects-folder.dom';
 import { renderProjectList } from './project-list/project-list.dom';
 
@@ -12,10 +13,16 @@ export interface YourProjectsHooks {
 
 export interface YourProjects {
   readonly element: HTMLElement;
+  readonly heading: HTMLElement;
 }
 
 export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
   const element = rootOf(html`<div class="your-projects"></div>`, HTMLDivElement);
+  const heading = rootOf(
+    html`<header><h1>${strings.yourProjects.appTitle}</h1></header>`,
+    HTMLElement,
+  );
+  const name = heading.querySelector('h1')!;
 
   const showTheList = (folder: ProjectsFolder): void => {
     element.replaceChildren(renderProjectList({ folder, start: hooks.start }).element);
@@ -24,9 +31,13 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
   element.replaceChildren(
     renderProjectsFolder({
       chooser: hooks.chooser,
-      chosen: (folder) => hooks.showingYourProjects(() => showTheList(folder)),
+      chosen: (folder) =>
+        hooks.showingYourProjects(() => {
+          name.textContent = strings.yourProjects.yourProjectsTitle;
+          showTheList(folder);
+        }),
     }).element,
   );
 
-  return { element };
+  return { element, heading };
 };

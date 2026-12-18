@@ -2,7 +2,6 @@ import type { OpenProject } from '../../application/project';
 import type { Driver, Opening } from '../../test-helpers/drivers/driver';
 import { aProject, story, type SeededProject } from '../../test-helpers/seed/seed';
 import { thePage } from '../../test-helpers/staging/staging';
-import { renderHeader } from '../header/header.dom';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { renderProject } from './project.dom';
 import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
@@ -17,15 +16,19 @@ export const mountTheProject = async (
   stopTheProject();
   await thePage(width);
   const main = document.querySelector<HTMLElement>('main')!;
-  const header = renderHeader();
-  main.before(header.element);
-  const screen = await renderProject(header, main, await open());
+  let heading: HTMLElement | undefined;
+  const screen = await renderProject(main, await open(), {
+    showHeading: (element) => {
+      main.before(element);
+      heading = element;
+    },
+  });
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => screen.keys(event), { signal: keys.signal });
   stopTheProject = () => {
     keys.abort();
     screen.stop();
-    header.element.remove();
+    heading?.remove();
   };
 };
 

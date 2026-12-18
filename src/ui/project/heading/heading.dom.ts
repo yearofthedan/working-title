@@ -1,16 +1,16 @@
-import type { PieceView } from '../../application/project';
-import { html } from '../markup/lit';
-import { rootOf } from '../markup/render-template.dom';
-import { strings } from '../strings/strings';
+import type { PieceView } from '../../../application/project';
+import { html } from '../../markup/lit';
+import { rootOf } from '../../markup/render-template.dom';
+import { strings } from '../../strings/strings';
 
-export interface Header {
+export interface Heading {
   readonly element: HTMLElement;
   setTitle(title: string): void;
   showPath(path: readonly PieceView[], onGoTo: (pieceId: string) => void): void;
 }
 
-export const renderHeader = (): Header => {
-  const element = rootOf(html`<header class="header"><h1></h1></header>`, HTMLElement);
+export const renderHeading = (): Heading => {
+  const element = rootOf(html`<header><h1></h1></header>`, HTMLElement);
   const name = element.querySelector('h1')!;
 
   return {
@@ -22,7 +22,7 @@ export const renderHeader = (): Header => {
       let nav = element.querySelector('nav');
       if (nav === null) {
         nav = document.createElement('nav');
-        nav.setAttribute('aria-label', strings.header.whereYouAre);
+        nav.setAttribute('aria-label', strings.project.whereYouAre);
         name.after(nav);
       }
 

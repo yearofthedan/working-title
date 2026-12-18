@@ -24,7 +24,6 @@ root:
       description: >-
         The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's layout and each
         component's styles, and imports src/tokens.css (the design tokens), src/reset.css (the browser defaults reset)
-        and src/ui/header/header.css, beside its component.
       dir: src/ui
       archetype: ui
       dependencies: [application, methods]
@@ -135,14 +134,14 @@ root:
 archetypes:
   component:
     marker: '{name}.dom.ts'
-    requires: [strings, icons, markup, motion, header, methods, application]
+    requires: [strings, icons, markup, motion, methods, application]
     exposes: [render]
     modules:
       subcomponent:
         {
           dir: '*',
           archetype: component,
-          dependencies: [strings, icons, markup, motion, header, methods, application],
+          dependencies: [strings, icons, markup, motion, methods, application],
           test:
             {
               dependencies:
@@ -164,8 +163,7 @@ archetypes:
         exposes: all
       render:
         files: '{name}.dom.ts'
-        dependencies:
-          [logic, subcomponent.render, strings, icons, markup, motion, header, application]
+        dependencies: [logic, subcomponent.render, strings, icons, markup, motion, application]
         exposes: all
     test:
       requires: [ports, adapters, testHelpers, testing, above]
@@ -201,16 +199,10 @@ archetypes:
           ruleset: { rules: { export-consumers: off } },
         }
       motion: { files: [transition.ts], exposes: all }
-      header:
-        {
-          dir: header,
-          dependencies: [strings, application, markup],
-          exposes: { files: [header.dom.ts] },
-        }
       components:
         dir: '*'
         archetype: component
-        dependencies: [strings, icons, markup, motion, header, methods, application]
+        dependencies: [strings, icons, markup, motion, methods, application]
         ruleset:
           {
             rules:

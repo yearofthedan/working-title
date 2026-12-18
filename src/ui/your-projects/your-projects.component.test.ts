@@ -15,12 +15,14 @@ describe('choosing where the projects are kept', () => {
     mountYourProjects();
 
     await expect.element(yourProjects().question.chooseAFolder).toBeInTheDocument();
+    await expect.element(yourProjects().heading).toHaveTextContent('working-title');
     await expect
       .element(yourProjects().list(theProjectsFolderName).noProjectsYet)
       .not.toBeInTheDocument();
 
     await writer.choosesAFolder();
 
+    await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
     await expect
       .element(yourProjects().list(theProjectsFolderName).noProjectsYet)
       .toBeInTheDocument();

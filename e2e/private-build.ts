@@ -43,7 +43,7 @@ export const waitForWaiting = async (page: Page): Promise<void> => {
 export const privateBuildOn = (page: Page, build: Build): PrivateBuild => {
   const driver = playwrightDriver(page, 'page');
 
-  const waitForTheNotice = async (): Promise<void> => {
+  const waitForTheNotification = async (): Promise<void> => {
     await expect
       .poll(async () =>
         nodesIn(await driver.tree()).some(
@@ -63,9 +63,9 @@ export const privateBuildOn = (page: Page, build: Build): PrivateBuild => {
         await registration?.update();
       });
       await waitForWaiting(page);
-      await waitForTheNotice();
+      await waitForTheNotification();
     },
-    showsTheNotice: waitForTheNotice,
+    showsTheNotification: waitForTheNotification,
     opensOnTheNewVersion: () => expect(page).toHaveTitle(newVersionTitle),
   };
 };

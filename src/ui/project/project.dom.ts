@@ -1,11 +1,12 @@
 import type { OpenProject, PieceView } from '../../application/project';
-import type { Header } from '../header/header.dom';
-import { renderGraph } from './graph/graph.dom';
-import { renderPanel } from './panel/panel.dom';
 import { strings } from '../strings/strings';
+import { renderGraph } from './graph/graph.dom';
+import { renderHeading } from './heading/heading.dom';
+import { renderPanel } from './panel/panel.dom';
 
 export interface ProjectHooks {
   readonly enterTheCurrentPiece?: boolean;
+  readonly showHeading?: (element: HTMLElement) => void;
 }
 
 export interface ProjectScreen {
@@ -14,12 +15,14 @@ export interface ProjectScreen {
 }
 
 export const renderProject = async (
-  header: Header,
   main: HTMLElement,
   project: OpenProject,
   hooks: ProjectHooks = {},
 ): Promise<ProjectScreen> => {
-  header.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
+  const heading = renderHeading();
+  heading.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
+  hooks.showHeading?.(heading.element);
+
   let held = project;
   let open: string | undefined;
 
@@ -42,7 +45,7 @@ export const renderProject = async (
   main.after(panel.element);
 
   const pathNav = (path: readonly PieceView[]): void => {
-    header.showPath(path, (pieceId) => graph.goTo(pieceId));
+    heading.showPath(path, (pieceId) => graph.goTo(pieceId));
   };
 
   const graph = renderGraph(held.root, {

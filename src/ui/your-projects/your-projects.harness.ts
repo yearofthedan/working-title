@@ -21,5 +21,7 @@ export const mountYourProjects = (staged: Staged = {}): void => {
     showingYourProjects: staged.showingYourProjects ?? theAppShowsTheScreenRightAway,
     start: staged.start ?? (() => Promise.resolve()),
   });
-  root('main').append(mounted.element);
+  const main = root('main');
+  main.before(mounted.heading);
+  main.append(mounted.element);
 };

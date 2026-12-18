@@ -4,11 +4,9 @@ import { openProject, startProject, type OpenProject } from './application/proje
 import { folderChooser } from './application/projects-folder';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { ProjectStore } from './ports/project-store';
-import { renderHeader } from './ui/header/header.dom';
-import { renderProject, type ProjectScreen } from './ui/project/project.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
+import { renderProject, type ProjectScreen } from './ui/project/project.dom';
 import { renderYourProjects } from './ui/your-projects/your-projects.dom';
-import { strings } from './ui/strings/strings';
 
 export interface StartUp {
   readonly newVersion?: NewVersion;
@@ -22,12 +20,19 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   const main = root.querySelector<HTMLElement>('main');
   if (main === null) throw new Error('the page has no <main>');
 
-  const header = renderHeader();
-  main.before(header.element);
-  header.setTitle(strings.header.appTitle);
-
   const notification = newVersion === undefined ? undefined : renderNotification(newVersion);
-  if (notification !== undefined) main.before(notification);
+
+  let heading: HTMLElement | undefined;
+  const placeHeading = (next: HTMLElement): void => {
+    if (heading === next) return;
+    if (heading === undefined) {
+      main.before(next);
+      if (notification !== undefined) next.after(notification);
+    } else {
+      heading.replaceWith(next);
+    }
+    heading = next;
+  };
 
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => app?.keys(event), { signal: keys.signal });
@@ -47,7 +52,10 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
 
   const showTheProject = async (opened: OpenProject, entered = false): Promise<void> => {
     await show(async () => {
-      app = await renderProject(header, main, opened, { enterTheCurrentPiece: entered });
+      app = await renderProject(main, opened, {
+        enterTheCurrentPiece: entered,
+        showHeading: placeHeading,
+      });
     });
   };
 
@@ -55,13 +63,15 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     chooser: folderChooser(fileSystemFolders(snowflakeExtended, picker)),
     showingYourProjects: (draw) =>
       show(() => {
-        header.setTitle(strings.header.yourProjectsTitle);
+        placeHeading(screen.heading);
         draw();
       }),
     start: async (title) => {
       await showTheProject(await startProject(snowflakeExtended, store, title), true);
     },
   });
+
+  placeHeading(screen.heading);
 
   const showTheFirstScreen = (): Promise<void> =>
     show(() => {
@@ -74,7 +84,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   return () => {
     keys.abort();
     app?.stop();
-    header.element.remove();
+    heading?.remove();
     notification?.remove();
   };
 };
