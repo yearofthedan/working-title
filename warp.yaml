@@ -196,7 +196,7 @@ archetypes:
         {
           dir: markup,
           dependencies: ['npm:lit-html'],
-          exposes: all,
+          exposes: { files: [lit.ts, render-template.dom.ts] },
           ruleset: { rules: { export-consumers: off } },
         }
       motion: { files: [transition.ts], exposes: all }

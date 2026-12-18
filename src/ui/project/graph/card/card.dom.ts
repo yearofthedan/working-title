@@ -1,5 +1,7 @@
 import type { FacetView, OpenProject, PieceView } from '../../../../application/project';
 import { openBesideIcon } from '../../../icons/open-beside.dom';
+import { headingFor, html } from '../../../markup/lit';
+import { rootOf } from '../../../markup/render-template.dom';
 import { strings } from '../../../strings/strings';
 import { whileMeasuring } from '../../../transition';
 import { keyOnTheCard, type CardLook } from './card';
@@ -54,13 +56,8 @@ const fieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
 const nameButtonIn = (card: HTMLElement): HTMLElement | null =>
   card.querySelector<HTMLElement>('legend button');
 
-const nameButton = (piece: PieceView): HTMLElement => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.tabIndex = -1;
-  button.textContent = piece.name;
-  return button;
-};
+const nameButton = (piece: PieceView): HTMLElement =>
+  rootOf(html`<button type="button" tabindex="-1">${piece.name}</button>`, HTMLButtonElement);
 
 const setHeading = (card: HTMLElement, piece: PieceView, current: boolean): void => {
   const heading = card.querySelector('h2, h3, h4')!;
@@ -86,36 +83,37 @@ const field = (
   { id, label, text }: FacetView,
   elaborate: OpenProject['elaborate'],
 ): FacetField => {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'facet';
   const fieldId = `facet-${pieceId}-${id}`;
-  const name = document.createElement('label');
-  name.htmlFor = fieldId;
-  name.textContent = label;
-  const input = document.createElement('textarea');
-  input.id = fieldId;
-  input.tabIndex = -1;
+  const element = rootOf(
+    html`<div class="facet">
+      <label for=${fieldId}>${label}</label>
+      <textarea id=${fieldId} tabindex="-1"></textarea>
+      <div class="shown" aria-hidden="true">${text}</div>
+    </div>`,
+    HTMLDivElement,
+  );
+  const input = element.querySelector('textarea')!;
+  const shown = element.querySelector<HTMLElement>('.shown')!;
   input.value = text;
-  const shown = document.createElement('div');
-  shown.className = 'shown';
-  shown.setAttribute('aria-hidden', 'true');
-  shown.textContent = text;
   input.addEventListener('input', () => {
     shown.textContent = input.value;
     void elaborate(pieceId, id, input.value);
   });
-  wrapper.append(name, input, shown);
-  return { id, label, text, element: wrapper, input, shown };
+  return { id, label, text, element, input, shown };
 };
 
 const openBesideButton = (openBeside: () => void): HTMLElement => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'open-beside';
-  button.tabIndex = -1;
-  button.setAttribute('aria-label', strings.card.openBeside);
+  const button = rootOf(
+    html`<button
+      type="button"
+      class="open-beside"
+      tabindex="-1"
+      aria-label=${strings.card.openBeside}
+      aria-pressed="false"
+    ></button>`,
+    HTMLButtonElement,
+  );
   button.append(openBesideIcon());
-  button.setAttribute('aria-pressed', 'false');
   button.addEventListener('mousedown', (event) => event.preventDefault());
   button.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -180,20 +178,21 @@ interface CardParts {
 }
 
 const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
-  const element = document.createElement('fieldset');
-  element.tabIndex = -1;
-  const legend = document.createElement('legend');
-  const heading = document.createElement(`h${hooks.level + 2}`);
-  heading.textContent = piece.name;
+  const element = rootOf(
+    html`<fieldset tabindex="-1"><legend></legend></fieldset>`,
+    HTMLFieldSetElement,
+  );
+  const legend = element.querySelector('legend')!;
+  const heading = rootOf(headingFor(hooks.level, piece.name), HTMLElement);
   legend.append(heading);
   const facets = piece.facets.map((facet) => field(piece.id, facet, hooks.elaborate));
-  element.append(legend, ...facets.map(({ element: one }) => one));
+  element.append(...facets.map(({ element: one }) => one));
 
   if (piece.childLabel !== undefined) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.tabIndex = -1;
-    button.textContent = strings.card.addA(piece.childLabel);
+    const button = rootOf(
+      html`<button type="button" tabindex="-1">${strings.card.addA(piece.childLabel)}</button>`,
+      HTMLButtonElement,
+    );
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', (event) => {
       event.stopPropagation();
