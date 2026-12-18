@@ -19,6 +19,7 @@ body {
 
 body > header {
   grid-area: heading;
+  align-self: baseline;
 }
 
 body > [role='status'] {

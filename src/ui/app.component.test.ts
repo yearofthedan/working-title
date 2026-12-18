@@ -19,7 +19,7 @@ import {
 } from './app.harness';
 import { theHeader, thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
-import { leftOf, rightOf } from './project/test-helpers/measures';
+import { leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
 
 describe('starting the app', () => {
@@ -48,17 +48,18 @@ describe('starting the app', () => {
 });
 
 describe('a new version waiting', () => {
-  it('keeps the path beside the project’s name, ahead of the notification', async () => {
+  it('keeps the path beside the project’s name, ahead of the notification on the heading’s line', async () => {
     const waiting = Promise.withResolvers<void>();
     const store = inMemory();
     await store.save(aProject(story()));
     await theAppWaitingForANewVersion({ waiting: waiting.promise, reload: () => undefined }, store);
     waiting.resolve();
-    const { path } = theHeader();
+    const { path, heading } = theHeader();
     const { notification } = theNotification();
     await expect.element(notification).toHaveTextContent('A new version is ready. Reload');
 
     expect(rightOf(path.element())).toBeLessThan(leftOf(notification.element()));
+    expect(topOf(notification.element())).toBeGreaterThanOrEqual(topOf(heading.element()));
   });
 });
 
