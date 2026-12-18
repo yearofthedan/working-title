@@ -1,4 +1,6 @@
 import type { PieceView } from '../../application/project';
+import { html } from '../lit';
+import { rootOf } from '../render-template.dom';
 import { strings } from '../strings/strings';
 
 export interface NewVersion {
@@ -13,19 +15,17 @@ export interface Header {
 }
 
 export const renderHeader = (newVersion?: NewVersion): Header => {
-  const element = document.createElement('header');
-  element.className = 'header';
-  const name = document.createElement('h1');
-  element.append(name);
+  const element = rootOf(html`<header class="header"><h1></h1></header>`, HTMLElement);
+  const name = element.querySelector('h1')!;
 
   if (newVersion !== undefined) {
-    const notice = document.createElement('p');
-    notice.setAttribute('role', 'status');
+    const notice = rootOf(html`<p role="status"></p>`, HTMLParagraphElement);
     element.append(notice);
     void newVersion.waiting.then(() => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = strings.header.reload;
+      const button = rootOf(
+        html`<button type="button">${strings.header.reload}</button>`,
+        HTMLButtonElement,
+      );
       button.addEventListener('click', () => newVersion.reload());
       notice.append(strings.header.newVersionIsReady, button);
     });
