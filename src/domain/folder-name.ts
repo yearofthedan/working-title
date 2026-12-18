@@ -1,4 +1,4 @@
-import { untitledProjectTitle } from '../domain/project';
+export const untitledProjectTitle = 'Untitled project';
 
 const refusedInAName = /["*/:<>?\\|\p{Cc}\p{Cf}\p{Noncharacter_Code_Point}]/gu;
 const deviceOnWindows = /^(con|prn|aux|nul|com[1-9]|lpt[1-9]|clock\$)(?=\.|$)/i;

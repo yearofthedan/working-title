@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ids } from '../test-helpers/seed/ids';
 import { toyMethod } from '../test-helpers/seed/toy-method';
-import {
-  branch,
-  elaborate,
-  isProject,
-  namingOf,
-  newProject,
-  type Piece,
-  type PieceDefinition,
-  type Project,
-} from './project';
+import { branch, elaborate, isProject, newProject, type Project } from './project';
 
 const project = (): Project => newProject(toyMethod, ids());
 
@@ -28,8 +19,6 @@ const theItem = toyMethod.rootDefinition.childDefinition!;
 
 const withTwoItems = (): Project =>
   branch(branch(project(), 'id-1', theItem, 'id-2'), 'id-1', theItem, 'id-3');
-
-const accented: PieceDefinition = { id: 'accented', label: 'Café', facets: [] };
 
 describe('newProject', () => {
   it('starts the project untitled, with the root alone', () => {
@@ -101,34 +90,6 @@ describe('branch', () => {
   });
 });
 
-describe('naming a piece', () => {
-  it('gives the view its name and the file its stem from one function, the stem free in the project', () => {
-    const items = withTwoItems();
-
-    expect(namingOf([], theItem, 'id-1', 0)).toEqual({ name: 'Item 1', stem: 'Item 1' });
-    expect(namingOf(items.pieces, theItem, 'id-1', 0)).toEqual({
-      name: 'Item 1',
-      stem: 'Item 1 (2)',
-    });
-  });
-
-  it.each([
-    ['a different case', 'CAFÉ'],
-    ['a different Unicode form', 'Cafe\u0301'],
-  ])('takes a stem that differs only in %s as taken', (_, stem) => {
-    const piece: Piece = {
-      id: 'id-1',
-      definition: accented.id,
-      parent: null,
-      order: 0,
-      facets: {},
-      stem,
-    };
-
-    expect(namingOf([piece], accented, null, 0).stem).toBe('Café (2)');
-  });
-});
-
 describe('isProject', () => {
   it('reads a project, with its facets filled in or not', () => {
     expect(isProject(project())).toBe(true);
@@ -172,6 +133,42 @@ describe('isProject', () => {
         method: 'toy',
         version: 1,
         pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: '' }],
+      },
+    ],
+    [
+      'a piece with a stem a folder name cannot hold',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'a/b' }],
+      },
+    ],
+    [
+      'a piece with a reserved stem',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'CON' }],
+      },
+    ],
+    [
+      'a piece with a stem ending in a dot',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'Scene 1.' }],
+      },
+    ],
+    [
+      'a piece with a stem longer than a folder name can be',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: 'a'.repeat(300) }],
       },
     ],
     [

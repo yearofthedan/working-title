@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { folderOf, type StartedProject } from '../../../../application/projects-folder';
+import {
+  folderOf,
+  type ProjectFolder,
+  type StartedProject,
+} from '../../../../application/projects-folder';
 import {
   aChosenFolderAt,
   anEmptyFolderNamed,
@@ -10,7 +14,7 @@ import { thePauseBeforeReading } from './start-a-project';
 import { startAProjectWriterOn } from './start-a-project.dsl';
 import { mountStartRow } from './start-a-project.harness';
 import { theStartRow } from './start-a-project.page-object';
-import { aProjectsFolder } from '../test-helpers/folders';
+import { aProjectFolder, aProjectsFolder } from '../test-helpers/folders';
 import { theProjectsFolder, theProjectsFolderName } from '../../../test-helpers/folders';
 
 const driver = vitestBrowserDriver();
@@ -294,6 +298,7 @@ describe('starting a project', () => {
   it('makes the folder once when the project fails to open after it, and opens it on the next press', async () => {
     const made: string[] = [];
     const started: string[] = [];
+    const passed: (ProjectFolder | undefined)[] = [];
     let opening = false;
     const folder = aProjectsFolder();
     mountStartRow({
@@ -304,8 +309,9 @@ describe('starting a project', () => {
           return await folder.start(title);
         },
       },
-      start: async (title) => {
+      start: async (title, madeFolder) => {
         started.push(title);
+        passed.push(madeFolder);
         if (!opening) throw new Error('the project could not be opened');
       },
     });
@@ -330,6 +336,7 @@ describe('starting a project', () => {
     await expect.element(theStartRow().failed).toBeEmptyDOMElement();
     expect(made).toEqual(['']);
     expect(started).toEqual(['', '']);
+    expect(passed).toEqual([aProjectFolder, aProjectFolder]);
   });
 
   it('names the folder it made rather than the next free name', async () => {

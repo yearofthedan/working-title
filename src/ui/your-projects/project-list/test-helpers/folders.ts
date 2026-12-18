@@ -1,4 +1,4 @@
-import { untitledProjectTitle } from '../../../../domain/project';
+import { untitledProjectTitle } from '../../../../domain/folder-name';
 import type { ProjectFolder, ProjectsFolder } from '../../../../application/projects-folder';
 import { theProjectsFolderName } from '../../../test-helpers/folders';
 

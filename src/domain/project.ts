@@ -1,4 +1,4 @@
-export const untitledProjectTitle = 'Untitled project';
+import { folderNameFor } from './folder-name';
 
 export interface FacetDefinition {
   readonly id: string;
@@ -40,6 +40,14 @@ export interface Project {
   readonly pieces: readonly Piece[];
 }
 
+export const nameOf = (definition: PieceDefinition, parent: string | null, at: number): string =>
+  parent === null ? definition.label : `${definition.label} ${at + 1}`;
+
+const longestStem = 255;
+
+const isStem = (stem: string): boolean =>
+  stem === folderNameFor(stem) && new TextEncoder().encode(stem).length <= longestStem;
+
 const normalised = (name: string): string => name.normalize('NFC').toLowerCase();
 
 const freeStem = (pieces: readonly Piece[], definition: PieceDefinition, name: string): string => {
@@ -60,8 +68,8 @@ export const namingOf = (
   parent: string | null,
   at: number,
 ): { readonly name: string; readonly stem: string } => {
-  const name = parent === null ? definition.label : `${definition.label} ${at + 1}`;
-  return { name, stem: freeStem(pieces, definition, name) };
+  const name = nameOf(definition, parent, at);
+  return { name, stem: freeStem(pieces, definition, folderNameFor(name)) };
 };
 
 export const newProject = (method: Method, newId: () => string, title = ''): Project => {
@@ -100,7 +108,7 @@ export const isProject = (value: unknown): value is Project => {
       typeof piece?.id === 'string' &&
       typeof piece.definition === 'string' &&
       typeof piece.stem === 'string' &&
-      piece.stem !== '' &&
+      isStem(piece.stem) &&
       isFacetText(piece.facets),
   );
 };

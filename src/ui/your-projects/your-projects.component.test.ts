@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
+import type { ProjectFolder } from '../../application/projects-folder';
 import { anEmptyFolderNamed } from '../../test-helpers/folders/folders';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
+import { aProjectFolder, aProjectsFolder } from './project-list/test-helpers/folders';
 import { yourProjectsWriterOn } from './your-projects.dsl';
 import { mountYourProjects } from './your-projects.harness';
 import { yourProjects } from './your-projects.page-object';
@@ -27,5 +29,23 @@ describe('choosing where the projects are kept', () => {
       .element(yourProjects().list(theProjectsFolderName).noProjectsYet)
       .toBeInTheDocument();
     await expect.element(yourProjects().question.chooseAFolder).not.toBeInTheDocument();
+  });
+
+  it('passes the folder the start row made to the app', async () => {
+    const passed: (ProjectFolder | undefined)[] = [];
+    const theFolder = aProjectsFolder({
+      start: (title) => Promise.resolve({ name: title, folder: aProjectFolder }),
+    });
+    mountYourProjects({
+      chooser: { choose: () => Promise.resolve({ kind: 'chosen', folder: theFolder }) },
+      start: async (_title, folder) => {
+        passed.push(folder);
+      },
+    });
+
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+
+    await expect.poll(() => passed).toEqual([aProjectFolder]);
   });
 });

@@ -5,7 +5,7 @@ import {
   type ProjectsFolder,
   type ProjectsFolderChooser,
 } from '../ports/projects-folder';
-import { folderNameFor } from './folder-name';
+import { folderNameFor } from '../domain/folder-name';
 import { pieceFileText } from './piece-file';
 
 declare global {

@@ -1,7 +1,7 @@
 import {
   branch as withBranch,
   elaborate as withFacet,
-  namingOf,
+  nameOf,
   newProject,
   type Method,
   type Piece,
@@ -73,13 +73,12 @@ const listed = (project: Project, method: Method): PieceView => {
       .sort((one, other) => one.order - other.order)
       .map((child, at) => {
         const childDefinition = definitions.get(child.definition)!;
-        const { name } = namingOf(project.pieces, childDefinition, child.parent, at);
-        return listedUnder(child, childDefinition, name);
+        return listedUnder(child, childDefinition, nameOf(childDefinition, child.parent, at));
       }),
   });
 
   const root = project.pieces.find(({ parent }) => parent === null)!;
-  const { name } = namingOf(project.pieces, method.rootDefinition, root.parent, root.order);
+  const name = nameOf(method.rootDefinition, root.parent, root.order);
   return listedUnder(root, method.rootDefinition, name);
 };
 

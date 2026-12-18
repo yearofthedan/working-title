@@ -227,7 +227,7 @@ describe('opening a project', () => {
     ]);
   });
 
-  it('gives a scene under a second beat the next stem free in the project', async () => {
+  it("gives a scene under a second beat the next stem free among the project's pieces of its kind", async () => {
     const { store } = await twoScenesUnderDifferentBeats();
     const pieces = store.saved()?.pieces ?? [];
     const scenes = pieces.filter(({ definition }) => definition === 'scene');
@@ -235,7 +235,7 @@ describe('opening a project', () => {
     expect(scenes.map(({ stem }) => stem)).toEqual(['Scene 1', 'Scene 1 (2)']);
   });
 
-  it('names a scene for the view by its place under its beat, from the function that gives its stem', async () => {
+  it('names a scene for the view by its place under its beat', async () => {
     const { opened } = await twoScenesUnderDifferentBeats();
     const names = opened.root.children.map(({ children }) => children.map(({ name }) => name));
 
@@ -291,7 +291,7 @@ describe('starting a project', () => {
     expect((await openProject(toyMethod, store, ids())).title).toBe('The Ferryman');
   });
 
-  it('keeps the folder the start flow made', async () => {
+  it('keeps the folder it is started with', async () => {
     const opened = await startProject(toyMethod, copyingStore(), 'The Ferryman', aFolder, ids());
 
     expect(opened.folder).toBe(aFolder);
