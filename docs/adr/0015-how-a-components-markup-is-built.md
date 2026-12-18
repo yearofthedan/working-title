@@ -24,7 +24,7 @@ The figures below come from a probe in a throwaway checkout of commit `0528272`,
 
 ## Decision
 
-Each component builds its markup from a lit-html template, and returns the element that template built; the code that updates the element afterwards stays. `src/ui/markup/lit.ts` is the one file that imports lit-html, and every other file imports its templates from there.
+Each component builds its markup from a lit-html template, and returns the element that template built; the code that updates the element afterwards stays. The graph is the exception: it builds its root and its row toolbars with `createElement`, since it draws them a row at a time ([components](../standards/components.md)). `src/ui/markup/lit.ts` is the one file that imports lit-html, and every other file imports its templates from there.
 
 Both measured options are far inside the movement target at the design size, 2.3–4.2 ms through lit-html and 1.2–3.8 ms by hand, so movement decides neither. The words decide it: a template holds the markup, its words and its bindings in one expression, so the lint reads a word where the markup is written, and a word is refused as one rule rather than a rule per node. The bundle is small against the start-up target, and a second runtime dependency is what the integrity row's guards already cover. A tagged template of our own would reproduce what lit-html already does, with code to write and keep; it is not measured.
 
@@ -33,7 +33,7 @@ lit-html turns a template into elements; [record 9](0009-how-the-graph-is-drawn.
 ## Consequences
 
 - A word written in a template is refused by the strings lint, so the strings file stays the only place a word is written.
-- lit puts a marker comment around each binding, so the spaces in text read as one name or description are characters in the template that writes it, and the card's keys line is one flat template with them in it.
+- Spaces in text read as one name or description are characters in the template that writes it, and the card's keys line is one flat template with them in it; a template's whole description is checked against the approved card scenario and the keys journey.
 - lit-html is imported from `src/ui/markup/lit.ts` alone, so a version change, or replacing it, touches one file.
 
 ## Holds while
