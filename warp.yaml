@@ -134,14 +134,14 @@ root:
 archetypes:
   component:
     marker: '{name}.dom.ts'
-    requires: [strings, icons, motion, header, methods, application]
+    requires: [strings, icons, markup, motion, header, methods, application]
     exposes: [render]
     modules:
       subcomponent:
         {
           dir: '*',
           archetype: component,
-          dependencies: [strings, icons, motion, header, methods, application],
+          dependencies: [strings, icons, markup, motion, header, methods, application],
           test:
             {
               dependencies:
@@ -163,7 +163,8 @@ archetypes:
         exposes: all
       render:
         files: '{name}.dom.ts'
-        dependencies: [logic, subcomponent.render, strings, icons, motion, header, application]
+        dependencies:
+          [logic, subcomponent.render, strings, icons, markup, motion, header, application]
         exposes: all
     test:
       requires: [ports, adapters, testHelpers, testing, above]
@@ -202,13 +203,13 @@ archetypes:
       components:
         dir: '*'
         archetype: component
-        dependencies: [strings, icons, motion, header, methods, application]
+        dependencies: [strings, icons, markup, motion, header, methods, application]
         ruleset:
           {
             rules:
               {
-                export-spread: { ignore: [strings] },
-                module-dependencies: { ignore: [strings, icons, motion] },
+                export-spread: { ignore: [strings, markup] },
+                module-dependencies: { ignore: [strings, icons, markup, motion] },
               },
           }
         test:

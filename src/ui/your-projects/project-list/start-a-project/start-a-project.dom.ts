@@ -1,4 +1,6 @@
 import type { ProjectsFolder } from '../../../../application/projects-folder';
+import { html } from '../../../markup/lit';
+import { rootOf } from '../../../markup/render-template.dom';
 import { strings } from '../../../strings/strings';
 import { theNameReads } from './start-a-project';
 
@@ -15,30 +17,29 @@ export interface StartAProject {
 
 export const renderStartAProject = (hooks: StartAProjectHooks): StartAProject => {
   const { willMakeAFolder, madeAFolder } = strings.startAProject;
-  const form = document.createElement('form');
-  const label = document.createElement('label');
-  label.htmlFor = 'start-a-project-title';
-  label.textContent = strings.startAProject.title;
-  const title = document.createElement('input');
-  title.id = 'start-a-project-title';
-  title.type = 'text';
-  title.placeholder = strings.project.untitledTitle;
-  title.autocomplete = 'off';
-  const said = document.createElement('p');
-  const named = document.createElement('b');
-  said.append(willMakeAFolder.before, named, willMakeAFolder.after(hooks.folder.name));
-  const start = document.createElement('button');
-  start.type = 'submit';
-  start.textContent = strings.startAProject.start;
-  const cancel = document.createElement('button');
-  cancel.type = 'button';
-  cancel.textContent = strings.startAProject.cancel;
-  const actions = document.createElement('div');
-  actions.className = 'actions';
-  actions.append(start, cancel);
-  const failed = document.createElement('p');
-  failed.setAttribute('role', 'alert');
-  form.append(label, title, said, actions, failed);
+  const form = rootOf(
+    html`<form>
+      <label for="start-a-project-title">${strings.startAProject.title}</label>
+      <input
+        id="start-a-project-title"
+        type="text"
+        placeholder=${strings.project.untitledTitle}
+        autocomplete="off"
+      />
+      <p>${willMakeAFolder.before}<b></b>${willMakeAFolder.after(hooks.folder.name)}</p>
+      <div class="actions">
+        <button type="submit">${strings.startAProject.start}</button>
+        <button type="button">${strings.startAProject.cancel}</button>
+      </div>
+      <p role="alert"></p>
+    </form>`,
+    HTMLFormElement,
+  );
+  const title = form.querySelector('input')!;
+  const said = form.querySelector('p')!;
+  const named = form.querySelector('b')!;
+  const cancel = form.querySelector('button[type="button"]')!;
+  const failed = form.querySelector('p[role="alert"]')!;
 
   let starting = false;
   let made: string | undefined;
