@@ -114,6 +114,16 @@ describe('the card mounted alone', () => {
     expect(mounted.size()).toEqual(unfocused);
   });
 
+  it('shows the keys as one line of single spaces', () => {
+    mountTheCard('current');
+
+    const { keys } = theCard(theBeat.name);
+
+    expect(keys.element().textContent?.replace(/\n\s*/g, '')).toBe(
+      'Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level',
+    );
+  });
+
   it('elaborates the field with its text on each keystroke', async () => {
     const typed: string[] = [];
     mountTheCard('current', {

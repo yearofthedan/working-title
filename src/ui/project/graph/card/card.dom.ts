@@ -126,7 +126,7 @@ const keysHint = (piece: PieceView): HTMLElement => {
   const { write, nextRow, along, level } = strings.card.keyHints;
   return rootOf(
     html`<p class="keys" id="keys-${piece.id}">
-      <kbd>${write.keys[0]}</kbd>${write.after} <kbd>${nextRow.keys[0]}</kbd>${nextRow.after}
+      <kbd>${write.keys[0]}</kbd>${write.after}<kbd>${nextRow.keys[0]}</kbd>${nextRow.after}
       <kbd>${along.keys[0]}</kbd> <kbd>${along.keys[1]}</kbd>${along.after}
       <kbd>${level.keys[0]}</kbd> <kbd>${level.keys[1]}</kbd>${level.after}
     </p>`,
