@@ -8,7 +8,7 @@ const refusedExtensions = /^(lnk|scf|url|cfg|dll|dng|ini|manifest)$/;
 const refusedInAShortName = /["\\/[\]:+|<>=;?,*\p{White_Space}]/u;
 
 const couldBeAShortName = (name: string): boolean => {
-  if (name.length > 12 || !name.includes('~') || refusedInAShortName.test(name)) return false;
+  if (refusedInAShortName.test(name)) return false;
   const firstDot = name.indexOf('.');
   if (firstDot === -1) return name.length <= 8;
   if (firstDot !== name.lastIndexOf('.')) return false;
