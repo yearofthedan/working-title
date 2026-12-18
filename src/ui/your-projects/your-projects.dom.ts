@@ -1,4 +1,6 @@
 import type { FolderChooser, ProjectsFolder } from '../../application/projects-folder';
+import { html } from '../markup/lit';
+import { rootOf } from '../markup/render-template.dom';
 import { renderProjectsFolder } from './projects-folder/projects-folder.dom';
 import { renderProjectList } from './project-list/project-list.dom';
 
@@ -13,8 +15,7 @@ export interface YourProjects {
 }
 
 export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
-  const element = document.createElement('div');
-  element.className = 'your-projects';
+  const element = rootOf(html`<div class="your-projects"></div>`, HTMLDivElement);
 
   const showTheList = (folder: ProjectsFolder): void => {
     element.replaceChildren(renderProjectList({ folder, start: hooks.start }).element);
