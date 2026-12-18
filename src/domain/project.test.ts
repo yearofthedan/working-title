@@ -1,22 +1,35 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { ids } from '../test-helpers/seed/ids';
 import { toyMethod } from '../test-helpers/seed/toy-method';
-import { branch, elaborate, isProject, newProject, type Project } from './project';
+import {
+  branch,
+  elaborate,
+  isProject,
+  namingOf,
+  newProject,
+  type Piece,
+  type PieceDefinition,
+  type Project,
+} from './project';
 
 const project = (): Project => newProject(toyMethod, ids());
 
 const everyPiece = [
-  { id: 'id-1', definition: 'root', parent: null, order: 0, facets: {} },
-  { id: 'id-2', definition: 'item', parent: 'id-1', order: 0, facets: {} },
-  { id: 'id-3', definition: 'item', parent: 'id-1', order: 1, facets: {} },
+  { id: 'id-1', definition: 'root', parent: null, order: 0, facets: {}, stem: 'Root' },
+  { id: 'id-2', definition: 'item', parent: 'id-1', order: 0, facets: {}, stem: 'Item 1' },
+  { id: 'id-3', definition: 'item', parent: 'id-1', order: 1, facets: {}, stem: 'Item 2' },
 ];
 
-const theRootAlone = [{ id: 'id-1', definition: 'root', parent: null, order: 0, facets: {} }];
+const theRootAlone = [
+  { id: 'id-1', definition: 'root', parent: null, order: 0, facets: {}, stem: 'Root' },
+];
 
 const theItem = toyMethod.rootDefinition.childDefinition!;
 
 const withTwoItems = (): Project =>
   branch(branch(project(), 'id-1', theItem, 'id-2'), 'id-1', theItem, 'id-3');
+
+const accented: PieceDefinition = { id: 'accented', label: 'Café', facets: [] };
 
 describe('newProject', () => {
   it('starts the project untitled, with the root alone', () => {
@@ -42,9 +55,30 @@ describe('elaborate', () => {
       'the second',
     );
     expect(typed.pieces).toEqual([
-      { id: 'id-1', definition: 'root', parent: null, order: 0, facets: { note: 'the root' } },
-      { id: 'id-2', definition: 'item', parent: 'id-1', order: 0, facets: { title: 'the first' } },
-      { id: 'id-3', definition: 'item', parent: 'id-1', order: 1, facets: { note: 'the second' } },
+      {
+        id: 'id-1',
+        definition: 'root',
+        parent: null,
+        order: 0,
+        facets: { note: 'the root' },
+        stem: 'Root',
+      },
+      {
+        id: 'id-2',
+        definition: 'item',
+        parent: 'id-1',
+        order: 0,
+        facets: { title: 'the first' },
+        stem: 'Item 1',
+      },
+      {
+        id: 'id-3',
+        definition: 'item',
+        parent: 'id-1',
+        order: 1,
+        facets: { note: 'the second' },
+        stem: 'Item 2',
+      },
     ]);
   });
 });
@@ -57,13 +91,41 @@ describe('branch', () => {
 
     expect(one.pieces).toEqual([
       ...everyPiece,
-      { id: 'id-4', definition: 'child', parent: 'id-2', order: 0, facets: {} },
+      { id: 'id-4', definition: 'child', parent: 'id-2', order: 0, facets: {}, stem: 'Child 1' },
     ]);
     expect(two.pieces).toEqual([
       ...everyPiece,
-      { id: 'id-4', definition: 'child', parent: 'id-2', order: 0, facets: {} },
-      { id: 'id-5', definition: 'child', parent: 'id-2', order: 1, facets: {} },
+      { id: 'id-4', definition: 'child', parent: 'id-2', order: 0, facets: {}, stem: 'Child 1' },
+      { id: 'id-5', definition: 'child', parent: 'id-2', order: 1, facets: {}, stem: 'Child 2' },
     ]);
+  });
+});
+
+describe('naming a piece', () => {
+  it('gives the view its name and the file its stem from one function, the stem free in the project', () => {
+    const items = withTwoItems();
+
+    expect(namingOf([], theItem, 'id-1', 0)).toEqual({ name: 'Item 1', stem: 'Item 1' });
+    expect(namingOf(items.pieces, theItem, 'id-1', 0)).toEqual({
+      name: 'Item 1',
+      stem: 'Item 1 (2)',
+    });
+  });
+
+  it.each([
+    ['a different case', 'CAFÉ'],
+    ['a different Unicode form', 'Cafe\u0301'],
+  ])('takes a stem that differs only in %s as taken', (_, stem) => {
+    const piece: Piece = {
+      id: 'id-1',
+      definition: accented.id,
+      parent: null,
+      order: 0,
+      facets: {},
+      stem,
+    };
+
+    expect(namingOf([piece], accented, null, 0).stem).toBe('Café (2)');
   });
 });
 
@@ -93,6 +155,24 @@ describe('isProject', () => {
     [
       'no facets',
       { title: '', method: 'toy', version: 1, pieces: [{ id: 'id-1', definition: 'item' }] },
+    ],
+    [
+      'a piece with no stem',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', definition: 'item', facets: {} }],
+      },
+    ],
+    [
+      'a piece with an empty stem',
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', definition: 'item', facets: {}, stem: '' }],
+      },
     ],
     [
       'a facet that is not text',

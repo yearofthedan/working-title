@@ -5,7 +5,7 @@ import type { ProjectStore } from '../ports/project-store';
 import { ids } from '../test-helpers/seed/ids';
 import { aProject, beat, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
-import { openProject, startProject } from './project';
+import { openProject, startProject, type OpenProject } from './project';
 
 const rootName = 'Root';
 const names = ['Item 1', 'Item 2'];
@@ -20,6 +20,19 @@ const theItem = toyMethod.rootDefinition.childDefinition!;
 
 const twoItems = (): Project =>
   branch(branch(newProject(toyMethod, ids()), 'id-1', theItem, 'id-2'), 'id-1', theItem, 'id-3');
+
+const twoScenesUnderDifferentBeats = async (): Promise<{
+  readonly store: ProjectStore & { saved: () => Project | undefined };
+  readonly opened: OpenProject;
+}> => {
+  const store = copyingStore();
+  await store.save(aProject(story(beat(), beat())));
+  const first = await openProject(snowflakeExtended, store, addedIds());
+  const [beat1, beat2] = first.root.children;
+  const one = await first.branch(beat1!.id);
+  const { project } = await one.project.branch(beat2!.id);
+  return { store, opened: project };
+};
 
 const copyingStore = (): ProjectStore & { saved: () => Project | undefined } => {
   let kept: Project | undefined;
@@ -169,12 +182,19 @@ describe('opening a project', () => {
 
     expect([one.added, two.added, elsewhere.added]).toEqual(['added-1', 'added-2', 'added-3']);
     expect(store.saved()?.pieces).toEqual([
-      { id: 'id-1', definition: 'root', parent: null, order: 0, facets: {} },
-      { id: 'id-2', definition: 'item', parent: 'id-1', order: 0, facets: {} },
-      { id: 'id-3', definition: 'item', parent: 'id-1', order: 1, facets: {} },
-      { id: 'added-1', definition: 'child', parent: 'id-2', order: 0, facets: {} },
-      { id: 'added-2', definition: 'child', parent: 'id-2', order: 1, facets: {} },
-      { id: 'added-3', definition: 'child', parent: 'id-3', order: 0, facets: {} },
+      { id: 'id-1', definition: 'root', parent: null, order: 0, facets: {}, stem: 'Root' },
+      { id: 'id-2', definition: 'item', parent: 'id-1', order: 0, facets: {}, stem: 'Item 1' },
+      { id: 'id-3', definition: 'item', parent: 'id-1', order: 1, facets: {}, stem: 'Item 2' },
+      { id: 'added-1', definition: 'child', parent: 'id-2', order: 0, facets: {}, stem: 'Child 1' },
+      { id: 'added-2', definition: 'child', parent: 'id-2', order: 1, facets: {}, stem: 'Child 2' },
+      {
+        id: 'added-3',
+        definition: 'child',
+        parent: 'id-3',
+        order: 0,
+        facets: {},
+        stem: 'Child 1 (2)',
+      },
     ]);
   });
 
@@ -204,6 +224,21 @@ describe('opening a project', () => {
     ]);
   });
 
+  it('gives a scene under a second beat the next stem free in the project', async () => {
+    const { store } = await twoScenesUnderDifferentBeats();
+    const pieces = store.saved()?.pieces ?? [];
+    const scenes = pieces.filter(({ definition }) => definition === 'scene');
+
+    expect(scenes.map(({ stem }) => stem)).toEqual(['Scene 1', 'Scene 1 (2)']);
+  });
+
+  it('names a scene for the view by its place under its beat, from the function that gives its stem', async () => {
+    const { opened } = await twoScenesUnderDifferentBeats();
+    const names = opened.root.children.map(({ children }) => children.map(({ name }) => name));
+
+    expect(names).toEqual([['Scene 1'], ['Scene 1']]);
+  });
+
   it("names the root's child and branches the first child under it", async () => {
     const store = copyingStore();
     const opened = await openProject(snowflakeExtended, store, ids());
@@ -215,8 +250,8 @@ describe('opening a project', () => {
     expect(added).toBe('id-2');
     expect(project.root.children.map(({ name }) => name)).toEqual(['Beat 1']);
     expect(store.saved()?.pieces).toEqual([
-      { id: 'id-1', definition: 'story', parent: null, order: 0, facets: {} },
-      { id: 'id-2', definition: 'beat', parent: 'id-1', order: 0, facets: {} },
+      { id: 'id-1', definition: 'story', parent: null, order: 0, facets: {}, stem: 'The story' },
+      { id: 'id-2', definition: 'beat', parent: 'id-1', order: 0, facets: {}, stem: 'Beat 1' },
     ]);
   });
 

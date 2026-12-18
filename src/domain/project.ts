@@ -30,6 +30,7 @@ export interface Piece {
   readonly parent: string | null;
   readonly order: number;
   readonly facets: FacetText;
+  readonly stem: string;
 }
 
 export interface Project {
@@ -39,6 +40,30 @@ export interface Project {
   readonly pieces: readonly Piece[];
 }
 
+const normalised = (name: string): string => name.normalize('NFC').toLowerCase();
+
+const freeStem = (pieces: readonly Piece[], definition: PieceDefinition, name: string): string => {
+  const taken = new Set(
+    pieces
+      .filter((piece) => piece.definition === definition.id)
+      .map((piece) => normalised(piece.stem)),
+  );
+  for (let number = 1; ; number += 1) {
+    const stem = number === 1 ? name : `${name} (${number})`;
+    if (!taken.has(normalised(stem))) return stem;
+  }
+};
+
+export const namingOf = (
+  pieces: readonly Piece[],
+  definition: PieceDefinition,
+  parent: string | null,
+  at: number,
+): { readonly name: string; readonly stem: string } => {
+  const name = parent === null ? definition.label : `${definition.label} ${at + 1}`;
+  return { name, stem: freeStem(pieces, definition, name) };
+};
+
 export const newProject = (method: Method, newId: () => string, title = ''): Project => {
   const root: Piece = {
     id: newId(),
@@ -46,6 +71,7 @@ export const newProject = (method: Method, newId: () => string, title = ''): Pro
     parent: null,
     order: 0,
     facets: {},
+    stem: namingOf([], method.rootDefinition, null, 0).stem,
   };
   return {
     title,
@@ -73,6 +99,8 @@ export const isProject = (value: unknown): value is Project => {
     (piece: Piece) =>
       typeof piece?.id === 'string' &&
       typeof piece.definition === 'string' &&
+      typeof piece.stem === 'string' &&
+      piece.stem !== '' &&
       isFacetText(piece.facets),
   );
 };
@@ -94,16 +122,20 @@ export const branch = (
   parentId: string,
   definition: PieceDefinition,
   id: string,
-): Project => ({
-  ...project,
-  pieces: [
-    ...project.pieces,
-    {
-      id,
-      definition: definition.id,
-      parent: parentId,
-      order: project.pieces.filter((piece) => piece.parent === parentId).length,
-      facets: {},
-    },
-  ],
-});
+): Project => {
+  const order = project.pieces.filter((piece) => piece.parent === parentId).length;
+  return {
+    ...project,
+    pieces: [
+      ...project.pieces,
+      {
+        id,
+        definition: definition.id,
+        parent: parentId,
+        order,
+        facets: {},
+        stem: namingOf(project.pieces, definition, parentId, order).stem,
+      },
+    ],
+  };
+};

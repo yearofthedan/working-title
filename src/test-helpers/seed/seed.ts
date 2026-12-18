@@ -1,4 +1,10 @@
-import type { FacetText, Piece, Project } from '../../domain/project';
+import {
+  namingOf,
+  type FacetText,
+  type Piece,
+  type PieceDefinition,
+  type Project,
+} from '../../domain/project';
 import { snowflakeExtended } from '../../methods/snowflake-extended';
 import type { ProjectStore } from '../../ports/project-store';
 import { ids } from './ids';
@@ -6,14 +12,14 @@ import { ids } from './ids';
 export type SeededProject = Project;
 
 export interface PieceSeed {
-  readonly definition: string;
+  readonly definition: PieceDefinition;
   readonly facets?: FacetText;
   readonly children?: readonly PieceSeed[];
 }
 
-const rootDefinition = snowflakeExtended.rootDefinition.id;
-const beatDefinition = snowflakeExtended.rootDefinition.childDefinition!.id;
-const sceneDefinition = snowflakeExtended.rootDefinition.childDefinition!.childDefinition!.id;
+const rootDefinition = snowflakeExtended.rootDefinition;
+const beatDefinition = rootDefinition.childDefinition!;
+const sceneDefinition = beatDefinition.childDefinition!;
 
 export const story = (...beats: readonly PieceSeed[]): PieceSeed => ({
   definition: rootDefinition,
@@ -33,17 +39,26 @@ const piecesOf = (
   parent: string | null,
   order: number,
   newId: () => string,
+  made: readonly Piece[],
 ): readonly Piece[] => {
   const { definition, facets = {}, children = [] } = seed;
-  const piece: Piece = { id: newId(), definition, parent, order, facets };
-  return [piece, ...children.flatMap((child, at) => piecesOf(child, piece.id, at, newId))];
+  const piece: Piece = {
+    id: newId(),
+    definition: definition.id,
+    parent,
+    order,
+    facets,
+    stem: namingOf(made, definition, parent, order).stem,
+  };
+  const withIt = [...made, piece];
+  return [piece, ...children.flatMap((child, at) => piecesOf(child, piece.id, at, newId, withIt))];
 };
 
 export const aProject = (root: PieceSeed): SeededProject => ({
   title: '',
   method: snowflakeExtended.name,
   version: snowflakeExtended.version,
-  pieces: piecesOf(root, null, 0, ids()),
+  pieces: piecesOf(root, null, 0, ids(), []),
 });
 
 export const inMemory = (): ProjectStore => {
