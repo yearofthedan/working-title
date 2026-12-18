@@ -1,6 +1,6 @@
 import type { PieceView } from '../../application/project';
-import { html } from '../lit';
-import { rootOf } from '../render-template.dom';
+import { html } from '../markup/lit';
+import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
 
 export interface NewVersion {

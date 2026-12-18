@@ -1,5 +1,5 @@
-import { svg } from '../lit';
-import { rootOf } from '../render-template.dom';
+import { svg } from '../markup/lit';
+import { rootOf } from '../markup/render-template.dom';
 
 export const errorIcon = (): SVGSVGElement =>
   rootOf(

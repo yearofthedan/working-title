@@ -190,12 +190,13 @@ archetypes:
         description: Every sentence and label the app shows, in en.ts, typed by strings.ts.
         dir: strings
         exposes: { files: [strings.ts] }
-      icons: { dir: icons, dependencies: [shared], exposes: all }
-      shared: { files: '*.ts', dependencies: ['npm:lit-html'], exposes: all }
+      icons: { dir: icons, dependencies: [markup], exposes: all }
+      markup: { dir: markup, dependencies: ['npm:lit-html'], exposes: all }
+      shared: { files: '*.ts', exposes: all }
       header:
         {
           dir: header,
-          dependencies: [strings, application, shared],
+          dependencies: [strings, application, markup],
           exposes: { files: [header.dom.ts] },
         }
       components:
