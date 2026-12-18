@@ -33,7 +33,7 @@ lit-html turns a template into elements; [record 9](0009-how-the-graph-is-drawn.
 ## Consequences
 
 - A word written in a template is refused by the strings lint, so the strings file stays the only place a word is written.
-- A spike reported that a loop of bindings dropped the space between the card's paired keys, caught only by `e2e/the-keys-on-the-current-card.spec.ts` (not re-measured here).
+- lit puts a marker comment around each binding, so the spaces in text read as one name or description are characters in the template that writes it, and the card's keys line is one flat template with them in it.
 - lit-html is imported from `src/ui/markup/lit.ts` alone, so a version change, or replacing it, touches one file.
 
 ## Holds while
@@ -42,4 +42,4 @@ lit-html turns a template into elements; [record 9](0009-how-the-graph-is-drawn.
 - Checked: building 300 cards takes 2.3–4.2 ms through lit-html and 1.2–3.8 ms by hand (the same probe, one process per run), both far inside the movement target. Wrong if a built app at the design size misses 100 ms.
 - Checked: lit-html resolves to itself and `@types/trusted-types` alone, which is type-only, so the app's runtime dependency count moves by one (the same probe). Wrong once the resolution brings in a runtime package, which puts the integrity row of [architecture](../architecture.md#for-the-code) in front of the builder.
 - Decided: the graph is drawn in absolute-positioned HTML the UI computes, with no framework ([record 9](0009-how-the-graph-is-drawn.md)). Wrong if a framework is adopted for the graph.
-- Assumed: a flat template keeps the space between two adjacent bindings in text read as one name or description. A fully static probe, `<p class="keys"><kbd>←</kbd> <kbd>→</kbd> along</p>`, read "← → along"; the card's conversion is what tests adjacent bindings. Wrong if the keys journey fails over a missing space.
+- Checked: the card's keys line keeps the spaces in its described text, as one flat template and as the spike's loop of bindings reconstructed, so the spike's report of a dropped space is not reproduced; the approved card scenario ([`beside-the-graph.approved.md`](../../src/ui/project/scenarios/beside-the-graph.approved.md)) and [`the-keys-on-the-current-card`](../../e2e/the-keys-on-the-current-card.spec.ts) check it. Wrong if a missing space reaches the description.
