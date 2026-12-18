@@ -1,5 +1,7 @@
 import type { FolderChooser, ProjectsFolder } from '../../../application/projects-folder';
 import { errorIcon } from '../../icons/error.dom';
+import { html } from '../../markup/lit';
+import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
 import { refusalFor } from './projects-folder';
 
@@ -12,24 +14,20 @@ export interface ProjectsFolderQuestion {
   readonly element: HTMLElement;
 }
 
-const paragraph = (text: string): HTMLParagraphElement => {
-  const said = document.createElement('p');
-  said.textContent = text;
-  return said;
-};
-
 export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolderQuestion => {
-  const element = document.createElement('section');
-  element.className = 'projects-folder';
-  const name = document.createElement('h2');
-  name.id = 'projects-folder-heading';
-  name.textContent = strings.projectsFolder.heading;
-  element.setAttribute('aria-labelledby', name.id);
-  const choose = document.createElement('button');
-  choose.type = 'button';
-  choose.textContent = strings.projectsFolder.chooseAFolder;
-  const refusal = paragraph('');
-  refusal.setAttribute('role', 'alert');
+  const element = rootOf(
+    html`<section class="projects-folder" aria-labelledby="projects-folder-heading">
+      <h2 id="projects-folder-heading">${strings.projectsFolder.heading}</h2>
+      <p>${strings.projectsFolder.whatWorkingTitleIs}</p>
+      <p>${strings.projectsFolder.whereProjectsAreKept}</p>
+      <button type="button">${strings.projectsFolder.chooseAFolder}</button>
+      <p role="alert"></p>
+      <p>${strings.projectsFolder.chromeWillAsk}</p>
+    </section>`,
+    HTMLElement,
+  );
+  const choose = element.querySelector('button')!;
+  const refusal = element.querySelector('p[role="alert"]')!;
 
   const chooseTheFolder = async (): Promise<void> => {
     const choice = await hooks.chooser.choose();
@@ -56,14 +54,6 @@ export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolder
   };
 
   choose.addEventListener('click', () => void chooseTheFolder());
-  element.append(
-    name,
-    paragraph(strings.projectsFolder.whatWorkingTitleIs),
-    paragraph(strings.projectsFolder.whereProjectsAreKept),
-    choose,
-    refusal,
-    paragraph(strings.projectsFolder.chromeWillAsk),
-  );
 
   return { element };
 };
