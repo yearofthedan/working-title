@@ -56,5 +56,5 @@ The **core** terms below name things every method has. They are the only words i
 | Focus | The element the keyboard acts on | |
 | Next move | Something the writer can do from the current piece: a stage whose needs are filled, or a tag no child carries yet | |
 | Replan | Revisit the plan after drafting: the pieces upstream of the current piece and the pieces linked to it | |
-| Notification | A quiet line beside the heading that tells the writer something about the app itself, with a way to act on it | |
+| Notification | A quiet line beside the heading that tells the writer something about the app itself, with a way to act on it | banner, popup |
 | New version | A build of the app that has installed in the browser beside the one running and does not run until the writer moves onto it | update, release |
