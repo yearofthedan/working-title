@@ -23,13 +23,13 @@ Which copy of the writer's work does the app trust, the browser's or the project
 
 ## Decision
 
-Every change is saved in the browser first and written to the project's folder in the background. The app reads the folder only to restore a project its browser storage no longer holds. Before it writes a piece, the app checks that the file still holds what it last wrote there, and a file holding anything else is never overwritten.
+Every change is saved in the browser first and written to the project's folder in the background. The app reads the folder to restore a project its browser storage no longer holds, and, where it kept the folder's handle, to check before it writes that the folder still names the same project and method. Before it writes a piece, the app checks that the file still holds what it last wrote there, and a file holding anything else is never overwritten.
 
 Readable prose and words never lost decided it. Reading the folder back served editing the files elsewhere, which is not offered, and costs a read of every file on every open and a way to settle a piece changed in both places. The folder as the only store saves nothing while access has lapsed. A native shell meets every force, but a second app to build and ship is more than one builder can carry ([record 1](0001-whether-the-app-runs-a-server.md)).
 
 ## Consequences
 
-Typing never waits on the file system. The app keeps, per piece, the text it last wrote, so it can tell its own writes from a file changed elsewhere, and a changed file stops the app writing that piece until the writer settles it. Edits made to the files elsewhere are not taken in. Other browsers cannot keep work in a folder.
+Typing never waits on the file system. The app keeps, per piece, a digest of the text it last wrote, so it can tell its own writes from a file changed elsewhere, and a changed file stops the app writing that piece until the writer settles it. Edits made to the files elsewhere are not taken in. Other browsers cannot keep work in a folder.
 
 ## Holds while
 

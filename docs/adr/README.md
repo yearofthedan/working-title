@@ -13,7 +13,7 @@ How to decide whether a choice needs a record, and how to write or reassess one:
 | [7](0007-what-runs-specs-of-the-built-app-in-a-browser.md) | What runs specs of the built app in a browser | Playwright |
 | [8](0008-how-tests-show-what-the-writer-sees.md) | How tests show what the writer sees | Scenario files, played and approved |
 | [9](0009-how-the-graph-is-drawn.md) | How the graph is drawn | Absolute-positioned HTML, no framework or layout library |
-| [11](0011-which-copy-of-the-work-the-app-trusts.md) | Which copy of the work the app trusts | The browser first, written to the folder in the background; the folder read only to restore |
+| [11](0011-which-copy-of-the-work-the-app-trusts.md) | Which copy of the work the app trusts | The browser first, written to the folder in the background; the folder read to restore, and to check the folder it kept |
 | [12](0012-which-format-holds-the-prose.md) | Which format holds the prose | Markdown, with a documented extension where it has no syntax |
 | [13](0013-where-knowledge-of-the-page-sits-in-test-code.md) | Where knowledge of the page sits in test code | The DSL, over one driver interface with an implementation per runner |
 | [14](0014-how-a-projects-folder-is-laid-out.md) | How a project's folder is laid out | A file per piece, in flat folders by type, its structure in its frontmatter |
