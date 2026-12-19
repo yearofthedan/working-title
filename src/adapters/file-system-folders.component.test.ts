@@ -232,24 +232,39 @@ describe('writing a piece into the project’s folder', () => {
     ]);
   });
 
-  it('replaces a file holding a digest the app wrote, and gives the digest of what it holds now', async () => {
+  it('replaces a file whose text the app wrote, and gives the digest of the text the file holds now', async () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
     const written = await folder.write(aBeat(), []);
+    const pending = await digestOf('text the app recorded as pending');
 
-    const changed = await folder.write(aBeat({ order: 3 }), [written]);
+    const changed = await folder.write(aBeat({ order: 3 }), [written, pending]);
 
     expect(changed).not.toBe(written);
     expect(await digestOf(await theBeatFileIn(onDisk))).toBe(changed);
   });
 
-  it('refuses a file holding a digest the app never wrote, and leaves it alone', async () => {
+  it('replaces a file holding the text the app recorded as pending', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    const pending = await folder.write(aBeat(), []);
+    const written = await digestOf('text the app wrote before that');
+
+    const changed = await folder.write(aBeat({ order: 3 }), [written, pending]);
+
+    expect(await digestOf(await theBeatFileIn(onDisk))).toBe(changed);
+  });
+
+  it('refuses a file whose text the app did not write, and leaves it alone', async () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
     await theWriterWroteTheBeat(onDisk);
 
     await expect(
-      folder.write(aBeat(), [await digestOf('text the app wrote elsewhere')]),
+      folder.write(aBeat(), [
+        await digestOf('text the app wrote elsewhere'),
+        await digestOf('text the app was about to write elsewhere'),
+      ]),
     ).rejects.toBeInstanceOf(FolderFileNotOurs);
 
     expect(await theBeatFileIn(onDisk)).toBe('the writer’s own text');

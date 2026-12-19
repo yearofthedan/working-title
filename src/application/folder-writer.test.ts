@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { createHash } from 'node:crypto';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { branch, elaborate, newProject, recorded, type Project } from '../domain/project';
 import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
@@ -186,30 +187,48 @@ describe('writing a piece as the writer types', () => {
   });
 
   it('writes one piece’s changes one after another, the last text winning', async () => {
-    const timer = aFakeTimer();
-    const asked = Promise.withResolvers<void>();
-    const release = Promise.withResolvers<void>();
-    const folder = aFolder(timer, async () => {
-      asked.resolve();
-      await release.promise;
+    const digests = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (_, data) => {
+      const hashed = createHash('sha256').update(new TextDecoder().decode(data), 'utf8').digest();
+      const held = new ArrayBuffer(hashed.byteLength);
+      new Uint8Array(held).set(hashed);
+      return held;
     });
-    const { writer, project, setProject } = aWriter({ folder, timer });
+    try {
+      const timer = aFakeTimer();
+      const asked = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      let active = 0;
+      let mostActive = 0;
+      const folder = aFolder(timer, async () => {
+        active += 1;
+        mostActive = Math.max(mostActive, active);
+        asked.resolve();
+        await release.promise;
+        active -= 1;
+      });
+      const { writer, project, setProject } = aWriter({ folder, timer });
 
-    writer.changed('id-2');
-    timer.advance(2000);
-    await asked.promise;
-    setProject(elaborate(project(), 'id-2', 'title', 'typed while the write was in flight'));
-    writer.changed('id-2');
-    timer.advance(2000);
+      writer.changed('id-2');
+      timer.advance(2000);
+      await asked.promise;
+      setProject(elaborate(project(), 'id-2', 'title', 'typed while the write was in flight'));
+      writer.changed('id-2');
+      timer.advance(2000);
+      // shortcut: 20 microtask hops stand in for "let a write started at the deadline reach the folder"; raise them if the writer's chain grows
+      for (let hop = 0; hop < 20; hop += 1) await Promise.resolve();
 
-    release.resolve();
-    await writer.settled();
+      release.resolve();
+      await writer.settled();
 
-    expect(folder.writes).toHaveLength(2);
-    expect(folder.writes[1]?.text).toContain('typed while the write was in flight');
+      expect(mostActive).toBe(1);
+      expect(folder.writes).toHaveLength(2);
+      expect(folder.writes[1]?.text).toContain('typed while the write was in flight');
+    } finally {
+      digests.mockRestore();
+    }
   });
 
-  it('returns at once from a change while a write never settles', async () => {
+  it('returns at once from a change while a write has not settled', async () => {
     const timer = aFakeTimer();
     const asked = Promise.withResolvers<void>();
     const folder = aFolder(timer, () => {
@@ -328,8 +347,8 @@ describe('a write that cannot go through', () => {
     ['a file the platform holds a folder at', new DOMException('held', 'TypeMismatchError')],
   ])('marks the piece failed where the write fails with %s', async (_, refused) => {
     const timer = aFakeTimer();
-    const folder = aFolder(timer, (piece) => {
-      if (piece.id === 'id-2') throw refused;
+    const folder = aFolder(timer, () => {
+      throw refused;
     });
     const { writer } = aWriter({ folder, timer });
 
@@ -350,7 +369,7 @@ describe('a write that cannot go through', () => {
     expect(folder.writes).toEqual([]);
   });
 
-  it('leaves a piece waiting where the write fails for a reason the app may recover from', async () => {
+  it('keeps a piece waiting where the folder refused the write for now', async () => {
     const timer = aFakeTimer();
     const folder = aFolder(timer, () => {
       throw new DOMException('the writer did not allow it', 'NotAllowedError');
@@ -383,7 +402,45 @@ describe('a write that cannot go through', () => {
     expect(writer.stateOf('id-2')).toBe('written');
   });
 
-  it('writes again after a record that failed, because the pending digest is ours', async () => {
+  it('writes the text again when the file may hold a write whose record was lost', async () => {
+    const timer = aFakeTimer();
+    const folder = aFolder(timer);
+    let project = aProjectWithTwoItems();
+    let records = 0;
+    const record = async (change: WriteChange): Promise<void> => {
+      records += 1;
+      if (records === 4) throw new Error('the store would not save');
+      project = recorded(project, change.pieceId, change);
+    };
+    const writer = folderWriter({
+      method: toyMethod,
+      folder: folder.folder,
+      project: () => project,
+      record,
+      timer,
+    });
+
+    project = elaborate(project, 'id-2', 'title', 'the first text');
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    project = elaborate(project, 'id-2', 'title', 'the second text');
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    project = elaborate(project, 'id-2', 'title', 'the first text');
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(folder.writes).toHaveLength(3);
+    expect(folder.files.get('item/Item 1.md')).toContain('the first text');
+    expect(writer.stateOf('id-2')).toBe('written');
+  });
+
+  it('writes again after a record that failed, since the file holds the digest recorded as pending', async () => {
     const timer = aFakeTimer();
     const folder = aFolder(timer);
     let project = aProjectWithTwoItems();

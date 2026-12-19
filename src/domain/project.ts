@@ -180,5 +180,13 @@ export const branch = (
 
 export const recorded = (project: Project, pieceId: string, write: PieceWrite): Project => ({
   ...project,
-  pieces: project.pieces.map((piece) => (piece.id === pieceId ? { ...piece, ...write } : piece)),
+  pieces: project.pieces.map((piece) =>
+    piece.id === pieceId
+      ? {
+          ...piece,
+          ...(write.pending === undefined ? {} : { pending: write.pending }),
+          ...(write.written === undefined ? {} : { written: write.written }),
+        }
+      : piece,
+  ),
 });

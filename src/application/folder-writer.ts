@@ -84,9 +84,10 @@ const documentOf = (definition: PieceDefinition, piece: Piece): PieceDocument =>
 const oursOf = (piece: Piece): readonly string[] =>
   [piece.written, piece.pending].filter((digest): digest is string => digest !== undefined);
 
-const one = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
+const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
   const digest = await digestOf(pieceFileText(document));
-  if (digest === piece.written) return;
+  const fileMayHold = piece.pending ?? piece.written;
+  if (digest === piece.written && fileMayHold === piece.written) return;
   await held.record({ pieceId: piece.id, pending: digest });
   await held.record({
     pieceId: piece.id,
@@ -108,7 +109,7 @@ const start = (held: Held, pieceId: string): void => {
   state.at = undefined;
   state.started = (async (): Promise<void> => {
     try {
-      await one(held, piece, document);
+      await writePiece(held, piece, document);
     } catch (error) {
       if (permanent(error)) {
         state.failed = true;

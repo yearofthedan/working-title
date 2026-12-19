@@ -33,11 +33,13 @@ const withTwoItems = (): Project =>
 
 const accented: PieceDefinition = { id: 'accented', label: 'Café', facets: [] };
 
-const aStoredPiece = (stem: string, sync: object = {}): unknown => ({
+const aStoredPiece = (stem: string, overrides: object = {}): unknown => ({
   title: '',
   method: 'toy',
   version: 1,
-  pieces: [{ id: 'id-1', definition: 'item', parent: null, order: 0, facets: {}, stem, ...sync }],
+  pieces: [
+    { id: 'id-1', definition: 'item', parent: null, order: 0, facets: {}, stem, ...overrides },
+  ],
 });
 
 describe('newProject', () => {
@@ -117,6 +119,9 @@ describe('recording a write', () => {
       { ...everyPiece[1], pending: 'the pending digest' },
       everyPiece[2],
     ]);
+    expect(
+      recorded(withTwoItems(), 'id-2', { pending: 'the pending digest' }).pieces[1],
+    ).not.toHaveProperty('written');
   });
 
   it('records a written digest on the piece it names, leaving every other piece alone', () => {
@@ -125,6 +130,18 @@ describe('recording a write', () => {
       everyPiece[1],
       { ...everyPiece[2], written: 'the written digest' },
     ]);
+    expect(
+      recorded(withTwoItems(), 'id-3', { written: 'the written digest' }).pieces[2],
+    ).not.toHaveProperty('pending');
+  });
+
+  it('records only what was written, not the piece the change names', () => {
+    const change = { pieceId: 'id-2', written: 'the written digest' };
+
+    const typed = recorded(withTwoItems(), change.pieceId, change);
+
+    expect(typed.pieces[1]!.written).toBe('the written digest');
+    expect(typed.pieces[1]).not.toHaveProperty('pieceId');
   });
 
   it('keeps what the piece already held', () => {
@@ -239,7 +256,7 @@ describe('isProject', () => {
     expect(isProject(aStoredPiece('a'.repeat(255)))).toBe(true);
   });
 
-  it('reads a project whose pieces hold the digests of what was written', () => {
+  it('reads a project whose pieces hold the digests of what was written and what is about to be', () => {
     expect(isProject(aStoredPiece('Item 1', { written: 'a digest', pending: 'another' }))).toBe(
       true,
     );
@@ -260,7 +277,12 @@ describe('isProject', () => {
     ],
     [
       'a piece with no definition',
-      { title: '', method: 'toy', version: 1, pieces: [{ id: 'id-1', facets: {} }] },
+      {
+        title: '',
+        method: 'toy',
+        version: 1,
+        pieces: [{ id: 'id-1', stem: 'Item 1', facets: {} }],
+      },
     ],
     [
       'no facets',
@@ -283,29 +305,7 @@ describe('isProject', () => {
     ['a piece whose written digest is not text', aStoredPiece('Item 1', { written: 7 })],
     ['a piece whose pending digest is not text', aStoredPiece('Item 1', { pending: null })],
     ['facets that are text', aStoredPiece('Item 1', { facets: 'a sentence' })],
-    ['facets that are nothing', aStoredPiece('Item 1', { facets: null })],
-    [
-      'a facet that is not text beside a stem',
-      aStoredPiece('Item 1', { facets: { note: { a: 1 } } }),
-    ],
-    [
-      'a piece with no definition beside a stem',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', stem: 'Item 1', facets: {} }],
-      },
-    ],
-    [
-      'a facet that is not text',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: { note: { a: 1 } } }],
-      },
-    ],
+    ['a facet that is not text', aStoredPiece('Item 1', { facets: { note: { a: 1 } } })],
     ['no method', { title: '', version: 1, pieces: [] }],
     ['no version', { title: '', method: 'toy', pieces: [] }],
     ['no title', { method: 'toy', version: 1, pieces: [] }],
@@ -313,15 +313,7 @@ describe('isProject', () => {
     ['a method that is not text', { title: '', method: 7, version: 1, pieces: [] }],
     ['a version that is not a number', { title: '', method: 'toy', version: '1', pieces: [] }],
     ['a piece that is nothing', { title: '', method: 'toy', version: 1, pieces: [null] }],
-    [
-      'facets that are nothing',
-      {
-        title: '',
-        method: 'toy',
-        version: 1,
-        pieces: [{ id: 'id-1', definition: 'item', facets: null }],
-      },
-    ],
+    ['facets that are nothing', aStoredPiece('Item 1', { facets: null })],
     [
       'a piece the writer filled in beside one that names no definition',
       {
