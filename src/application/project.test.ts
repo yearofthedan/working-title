@@ -101,6 +101,19 @@ describe('opening a project', () => {
     expect(read.longFacets.map(({ id }) => id)).toEqual(['body']);
   });
 
+  it('refuses to read a piece the project does not have', async () => {
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+
+    expect(() => opened.read('id-9')).toThrow('the project has no piece id-9');
+  });
+
+  it('mints its own ids when it is opened with no id maker', async () => {
+    const one = await openProject(toyMethod, storeOf());
+    const other = await openProject(toyMethod, storeOf());
+
+    expect(one.root.id).not.toBe(other.root.id);
+  });
+
   it('saves the text typed into a long facet and reads it back on the next open', async () => {
     const store = copyingStore();
     await store.save(twoItems());
@@ -299,6 +312,27 @@ describe('starting a project', () => {
 
     expect(opened.folder).toBe(aFolder);
   });
+
+  it('mints the story’s id when it is started with no id maker', async () => {
+    const one = await startProject(
+      toyMethod,
+      copyingStore(),
+      'The Ferryman',
+      aFolder,
+      undefined,
+      aFakeTimer(),
+    );
+    const other = await startProject(
+      toyMethod,
+      copyingStore(),
+      'The Ferryman',
+      aFolder,
+      undefined,
+      aFakeTimer(),
+    );
+
+    expect(one.root.id).not.toBe(other.root.id);
+  });
 });
 
 describe('writing the pieces as the writer works', () => {
@@ -357,6 +391,12 @@ describe('writing the pieces as the writer works', () => {
       opened.elaborate('id-2', 'title', 'typed while a write hangs'),
     ).resolves.toBeUndefined();
     await expect(opened.branch('id-2')).resolves.toMatchObject({ added: 'added-1' });
+  });
+
+  it('reports a piece of a project with no folder as written', async () => {
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+
+    expect(opened.stateOf('id-2')).toBe('written');
   });
 
   it('writes every piece of a project opened with a folder, reporting it waiting until its file holds it', async () => {
