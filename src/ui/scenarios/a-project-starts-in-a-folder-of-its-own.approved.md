@@ -53,6 +53,15 @@ Then the new project's files are in a folder "The Ferryman 2" beside it
     method: snowflake-extended
     version: 2
     ---
+  - folder "story":
+    - file "The story.md":
+      ---
+      id: "placeholder_id_1"
+      definition: "story"
+      parent: null
+      order: 0
+      ---
+      ## One-sentence summary
 But the files in "The Ferryman" are as they were
 - folder "The Ferryman":
   - file "project.md":

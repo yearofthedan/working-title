@@ -1,12 +1,14 @@
 import type { DirectoryPicker } from '../../adapters/file-system-folders';
-import { startApp, type StartUp } from '../../app';
+import { startApp, type StartedApp, type StartUp } from '../../app';
 import type { ProjectStore } from '../../ports/project-store';
 import type { NewVersion } from '../../ui/notification/notification.dom';
 import { inMemory } from '../seed/seed';
+import { aDrivenTimer } from './driven-timer';
 
-const stops = new Map<ParentNode, () => void>();
+const apps = new Map<ParentNode, StartedApp>();
 
 let store: ProjectStore = inMemory();
+let clock = aDrivenTimer();
 
 export interface Staging {
   readonly store?: ProjectStore;
@@ -15,8 +17,15 @@ export interface Staging {
 }
 
 export const stopTheApp = (): void => {
-  for (const stop of stops.values()) stop();
-  stops.clear();
+  for (const app of apps.values()) app.stop();
+  apps.clear();
+};
+
+export const settleTheWriting = async (page: ParentNode = document): Promise<void> => {
+  for (;;) {
+    await apps.get(page)?.settled();
+    if (!clock.fire()) return;
+  }
 };
 
 export const openTheApp = async (
@@ -24,11 +33,17 @@ export const openTheApp = async (
   on: Staging = {},
   picker?: DirectoryPicker,
 ): Promise<void> => {
-  stops.get(page)?.();
+  apps.get(page)?.stop();
+  clock = aDrivenTimer();
   if (on.store !== undefined) store = on.store;
-  stops.set(
+  apps.set(
     page,
-    await startApp(page, { store, newVersion: on.newVersion, picker, timer: on.timer }),
+    await startApp(page, {
+      store,
+      newVersion: on.newVersion,
+      picker,
+      timer: on.timer ?? clock.timer,
+    }),
   );
 };
 

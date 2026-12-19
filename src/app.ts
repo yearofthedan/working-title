@@ -17,7 +17,12 @@ export interface StartUp {
   readonly timer?: Timer;
 }
 
-export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise<() => void> => {
+export interface StartedApp {
+  stop(): void;
+  settled(): Promise<void>;
+}
+
+export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise<StartedApp> => {
   const { newVersion, store = projectStore(), picker = window, timer = realTimer } = startUp;
 
   const main = root.querySelector<HTMLElement>('main');
@@ -81,10 +86,13 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   else
     await showTheProject(await openProject(snowflakeExtended, store, undefined, undefined, timer));
 
-  return () => {
-    keys.abort();
-    app?.stop();
-    heading?.remove();
-    notification?.remove();
+  return {
+    settled: () => app?.settled() ?? Promise.resolve(),
+    stop: () => {
+      keys.abort();
+      app?.stop();
+      heading?.remove();
+      notification?.remove();
+    },
   };
 };

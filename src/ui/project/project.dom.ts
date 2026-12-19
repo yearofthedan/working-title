@@ -12,6 +12,7 @@ export interface ProjectHooks {
 export interface ProjectScreen {
   keys(event: KeyboardEvent): void;
   stop(): void;
+  settled(): Promise<void>;
 }
 
 export const renderProject = async (
@@ -79,6 +80,7 @@ export const renderProject = async (
 
   return {
     keys,
+    settled: () => held.settled(),
     stop: () => {
       graph.stop();
       graph.element.remove();

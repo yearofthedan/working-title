@@ -36,6 +36,7 @@ export interface OpenProject {
   readonly root: PieceView;
   readonly folder?: ProjectFolder;
   readonly stateOf: (pieceId: string) => PieceState;
+  readonly settled: () => Promise<void>;
   readonly read: (pieceId: string) => PieceView;
   readonly elaborate: (pieceId: string, facetId: string, text: string) => Promise<void>;
   readonly branch: (
@@ -111,6 +112,7 @@ export const openProject = async (
     root: listed(project, method),
     folder,
     stateOf: (pieceId) => writing?.stateOf(pieceId) ?? 'written',
+    settled: () => writing?.settled() ?? Promise.resolve(),
 
     read: (pieceId) => {
       const found = pieceIn(listed(project, method), pieceId);

@@ -10,9 +10,12 @@ import { theProjectsFolder } from '../../test-helpers/folders';
 
 declare const __SCENARIO_APPROVE__: string;
 
-const runnerFor = (driver: Driver, approving: boolean): Runner => ({
+const runnerFor = (driver: Driver, approving: boolean, settled?: () => Promise<void>): Runner => ({
   tree: (markFocus) => driver.tree(markFocus),
-  folder: async () => printing(await theEntriesIn(await theProjectsFolder())),
+  folder: async () => {
+    await settled?.();
+    return printing(await theEntriesIn(await theProjectsFolder()));
+  },
   ...(approving
     ? {
         read: async (where: string) => browser.server.commands.readFile(where),
@@ -27,6 +30,7 @@ export const playScenarioFiles = (
   files: Record<string, string>,
   driver: () => Driver,
   steps: (driver: Driver) => Readonly<Record<string, StepAction>>,
+  settled?: () => Promise<void>,
 ): void => {
   for (const [key, text] of Object.entries(files)) {
     const path = key.replace(/^\//, '');
@@ -37,7 +41,7 @@ export const playScenarioFiles = (
       for (const { behaviour } of readScenarioFile(text).scenarios) {
         it(behaviour, async () => {
           const d = driver();
-          await playScenarios({ path, text }, runnerFor(d, approving), steps(d), {
+          await playScenarios({ path, text }, runnerFor(d, approving, settled), steps(d), {
             only: behaviour,
             ...(approving ? { approve: true } : {}),
           });

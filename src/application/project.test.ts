@@ -399,6 +399,23 @@ describe('writing the pieces as the writer works', () => {
     expect(opened.stateOf('id-2')).toBe('written');
   });
 
+  it('settles a project with no folder', async () => {
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+
+    await expect(opened.settled()).resolves.toBeUndefined();
+  });
+
+  it('settles the writes the writer has already started', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), folder.folder, timer);
+    timer.advance(2000);
+
+    await opened.settled();
+
+    expect(folder.writes).toHaveLength(3);
+  });
+
   it('writes every piece of a project opened with a folder, reporting it waiting until its file holds it', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
