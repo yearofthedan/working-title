@@ -84,7 +84,7 @@ const copyOfTheBuild = async (): Promise<{
   const dir = mkdtempSync(join(tmpdir(), 'working-title-'));
   const remove = () => rmSync(dir, { recursive: true, force: true });
   cpSync(join(process.cwd(), 'dist'), dir, { recursive: true });
-  const server = spawn('vp', ['preview', '--outDir', dir, '--port', '0'], {
+  const server = spawn('vp', ['preview', '--outDir', dir, '--port', '0', '--bypass-lock'], {
     stdio: ['ignore', 'pipe', 'inherit'],
     detached: true,
   });
