@@ -3,12 +3,10 @@ import { startApp, type StartedApp, type StartUp } from '../../app';
 import type { ProjectStore } from '../../ports/project-store';
 import type { NewVersion } from '../../ui/notification/notification.dom';
 import { inMemory } from '../seed/seed';
-import { aDrivenTimer } from './driven-timer';
 
 const apps = new Map<ParentNode, StartedApp>();
 
 let store: ProjectStore = inMemory();
-let clock = aDrivenTimer();
 
 export interface Staging {
   readonly store?: ProjectStore;
@@ -21,11 +19,8 @@ export const stopTheApp = (): void => {
   apps.clear();
 };
 
-export const settleTheWriting = async (page: ParentNode = document): Promise<void> => {
-  for (;;) {
-    await apps.get(page)?.settled();
-    if (!clock.fire()) return;
-  }
+export const awaitTheWritesInFlight = async (page: ParentNode = document): Promise<void> => {
+  await apps.get(page)?.settled();
 };
 
 export const openTheApp = async (
@@ -34,7 +29,6 @@ export const openTheApp = async (
   picker?: DirectoryPicker,
 ): Promise<void> => {
   apps.get(page)?.stop();
-  clock = aDrivenTimer();
   if (on.store !== undefined) store = on.store;
   apps.set(
     page,
@@ -42,7 +36,7 @@ export const openTheApp = async (
       store,
       newVersion: on.newVersion,
       picker,
-      timer: on.timer ?? clock.timer,
+      timer: on.timer,
     }),
   );
 };

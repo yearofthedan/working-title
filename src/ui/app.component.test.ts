@@ -6,7 +6,7 @@ import { playScenarioFiles } from './project/test-helpers/scenario-entry';
 import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
 import { theProjectsFolderName } from './test-helpers/folders';
 import { thePage } from '../test-helpers/staging/staging';
-import { settleTheWriting } from '../test-helpers/staging/the-app';
+import { settleTheWriting } from './test-helpers/settling';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
 import { theCard } from './project/graph/card/card.page-object';
 import { yourProjects } from './your-projects/your-projects.page-object';

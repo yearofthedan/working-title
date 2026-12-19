@@ -2,7 +2,6 @@ import type { Driver, Opening } from '../test-helpers/drivers/driver';
 import type { Entry, FileEntry } from '../test-helpers/folders/folder';
 import { theEntriesIn } from '../test-helpers/folders/folders';
 import type { SeededProject } from '../test-helpers/seed/seed';
-import { settleTheWriting } from '../test-helpers/staging/the-app';
 import {
   reporting,
   reportingFocus,
@@ -10,6 +9,7 @@ import {
   type StepAction,
 } from '../test-helpers/runner/steps';
 import { theProjectsFolder } from './test-helpers/folders';
+import { settleTheWriting } from './test-helpers/settling';
 import {
   projectSeesOn,
   projectSteps,
@@ -91,6 +91,7 @@ export const appSeesOn = (driver: Driver): AppSees => ({
   },
   filesInTheFolder: async (name) => reporting({ role: 'folder', name }),
   theFileThatReads: async (text) => {
+    // shortcut: finds the file by its text, not by the piece the step names, so only the recorded block says which file it is; name the file from the piece once a piece's file can be named from it.
     await settleTheWriting();
     const reading = (await theEntriesIn(await theProjectsFolder()))
       .flatMap(filesIn)
@@ -98,7 +99,7 @@ export const appSeesOn = (driver: Driver): AppSees => ({
     const [only] = reading;
     if (reading.length !== 1 || only === undefined) {
       throw new Error(
-        `${reading.length} files in the writer’s folder read ${JSON.stringify(text)}`,
+        `expected one file in the projects folder to read ${JSON.stringify(text)}, and ${reading.length} do`,
       );
     }
     return reporting({ role: 'file', name: only.name });

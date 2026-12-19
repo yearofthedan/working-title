@@ -6,6 +6,7 @@ import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/f
 import { thePage } from '../test-helpers/staging/staging';
 import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
+import { onADrivenClock } from './test-helpers/settling';
 import { type NewVersion } from './notification/notification.dom';
 import {
   appSeesOn,
@@ -26,7 +27,7 @@ const stagingTheAppAt = async (
 ): Promise<void> => {
   await anEmptyFolderNamed(theProjectsFolderName);
   await thePage(width);
-  await openTheApp(document, on, aPickerGivingWhatIsStaged(where));
+  await openTheApp(document, onADrivenClock(on), aPickerGivingWhatIsStaged(where));
 };
 
 const theFolderThePickerGives = (): readonly string[] => [theProjectsFolderName];

@@ -345,6 +345,7 @@ describe('writing the pieces as the writer works', () => {
 
     await opened.elaborate('id-2', 'title', 'Hollis wants more than she has');
     timer.advance(1999);
+    await opened.settled();
     expect(folder.writes).toHaveLength(3);
 
     timer.advance(1);
@@ -399,7 +400,7 @@ describe('writing the pieces as the writer works', () => {
     expect(opened.stateOf('id-2')).toBe('written');
   });
 
-  it('settles a project with no folder', async () => {
+  it('settles at once when the project has no folder', async () => {
     const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
 
     await expect(opened.settled()).resolves.toBeUndefined();
@@ -416,7 +417,7 @@ describe('writing the pieces as the writer works', () => {
     expect(folder.writes).toHaveLength(3);
   });
 
-  it('writes every piece of a project opened with a folder, reporting it waiting until its file holds it', async () => {
+  it('writes every piece of a project opened with a folder, and reports a piece waiting until its file holds it', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
     const opened = await openProject(
@@ -439,7 +440,7 @@ describe('writing the pieces as the writer works', () => {
     expect(opened.stateOf('id-1')).toBe('written');
   });
 
-  it('writes the story of a project it starts into the project’s folder', async () => {
+  it('writes a started project’s story into its folder, and saves the digest the file was written with', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
     const store = copyingStore();
