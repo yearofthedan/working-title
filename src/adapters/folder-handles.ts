@@ -20,7 +20,7 @@ const asked = <Value>(request: IDBRequest<Value>): Promise<Value> => {
   return promise;
 };
 
-// shortcut: the store keeps the handle best-effort, since losing it costs the writer a folder they choose again and nothing else; upgrade when the writer is told the folder could not be remembered.
+// shortcut: a handle the browser fails to keep is dropped without a word, so after a reload the project's folder stops being written while the browser copy keeps saving; upgrade when the writer is told and can choose the folder again.
 const inDatabase = async <Value>(
   factory: IDBFactory,
   mode: IDBTransactionMode,
