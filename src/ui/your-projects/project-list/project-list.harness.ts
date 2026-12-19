@@ -1,11 +1,11 @@
-import type { ProjectFolder, ProjectsFolder } from '../../../application/projects-folder';
+import type { ProjectsFolder, StartedProject } from '../../../application/projects-folder';
 import { aProjectsFolder } from './test-helpers/folders';
 import { root } from '../../test-helpers/staging';
 import { renderProjectList } from './project-list.dom';
 
 export interface Staged {
   readonly folder?: ProjectsFolder;
-  readonly start?: (title: string, folder: ProjectFolder) => Promise<void>;
+  readonly start?: (title: string, started: StartedProject) => Promise<void>;
 }
 
 export const mountProjectList = (staged: Staged = {}): void => {

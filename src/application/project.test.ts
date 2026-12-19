@@ -8,9 +8,10 @@ import { ids } from '../test-helpers/seed/ids';
 import { aProject, beat, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
 import { openProject, startProject, type OpenProject } from './project';
-import type { ProjectFolder } from './projects-folder';
+import type { ProjectFolder, StartedProject } from './projects-folder';
 
 const aFolder: ProjectFolder = { write: async () => '' };
+const aStartedProject: StartedProject = { name: 'The Ferryman', folder: aFolder };
 
 const rootName = 'Root';
 const names = ['Item 1', 'Item 2'];
@@ -294,7 +295,7 @@ describe('starting a project', () => {
   it('opens it under the title it is given, saving that title in the browser copy', async () => {
     const store = copyingStore();
 
-    const opened = await startProject(toyMethod, store, 'The Ferryman', aFolder, ids());
+    const opened = await startProject(toyMethod, store, 'The Ferryman', aStartedProject, ids());
 
     expect(opened.title).toBe('The Ferryman');
     expect(opened.root.name).toBe(rootName);
@@ -303,15 +304,35 @@ describe('starting a project', () => {
 
   it('reads the title back on the next open', async () => {
     const store = copyingStore();
-    await startProject(toyMethod, store, 'The Ferryman', aFolder, ids());
+    await startProject(toyMethod, store, 'The Ferryman', aStartedProject, ids());
 
     expect((await openProject(toyMethod, store, ids())).title).toBe('The Ferryman');
   });
 
   it('keeps the folder it is started with', async () => {
-    const opened = await startProject(toyMethod, copyingStore(), 'The Ferryman', aFolder, ids());
+    const opened = await startProject(
+      toyMethod,
+      copyingStore(),
+      'The Ferryman',
+      aStartedProject,
+      ids(),
+    );
 
     expect(opened.folder).toBe(aFolder);
+  });
+
+  it('saves the name of the folder it was started in beside the title', async () => {
+    const store = copyingStore();
+
+    await startProject(
+      toyMethod,
+      store,
+      'The Ferryman',
+      { name: 'The Ferryman 2', folder: aFolder },
+      ids(),
+    );
+
+    expect(store.saved()?.folder).toBe('The Ferryman 2');
   });
 
   it('mints the story’s id when it is started with no id maker', async () => {
@@ -319,7 +340,7 @@ describe('starting a project', () => {
       toyMethod,
       copyingStore(),
       'The Ferryman',
-      aFolder,
+      aStartedProject,
       undefined,
       aFakeTimer(),
     );
@@ -327,7 +348,7 @@ describe('starting a project', () => {
       toyMethod,
       copyingStore(),
       'The Ferryman',
-      aFolder,
+      aStartedProject,
       undefined,
       aFakeTimer(),
     );
@@ -445,7 +466,14 @@ describe('writing the pieces as the writer works', () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
     const store = copyingStore();
-    await startProject(snowflakeExtended, store, 'The Ferryman', folder.folder, ids(), timer);
+    await startProject(
+      snowflakeExtended,
+      store,
+      'The Ferryman',
+      { name: 'The Ferryman', folder: folder.folder },
+      ids(),
+      timer,
+    );
     timer.advance(2000);
     await vi.waitFor(() => expect(folder.writes).toHaveLength(1));
 

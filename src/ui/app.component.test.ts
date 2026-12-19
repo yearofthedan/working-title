@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
 import { settled } from '../test-helpers/drivers/driver';
+import { theEntriesIn, writingIn } from '../test-helpers/folders/folders';
 import { laidOut } from '../test-helpers/staging/graph-page';
 import { playScenarioFiles } from './project/test-helpers/scenario-entry';
 import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
-import { theProjectsFolderName } from './test-helpers/folders';
+import { theProjectsFolder, theProjectsFolderName } from './test-helpers/folders';
 import { thePage } from '../test-helpers/staging/staging';
 import { settleTheWriting } from './test-helpers/settling';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
@@ -18,6 +19,7 @@ import {
   theAppWaitingForANewVersion,
   theAppWithoutAProject,
 } from './app.harness';
+import { filesIn } from './app.dsl';
 import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
@@ -223,6 +225,82 @@ describe('the page drawn again', () => {
 
     await expect.element(yourProjects().list('Elsewhere').startAProject).toBeInTheDocument();
   });
+});
+
+const theStoryFile = async (): Promise<readonly string[]> => {
+  const [story] = (await theEntriesIn(await theProjectsFolder()))
+    .flatMap(filesIn)
+    .filter(({ name }) => name === 'The story.md');
+  return story?.text ?? [];
+};
+
+const aFolderThatRefusesToBeWrittenIn = async (): Promise<FileSystemDirectoryHandle> => {
+  const projects = await theProjectsFolder();
+  Object.defineProperty(projects, 'queryPermission', { value: async () => 'prompt' });
+  return projects;
+};
+
+const handlesGiving = (handle: FileSystemDirectoryHandle) => ({
+  put: async () => undefined,
+  get: async () => handle,
+});
+
+const theStoryLearns = 'A ferryman learns the river took his brother on purpose';
+
+describe('the folder the app kept', () => {
+  it('writes into it again when the app opens again, without the writer typing', async () => {
+    const { stage, writer } = theAppWithoutAProject();
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    await writer.types(theStoryLearns, { piece: 'The story', facet: 'One-sentence summary' });
+
+    await stage.reopen();
+    await settleTheWriting();
+
+    expect(await theStoryFile()).toContain(theStoryLearns);
+  });
+
+  it('leaves the folder alone where the writer has not allowed it again, and opens the project anyway', async () => {
+    const { stage, writer } = theAppWithoutAProject({
+      handles: handlesGiving(await aFolderThatRefusesToBeWrittenIn()),
+    });
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+
+    await stage.reopen();
+    await writer.types(theStoryLearns, { piece: 'The story', facet: 'One-sentence summary' });
+    await settleTheWriting();
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    expect(await theStoryFile()).not.toContain(theStoryLearns);
+  });
+
+  it.each([
+    ['another title', '---\ntitle: "The Ghost"\nmethod: snowflake-extended\nversion: 2\n---\n'],
+    ['another method', '---\ntitle: "The Ferryman"\nmethod: another-method\nversion: 2\n---\n'],
+  ])(
+    'leaves the folder alone where its project file names %s, and opens the project anyway',
+    async (_, projectFile) => {
+      const { stage, writer } = theAppWithoutAProject();
+      await stage.fresh();
+      await writer.choosesAFolder();
+      await writer.startsAProjectTitled('The Ferryman');
+      await settleTheWriting();
+      const project = await (await theProjectsFolder()).getDirectoryHandle('The Ferryman');
+      await writingIn(project, 'project.md', projectFile);
+
+      await stage.reopen();
+      await writer.types(theStoryLearns, { piece: 'The story', facet: 'One-sentence summary' });
+      await settleTheWriting();
+
+      await expect.element(theCard('The story').card).toBeCurrent();
+      expect(await theStoryFile()).not.toContain(theStoryLearns);
+    },
+  );
 });
 
 const files = import.meta.glob<string>('/src/ui/scenarios/*.approved.md', {

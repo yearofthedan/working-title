@@ -23,11 +23,11 @@ Pieces, facets, links, chapters and the engine that runs a method, named in the 
 
 ### Ports
 
-What the application asks of storage: the **project store**, which loads and saves the project, and the **projects folder**, which the writer chooses, which says whether it is a project's own folder, and in which a project's folder is started.
+What the application asks of storage: the **project store**, which loads and saves the project; the **projects folder**, which the writer chooses, which says whether it is a project's own folder, and in which a project's folder is started; and the **folder handles**, which keep the projects folder's handle so the app can write in it again after a reload.
 
 ### Adapters
 
-The **browser working copy** implements the project store: every change is saved here first, so typing never waits on a file. The **file system folders** adapter implements the projects folder through the browser's folder picker. The app makes each project's **folder** in the projects folder, named after the project's title and holding its project file, and writes each change to it in the background, one Markdown file per piece, never over a file it did not write. It reads the folder only to restore a project the browser no longer holds ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md), [record 12](adr/0012-which-format-holds-the-prose.md), [record 14](adr/0014-how-a-projects-folder-is-laid-out.md)). Writing the pieces to it is not built yet.
+The **browser working copy** implements the project store: every change is saved here first, so typing never waits on a file. The **file system folders** adapter implements the projects folder through the browser's folder picker, and rebuilds a project's folder from the handle it kept where the browser still lets the app write in it. The **folder handles** adapter keeps the projects folder's handle in IndexedDB, so the app finds the folder again after a reload. The app makes each project's **folder** in the projects folder, named after the project's title and holding its project file, and writes each change to it in the background, one Markdown file per piece, never over a file it did not write. It reads the folder only to restore a project the browser no longer holds, and writes again in the folder it kept after a reload ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md), [record 12](adr/0012-which-format-holds-the-prose.md), [record 14](adr/0014-how-a-projects-folder-is-laid-out.md)).
 
 ## Outside the layers
 
@@ -39,7 +39,7 @@ Snowflake, extended, as data the engine reads. The code never names a method ([r
 
 ### Start-up
 
-Chooses the screen: it builds the notification from `src/ui/notification/`, which waits for a new version, and takes each screen's own heading, which holds the screen's title and, on a project, the path; it finds the page's `main` and places both before it, then opens the project with the method and the browser working copy and calls `renderProject` in `src/ui/project/project.dom.ts`, which hands its heading over through `showHeading`, places the panel it builds beside main, draws the app and returns the function that stops it; or, when no project is open yet, it places the component in `src/ui/your-projects/`, which asks where the writer keeps their projects and starts a project in that folder ([components](standards/components.md)). It sits outside the layers, so it may import each of them and the method definition. The entry registers the service worker, and hands `startApp` the promise a new version resolves and the reload that moves the tab onto it. The words it shows it reads through `src/ui/strings/strings.ts`, as a component does.
+Chooses the screen: it builds the notification from `src/ui/notification/`, which waits for a new version, and takes each screen's own heading, which holds the screen's title and, on a project, the path; it finds the page's `main` and places both before it, then opens the project with the method and the browser working copy — writing again in the folder it kept, where the browser still lets it — and calls `renderProject` in `src/ui/project/project.dom.ts`, which hands its heading over through `showHeading`, places the panel it builds beside main, draws the app and returns the function that stops it; or, when no project is open yet, it places the component in `src/ui/your-projects/`, which asks where the writer keeps their projects and starts a project in that folder ([components](standards/components.md)). It sits outside the layers, so it may import each of them and the method definition. The entry registers the service worker, and hands `startApp` the promise a new version resolves and the reload that moves the tab onto it. The words it shows it reads through `src/ui/strings/strings.ts`, as a component does.
 
 ### Service worker
 
@@ -51,7 +51,7 @@ The builder's machine, the agents working in worktrees on it, and CI. Code from 
 
 ## Problems solved
 
-- **Persistence.** Spans the ports, the browser working copy and the projects folder. Each project is a folder holding its project file; until the pieces are written to it, the browser copy is the only copy of them ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md), [record 14](adr/0014-how-a-projects-folder-is-laid-out.md)).
+- **Persistence.** Spans the ports, the browser working copy, the projects folder and the handle the app keeps of it. Each project is a folder holding its project file: every change is saved in the browser first and the pieces are written to the folder in the background, and while the writer has not allowed the folder again, the browser copy is the only copy they can change ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md), [record 14](adr/0014-how-a-projects-folder-is-laid-out.md)).
 
 ## Constraints
 
@@ -69,7 +69,7 @@ Design size is about 300 pieces and 2,000 links.
 | Attribute | Target | Checked by | Confidence |
 | --- | --- | --- | --- |
 | Durability | A crash loses at most about 2 s of typing | [`your-words-survive-a-reload`](../e2e/your-words-survive-a-reload.approved.md) | Medium: a reload is checked, a crash mid-typing is not |
-| Disaster recovery | The folder is at most about 10 s behind while typing | nothing yet | Low: writing to the folder is not built |
+| Disaster recovery | The folder is at most about 10 s behind while typing | [`folder-writer.test.ts`](../src/application/folder-writer.test.ts), [`every-piece-is-written-into-the-projects-folder`](../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [`a-reload-keeps-writing-to-the-projects-folder`](../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md) | Medium: the 2 s and 10 s timing is unit-tested against a fake clock, and a browser run reads a piece's file back after typing and after a reload; neither measures a real project's typing |
 | Typing | Every keystroke renders within one frame (16 ms) | nothing yet | Low: no test times a keystroke at the design size |
 | Movement | A change of the current piece, such as moving to its parent or children, starts within 100 ms, and every frame of the motion it brings renders within one frame (16 ms), at the design size | nothing yet | Low: nothing times a move or a frame at the design size; the motion a move brings is built, and the test below checks how long it takes, but not the 100 ms or the frame time |
 | Motion | Motion meets WCAG 2.2 at AA, and stops when the writer's system asks for reduced motion (2.3.3), as the [motion standard](standards/motion.md) sets out | [`graph.component.test.ts`](../src/ui/project/graph/graph.component.test.ts), [`project.component.test.ts`](../src/ui/project/project.component.test.ts), [`app.component.test.ts`](../src/ui/app.component.test.ts), [`motion.spec.ts`](../e2e/motion.spec.ts) | Medium: every kind of move is timed in the browser — no animation over 400 ms, each easing out — the panel's slide is timed and ends where a resize at rest does, and nothing moves at open or under reduced motion; motion on an action that is not a move, such as a card's field taking focus, is not checked |

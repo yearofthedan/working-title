@@ -41,7 +41,9 @@ export interface Staged {
   keepsProjectsInAFolderHolding(titles: readonly string[]): Promise<void>;
   choosesTheFolderNamed(name: string): Promise<void>;
   choosesTheProjectFolder(title: string): Promise<void>;
+  hasStartedAProjectTitled(title: string): Promise<void>;
   hasStartedAProjectTitledWithTwoBeats(title: string): Promise<void>;
+  hasReloadedTheApp(): Promise<void>;
 }
 
 const refuses = (): never => {
@@ -50,7 +52,7 @@ const refuses = (): never => {
   );
 };
 
-const filesIn = (entry: Entry): readonly FileEntry[] =>
+export const filesIn = (entry: Entry): readonly FileEntry[] =>
   entry.role === 'file' ? [entry] : entry.entries.flatMap(filesIn);
 
 const nothingStaged: Staged = {
@@ -59,7 +61,9 @@ const nothingStaged: Staged = {
   keepsProjectsInAFolderHolding: refuses,
   choosesTheFolderNamed: refuses,
   choosesTheProjectFolder: refuses,
+  hasStartedAProjectTitled: refuses,
   hasStartedAProjectTitledWithTwoBeats: refuses,
+  hasReloadedTheApp: refuses,
 };
 
 export const appWriterOn = (
@@ -125,8 +129,11 @@ export const appSteps = (
     staged.choosesTheFolderNamed(name),
   'the writer chooses the folder of a project titled "{title}"': ({ title }) =>
     staged.choosesTheProjectFolder(title),
+  'the writer has started a project titled "{title}"': ({ title }) =>
+    staged.hasStartedAProjectTitled(title),
   'the writer has started a project titled "{title}" with two beats': ({ title }) =>
     staged.hasStartedAProjectTitledWithTwoBeats(title),
+  'the writer reloads the app': () => staged.hasReloadedTheApp(),
   'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
   'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
   "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
@@ -136,6 +143,8 @@ export const appSteps = (
   'beat 2\'s file in the project\'s folder reads "{text}"': ({ text }) =>
     sees.theFileThatReads(text),
   'the scene\'s file in the project\'s folder reads "{text}"': ({ text }) =>
+    sees.theFileThatReads(text),
+  'the story\'s file in the project\'s folder reads "{text}"': ({ text }) =>
     sees.theFileThatReads(text),
   'the app says "{text}"': ({ text }) => sees.says(text),
 });

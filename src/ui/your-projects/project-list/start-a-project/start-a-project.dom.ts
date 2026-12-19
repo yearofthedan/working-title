@@ -1,4 +1,4 @@
-import type { ProjectFolder, ProjectsFolder } from '../../../../application/projects-folder';
+import type { ProjectsFolder, StartedProject } from '../../../../application/projects-folder';
 import { html } from '../../../markup/lit';
 import { rootOf } from '../../../markup/render-template.dom';
 import { strings } from '../../../strings/strings';
@@ -6,7 +6,7 @@ import { theNameReads } from './start-a-project';
 
 export interface StartAProjectHooks {
   readonly folder: ProjectsFolder;
-  readonly start: (title: string, folder: ProjectFolder) => Promise<void>;
+  readonly start: (title: string, started: StartedProject) => Promise<void>;
   readonly cancelled: () => void;
 }
 
@@ -42,7 +42,7 @@ export const renderStartAProject = (hooks: StartAProjectHooks): StartAProject =>
   const failed = form.querySelector('p[role="alert"]')!;
 
   let starting = false;
-  let made: { readonly title: string; readonly folder: ProjectFolder } | undefined;
+  let made: { readonly title: string; readonly started: StartedProject } | undefined;
 
   const showTheName = (name: string | undefined): void => {
     said.hidden = name === undefined;
@@ -69,13 +69,13 @@ export const renderStartAProject = (hooks: StartAProjectHooks): StartAProject =>
         title.readOnly = true;
         await reads.readAtOnce();
         const started = await hooks.folder.start(typed);
-        made = { title: typed, folder: started.folder };
+        made = { title: typed, started };
         title.value = made.title;
         said.replaceChildren(madeAFolder.before, named, madeAFolder.after(hooks.folder.name));
         showTheName(started.name);
       }
       try {
-        await hooks.start(made.title, made.folder);
+        await hooks.start(made.title, made.started);
       } catch {
         failed.textContent = strings.startAProject.couldNotOpenTheProject;
       }

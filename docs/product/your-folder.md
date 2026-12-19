@@ -3,7 +3,7 @@
 **Audience:** anyone deciding how the writer's work is kept, or wording a scenario about it.
 **Purpose:** what the app offers the writer about where their work is kept and what they can do with the files, and why.
 
-The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
+The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
 
 ## Where the work is kept
 

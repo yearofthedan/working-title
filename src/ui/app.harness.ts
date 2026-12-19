@@ -71,6 +71,7 @@ const stagedTheWritersMachine = (
   stages: {
     readonly at: (...segments: readonly string[]) => void;
     readonly stage: (width: number, on: Staging) => Promise<void>;
+    readonly reload: () => Promise<void>;
   },
 ): Staged => {
   const stage = async (on: Staging): Promise<void> => {
@@ -88,6 +89,11 @@ const stagedTheWritersMachine = (
       await aFolderHoldingProjects(theProjectsFolderName, titles);
       await reachingYourProjects(driver);
     },
+    hasStartedAProjectTitled: async (title) => {
+      await stage({ store: inMemory() });
+      await reachingYourProjects(driver);
+      await writer.startsAProjectTitled(title);
+    },
     hasStartedAProjectTitledWithTwoBeats: async (title) => {
       await stage({ store: inMemory() });
       await reachingYourProjects(driver);
@@ -95,6 +101,7 @@ const stagedTheWritersMachine = (
       await writer.addsUnder('the story', 'beat');
       await writer.addsUnder('the story', 'beat');
     },
+    hasReloadedTheApp: () => stages.reload(),
     choosesTheFolderNamed: async (name) => {
       stages.at(name);
       await writer.choosesAFolder();
@@ -120,7 +127,8 @@ export const appScenarioHarness = (driver: Driver) => {
     path.splice(0, path.length, ...segments);
   };
   const stage = (width: number, on: Staging): Promise<void> => stagingTheAppAt(where, width, on);
-  const reopen = (): Promise<void> => reopenTheApp(aPickerGivingWhatIsStaged(where));
+  const reopen = (): Promise<void> =>
+    reopenTheApp(aPickerGivingWhatIsStaged(where), onADrivenClock({}));
   const writer = appWriterOn(
     driver,
     {
@@ -143,7 +151,7 @@ export const appScenarioHarness = (driver: Driver) => {
     reopen,
     writer: settling,
     sees: appSeesOn(driver),
-    staged: stagedTheWritersMachine(driver, settling, { at, stage }),
+    staged: stagedTheWritersMachine(driver, settling, { at, stage, reload: reopen }),
   };
 };
 
@@ -158,11 +166,12 @@ export const theAppWithoutAProject = (
   const driver = vitestBrowserDriver(undefined, 'page');
   const stage: Opening = {
     fresh: () => stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), ...on }),
-    reopen: () => reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives), on),
+    reopen: () =>
+      reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives), onADrivenClock(on)),
   };
   return {
     stage,
-    writer: appWriterOn(driver, stage),
+    writer: settlingOnTheProject(appWriterOn(driver, stage)),
     sees: appSeesOn(driver),
   };
 };
@@ -181,7 +190,8 @@ export const pageWith = (project: SeededProject, width = 1440, store = inMemory(
       }
       await stagingTheAppAt(theFolderThePickerGives, width, { store });
     },
-    reopen: () => reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives)),
+    reopen: () =>
+      reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives), onADrivenClock({})),
   };
   return {
     stage,

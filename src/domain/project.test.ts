@@ -264,6 +264,12 @@ describe('isProject', () => {
     expect(isProject(aStoredPiece('a'.repeat(255)))).toBe(true);
   });
 
+  it('reads a project that holds the name of the folder it lives in', () => {
+    expect(
+      isProject({ title: '', method: 'toy', version: 1, folder: 'The Ferryman', pieces: [] }),
+    ).toBe(true);
+  });
+
   it('reads a project whose pieces hold the digests of what was written and what is about to be', () => {
     expect(isProject(aStoredPiece('Item 1', { written: 'a digest', pending: 'another' }))).toBe(
       true,
@@ -320,6 +326,7 @@ describe('isProject', () => {
     ['a title that is not text', { title: 7, method: 'toy', version: 1, pieces: [] }],
     ['a method that is not text', { title: '', method: 7, version: 1, pieces: [] }],
     ['a version that is not a number', { title: '', method: 'toy', version: '1', pieces: [] }],
+    ['a folder that is not text', { title: '', method: 'toy', version: 1, folder: 7, pieces: [] }],
     ['a piece that is nothing', { title: '', method: 'toy', version: 1, pieces: [null] }],
     ['facets that are nothing', aStoredPiece('Item 1', { facets: null })],
     [

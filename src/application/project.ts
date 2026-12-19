@@ -12,7 +12,7 @@ import {
 } from '../domain/project';
 import type { ProjectStore } from '../ports/project-store';
 import { folderWriter, type PieceState, type Timer, type WriteChange } from './folder-writer';
-import type { ProjectFolder } from './projects-folder';
+import type { ProjectFolder, StartedProject } from './projects-folder';
 import { realTimer } from './timer';
 
 export interface FacetView {
@@ -148,10 +148,10 @@ export const startProject = async (
   method: Method,
   store: ProjectStore,
   title: string,
-  folder: ProjectFolder,
+  started: StartedProject,
   newId: () => string = () => crypto.randomUUID(),
   timer: Timer = realTimer,
 ): Promise<OpenProject> => {
-  await store.save(newProject(method, newId, title));
-  return openProject(method, store, newId, folder, timer);
+  await store.save({ ...newProject(method, newId, title), folder: started.name });
+  return openProject(method, store, newId, started.folder, timer);
 };

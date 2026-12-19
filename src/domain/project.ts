@@ -44,6 +44,7 @@ export interface Project {
   readonly title: string;
   readonly method: string;
   readonly version: number;
+  readonly folder?: string;
   readonly pieces: readonly Piece[];
 }
 
@@ -130,6 +131,7 @@ export const isProject = (value: unknown): value is Project => {
   const { method, version, pieces, title } = value;
   if (typeof method !== 'string' || typeof version !== 'number') return false;
   if (typeof title !== 'string') return false;
+  if ('folder' in value && typeof value.folder !== 'string') return false;
   if (!Array.isArray(pieces)) return false;
   return pieces.every(
     (piece: Piece) =>

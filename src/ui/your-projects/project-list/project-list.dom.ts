@@ -1,4 +1,4 @@
-import type { ProjectFolder, ProjectsFolder } from '../../../application/projects-folder';
+import type { ProjectsFolder, StartedProject } from '../../../application/projects-folder';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
@@ -6,7 +6,7 @@ import { renderStartAProject } from './start-a-project/start-a-project.dom';
 
 export interface ProjectListHooks {
   readonly folder: ProjectsFolder;
-  readonly start: (title: string, folder: ProjectFolder) => Promise<void>;
+  readonly start: (title: string, started: StartedProject) => Promise<void>;
 }
 
 export interface ProjectList {

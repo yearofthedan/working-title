@@ -1,10 +1,16 @@
-import { fileSystemFolders, type DirectoryPicker } from './adapters/file-system-folders';
+import {
+  fileSystemFolders,
+  heldProjectFolder,
+  type DirectoryPicker,
+} from './adapters/file-system-folders';
+import { folderHandles } from './adapters/folder-handles';
 import { projectStore } from './adapters/local-storage-project-store';
 import type { Timer } from './application/folder-writer';
 import { openProject, startProject, type OpenProject } from './application/project';
 import { folderChooser } from './application/projects-folder';
 import { realTimer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
+import type { FolderHandles } from './ports/folder-handles';
 import type { ProjectStore } from './ports/project-store';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
@@ -14,6 +20,7 @@ export interface StartUp {
   readonly newVersion?: NewVersion;
   readonly store?: ProjectStore;
   readonly picker?: DirectoryPicker;
+  readonly handles?: FolderHandles;
   readonly timer?: Timer;
 }
 
@@ -22,8 +29,28 @@ export interface StartedApp {
   settled(): Promise<void>;
 }
 
+const keepingTheChosenFolder = (
+  asked: DirectoryPicker,
+  handles: FolderHandles,
+): DirectoryPicker => {
+  if (asked.showDirectoryPicker === undefined) return asked;
+  return {
+    showDirectoryPicker: async (options) => {
+      const handle = await asked.showDirectoryPicker!(options);
+      await handles.put(handle);
+      return handle;
+    },
+  };
+};
+
 export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise<StartedApp> => {
-  const { newVersion, store = projectStore(), picker = window, timer = realTimer } = startUp;
+  const {
+    newVersion,
+    store = projectStore(),
+    picker = window,
+    handles = folderHandles(),
+    timer = realTimer,
+  } = startUp;
 
   const main = root.querySelector<HTMLElement>('main');
   if (main === null) throw new Error('the page has no <main>');
@@ -67,10 +94,12 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   };
 
   const screen = renderYourProjects({
-    chooser: folderChooser(fileSystemFolders(snowflakeExtended, picker)),
+    chooser: folderChooser(
+      fileSystemFolders(snowflakeExtended, keepingTheChosenFolder(picker, handles)),
+    ),
     showingYourProjects: (draw) => show(draw),
-    start: async (title, folder) => {
-      const opened = await startProject(snowflakeExtended, store, title, folder, undefined, timer);
+    start: async (title, started) => {
+      const opened = await startProject(snowflakeExtended, store, title, started, undefined, timer);
       await showTheProject(opened, true);
     },
   });
@@ -82,9 +111,13 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       main.replaceChildren(screen.element);
     });
 
-  if ((await store.load()) === undefined) await showTheFirstScreen();
-  else
-    await showTheProject(await openProject(snowflakeExtended, store, undefined, undefined, timer));
+  const stored = await store.load();
+  if (stored === undefined) {
+    await showTheFirstScreen();
+  } else {
+    const folder = await heldProjectFolder(handles, stored);
+    await showTheProject(await openProject(snowflakeExtended, store, undefined, folder, timer));
+  }
 
   return {
     settled: () => app?.settled() ?? Promise.resolve(),

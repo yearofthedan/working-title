@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import {
-  folderOf,
-  type ProjectFolder,
-  type StartedProject,
-} from '../../../../application/projects-folder';
+import { folderOf, type StartedProject } from '../../../../application/projects-folder';
 import {
   aChosenFolderAt,
   anEmptyFolderNamed,
@@ -298,7 +294,7 @@ describe('starting a project', () => {
   it('makes the folder once when the project fails to open after it, and opens it on the next press', async () => {
     const made: string[] = [];
     const started: string[] = [];
-    const passed: (ProjectFolder | undefined)[] = [];
+    const passed: StartedProject[] = [];
     let opening = false;
     const folder = aProjectsFolder();
     mountStartRow({
@@ -309,9 +305,9 @@ describe('starting a project', () => {
           return await folder.start(title);
         },
       },
-      start: async (title, madeFolder) => {
+      start: async (title, madeProject) => {
         started.push(title);
-        passed.push(madeFolder);
+        passed.push(madeProject);
         if (!opening) throw new Error('the project could not be opened');
       },
     });
@@ -336,7 +332,10 @@ describe('starting a project', () => {
     await expect.element(theStartRow().failed).toBeEmptyDOMElement();
     expect(made).toEqual(['']);
     expect(started).toEqual(['', '']);
-    expect(passed).toEqual([aProjectFolder, aProjectFolder]);
+    expect(passed).toEqual([
+      { name: 'Untitled project', folder: aProjectFolder },
+      { name: 'Untitled project', folder: aProjectFolder },
+    ]);
   });
 
   it('names the folder it made rather than the next free name', async () => {

@@ -29,6 +29,16 @@ export const aChosenFolderAt = async (...path: readonly string[]): Promise<Proje
   return chosen;
 };
 
+export const writingIn = async (
+  folder: FileSystemDirectoryHandle,
+  name: string,
+  text: string,
+): Promise<void> => {
+  const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
+  await writable.write(text);
+  await writable.close();
+};
+
 export const theEntriesIn = async (
   folder: FileSystemDirectoryHandle,
 ): Promise<readonly Entry[]> => {

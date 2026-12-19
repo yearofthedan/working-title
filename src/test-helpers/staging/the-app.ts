@@ -1,5 +1,6 @@
 import type { DirectoryPicker } from '../../adapters/file-system-folders';
 import { startApp, type StartedApp, type StartUp } from '../../app';
+import type { FolderHandles } from '../../ports/folder-handles';
 import type { ProjectStore } from '../../ports/project-store';
 import type { NewVersion } from '../../ui/notification/notification.dom';
 import { inMemory } from '../seed/seed';
@@ -11,6 +12,7 @@ let store: ProjectStore = inMemory();
 export interface Staging {
   readonly store?: ProjectStore;
   readonly newVersion?: NewVersion;
+  readonly handles?: FolderHandles;
   readonly timer?: StartUp['timer'];
 }
 
@@ -36,6 +38,7 @@ export const openTheApp = async (
       store,
       newVersion: on.newVersion,
       picker,
+      handles: on.handles,
       timer: on.timer,
     }),
   );

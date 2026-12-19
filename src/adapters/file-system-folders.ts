@@ -1,11 +1,13 @@
-import type { Method } from '../domain/project';
+import type { Method, Project } from '../domain/project';
 import {
   FolderFileNotOurs,
   type PieceDocument,
+  type ProjectFolder,
   type ProjectsFolder,
   type ProjectsFolderChooser,
 } from '../ports/projects-folder';
 import { folderNameFor } from '../domain/folder-name';
+import type { FolderHandles } from '../ports/folder-handles';
 import { digestOf, pieceFileText } from '../ports/piece-file';
 
 declare global {
@@ -13,6 +15,12 @@ declare global {
     showDirectoryPicker?(options: {
       readonly mode: 'readwrite';
     }): Promise<FileSystemDirectoryHandle>;
+  }
+  interface FileSystemHandle {
+    // workaround: typescript 7.0.2's lib.dom has no FileSystemHandle.queryPermission, though Chromium implements it; remove when lib.dom declares it.
+    queryPermission?(descriptor?: {
+      readonly mode?: 'read' | 'readwrite';
+    }): Promise<PermissionState>;
   }
 }
 
@@ -46,13 +54,18 @@ const parsed = (json: string): unknown => {
   }
 };
 
-const ownTitleOf = async (folder: FileSystemDirectoryHandle): Promise<string | undefined> => {
+const ownFileOf = async (
+  folder: FileSystemDirectoryHandle,
+): Promise<{ readonly title: string; readonly method: string } | undefined> => {
   try {
     const file = await folder.getFileHandle(projectFileName);
     const text = await (await file.getFile()).text();
     const written = (/^title: (.*)$/m.exec(text)?.[1] ?? '').trim();
     const title = parsed(written);
-    return typeof title === 'string' ? title : written;
+    return {
+      title: typeof title === 'string' ? title : written,
+      method: (/^method: (.*)$/m.exec(text)?.[1] ?? '').trim(),
+    };
   } catch {
     return undefined;
   }
@@ -93,10 +106,38 @@ const writePiece = async (
   return digestOf(text);
 };
 
+const mayWriteIn = async (folder: FileSystemDirectoryHandle): Promise<boolean> => {
+  try {
+    return (await folder.queryPermission?.({ mode: 'readwrite' })) === 'granted';
+  } catch {
+    return false;
+  }
+};
+
+export const heldProjectFolder = async (
+  handles: FolderHandles,
+  project: Project,
+): Promise<ProjectFolder | undefined> => {
+  if (project.folder === undefined) return undefined;
+  const projects = await handles.get();
+  if (projects === undefined || !(await mayWriteIn(projects))) return undefined;
+  let made: FileSystemDirectoryHandle;
+  try {
+    made = await projects.getDirectoryHandle(project.folder);
+  } catch {
+    return undefined;
+  }
+  const own = await ownFileOf(made);
+  if (own === undefined || own.title !== project.title || own.method !== project.method) {
+    return undefined;
+  }
+  return { write: (piece, ours) => writePiece(made, piece, ours) };
+};
+
 const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): ProjectsFolder => ({
   name: folder.name,
 
-  ownTitle: () => ownTitleOf(folder),
+  ownTitle: async () => (await ownFileOf(folder))?.title,
 
   freeNameFor: (title) => aFreeName(folder, folderNameFor(title)),
 

@@ -126,6 +126,16 @@ export const projectSeesOn = (driver: Driver): ProjectSees => ({
   },
 });
 
+const typesIn = (
+  writer: ProjectWriter,
+  text: string,
+  piece: string,
+  facet: string,
+): Promise<void> =>
+  facet.endsWith(besideTheGraph)
+    ? writer.typesBeside(text, { piece, facet: facet.slice(0, -besideTheGraph.length) })
+    : writer.types(text, { piece, facet });
+
 export const projectSteps = (
   writer: ProjectWriter,
   sees: ProjectSees,
@@ -152,9 +162,9 @@ export const projectSteps = (
   'nothing is open beside the graph': () => sees.noPanelIsOpen(),
   'focus moves to the paragraph': () => sees.focusIsInTheParagraph(),
   'the writer types "{text}" as {piece}\'s {facet}': ({ text, piece, facet }) =>
-    facet.endsWith(besideTheGraph)
-      ? writer.typesBeside(text, { piece, facet: facet.slice(0, -besideTheGraph.length) })
-      : writer.types(text, { piece, facet }),
+    typesIn(writer, text, piece, facet),
+  'types "{text}" as the story\'s {facet}': ({ text, facet }) =>
+    typesIn(writer, text, 'The story', facet),
   '{piece}\'s {facet} beside the graph reads "{text}"': ({ piece, facet, text }) =>
     sees.readsBeside(piece, facet, text),
   'the writer adds two scenes under {beat}': async ({ beat }) => {

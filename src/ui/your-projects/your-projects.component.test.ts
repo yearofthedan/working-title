@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { ProjectFolder } from '../../application/projects-folder';
+import type { StartedProject } from '../../application/projects-folder';
 import { anEmptyFolderNamed } from '../../test-helpers/folders/folders';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { aProjectFolder, aProjectsFolder } from './project-list/test-helpers/folders';
@@ -32,20 +32,20 @@ describe('choosing where the projects are kept', () => {
   });
 
   it('passes the folder the start row made to the app', async () => {
-    const passed: (ProjectFolder | undefined)[] = [];
+    const passed: StartedProject[] = [];
     const theFolder = aProjectsFolder({
       start: (title) => Promise.resolve({ name: title, folder: aProjectFolder }),
     });
     mountYourProjects({
       chooser: { choose: () => Promise.resolve({ kind: 'chosen', folder: theFolder }) },
-      start: async (_title, folder) => {
-        passed.push(folder);
+      start: async (_title, started) => {
+        passed.push(started);
       },
     });
 
     await writer.choosesAFolder();
     await writer.startsAProjectTitled('The Ferryman');
 
-    await expect.poll(() => passed).toEqual([aProjectFolder]);
+    await expect.poll(() => passed).toEqual([{ name: 'The Ferryman', folder: aProjectFolder }]);
   });
 });
