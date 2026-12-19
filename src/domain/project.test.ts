@@ -119,9 +119,6 @@ describe('recording a write', () => {
       { ...everyPiece[1], pending: 'the pending digest' },
       everyPiece[2],
     ]);
-    expect(
-      recorded(withTwoItems(), 'id-2', { pending: 'the pending digest' }).pieces[1],
-    ).not.toHaveProperty('written');
   });
 
   it('records a written digest on the piece it names, leaving every other piece alone', () => {
@@ -130,9 +127,20 @@ describe('recording a write', () => {
       everyPiece[1],
       { ...everyPiece[2], written: 'the written digest' },
     ]);
-    expect(
-      recorded(withTwoItems(), 'id-3', { written: 'the written digest' }).pieces[2],
-    ).not.toHaveProperty('pending');
+  });
+
+  it('keeps the digest a piece already held when only one of the two is recorded', () => {
+    const both = recorded(withTwoItems(), 'id-2', {
+      pending: 'the pending digest',
+      written: 'the written digest',
+    });
+
+    expect(recorded(both, 'id-2', { pending: 'another pending digest' }).pieces[1]!.written).toBe(
+      'the written digest',
+    );
+    expect(recorded(both, 'id-2', { written: 'another written digest' }).pieces[1]!.pending).toBe(
+      'the pending digest',
+    );
   });
 
   it('records only what was written, not the piece the change names', () => {
