@@ -1,7 +1,9 @@
 import { fileSystemFolders, type DirectoryPicker } from './adapters/file-system-folders';
 import { projectStore } from './adapters/local-storage-project-store';
+import type { Timer } from './application/folder-writer';
 import { openProject, startProject, type OpenProject } from './application/project';
 import { folderChooser } from './application/projects-folder';
+import { realTimer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { ProjectStore } from './ports/project-store';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
@@ -12,10 +14,11 @@ export interface StartUp {
   readonly newVersion?: NewVersion;
   readonly store?: ProjectStore;
   readonly picker?: DirectoryPicker;
+  readonly timer?: Timer;
 }
 
 export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise<() => void> => {
-  const { newVersion, store = projectStore(), picker = window } = startUp;
+  const { newVersion, store = projectStore(), picker = window, timer = realTimer } = startUp;
 
   const main = root.querySelector<HTMLElement>('main');
   if (main === null) throw new Error('the page has no <main>');
@@ -62,7 +65,8 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     chooser: folderChooser(fileSystemFolders(snowflakeExtended, picker)),
     showingYourProjects: (draw) => show(draw),
     start: async (title, folder) => {
-      await showTheProject(await startProject(snowflakeExtended, store, title, folder), true);
+      const opened = await startProject(snowflakeExtended, store, title, folder, undefined, timer);
+      await showTheProject(opened, true);
     },
   });
 
@@ -74,7 +78,8 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     });
 
   if ((await store.load()) === undefined) await showTheFirstScreen();
-  else await showTheProject(await openProject(snowflakeExtended, store));
+  else
+    await showTheProject(await openProject(snowflakeExtended, store, undefined, undefined, timer));
 
   return () => {
     keys.abort();
