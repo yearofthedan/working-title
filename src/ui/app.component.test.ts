@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
 import { settled } from '../test-helpers/drivers/driver';
-import { theEntriesIn, writingIn } from '../test-helpers/folders/folders';
+import {
+  aChosenFolderAt,
+  aPickerGivingAFolderThatRefusesToBeWrittenIn,
+  theEntriesIn,
+  writingIn,
+} from '../test-helpers/folders/folders';
+import { aHandleStore } from '../test-helpers/folders/handles';
 import { laidOut } from '../test-helpers/staging/graph-page';
 import { playScenarioFiles } from './project/test-helpers/scenario-entry';
 import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
@@ -227,56 +233,63 @@ describe('the page drawn again', () => {
   });
 });
 
-const theStoryFile = async (): Promise<readonly string[]> => {
-  const [story] = (await theEntriesIn(await theProjectsFolder()))
+const theStoryFileIn = async (folder: string): Promise<readonly string[]> => {
+  const [story] = (await theEntriesIn(await (await theProjectsFolder()).getDirectoryHandle(folder)))
     .flatMap(filesIn)
     .filter(({ name }) => name === 'The story.md');
   return story?.text ?? [];
 };
 
-const aFolderThatRefusesToBeWrittenIn = async (): Promise<FileSystemDirectoryHandle> => {
-  const projects = await theProjectsFolder();
-  Object.defineProperty(projects, 'queryPermission', { value: async () => 'prompt' });
-  return projects;
-};
+const theSummary = 'A ferryman learns the river took his brother on purpose';
 
-const handlesGiving = (handle: FileSystemDirectoryHandle) => ({
-  put: async () => undefined,
-  get: async () => handle,
-});
-
-const theStoryLearns = 'A ferryman learns the river took his brother on purpose';
+const theFoldersThePickerGives = (): readonly string[] => [theProjectsFolderName];
 
 describe('the folder the app kept', () => {
   it('writes into it again when the app opens again, without the writer typing', async () => {
-    const { stage, writer } = theAppWithoutAProject();
+    const { stage, writer } = theAppWithoutAProject({ handles: aHandleStore() });
     await stage.fresh();
     await writer.choosesAFolder();
     await writer.startsAProjectTitled('The Ferryman');
     await settleTheWriting();
-    await writer.types(theStoryLearns, { piece: 'The story', facet: 'One-sentence summary' });
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
 
     await stage.reopen();
     await settleTheWriting();
 
-    expect(await theStoryFile()).toContain(theStoryLearns);
+    expect(await theStoryFileIn('The Ferryman')).toContain(theSummary);
   });
 
-  it('leaves the folder alone where the writer has not allowed it again, and opens the project anyway', async () => {
-    const { stage, writer } = theAppWithoutAProject({
-      handles: handlesGiving(await aFolderThatRefusesToBeWrittenIn()),
-    });
+  it('writes into the folder it made, not the one named for its title, where that name is taken', async () => {
+    const { stage, writer } = theAppWithoutAProject({ handles: aHandleStore() });
+    await stage.fresh();
+    await (await aChosenFolderAt(theProjectsFolderName)).start('The Ferryman');
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+
+    await stage.reopen();
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
+    await settleTheWriting();
+
+    expect(await theStoryFileIn('The Ferryman 2')).toContain(theSummary);
+  });
+
+  it('leaves the folder alone where the writer may not write in it again, and opens the project anyway', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      { handles: aHandleStore() },
+      aPickerGivingAFolderThatRefusesToBeWrittenIn(theFoldersThePickerGives),
+    );
     await stage.fresh();
     await writer.choosesAFolder();
     await writer.startsAProjectTitled('The Ferryman');
     await settleTheWriting();
 
     await stage.reopen();
-    await writer.types(theStoryLearns, { piece: 'The story', facet: 'One-sentence summary' });
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
     await settleTheWriting();
 
     await expect.element(theCard('The story').card).toBeCurrent();
-    expect(await theStoryFile()).not.toContain(theStoryLearns);
+    expect(await theStoryFileIn('The Ferryman')).not.toContain(theSummary);
   });
 
   it.each([
@@ -285,7 +298,7 @@ describe('the folder the app kept', () => {
   ])(
     'leaves the folder alone where its project file names %s, and opens the project anyway',
     async (_, projectFile) => {
-      const { stage, writer } = theAppWithoutAProject();
+      const { stage, writer } = theAppWithoutAProject({ handles: aHandleStore() });
       await stage.fresh();
       await writer.choosesAFolder();
       await writer.startsAProjectTitled('The Ferryman');
@@ -294,11 +307,11 @@ describe('the folder the app kept', () => {
       await writingIn(project, 'project.md', projectFile);
 
       await stage.reopen();
-      await writer.types(theStoryLearns, { piece: 'The story', facet: 'One-sentence summary' });
+      await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
       await settleTheWriting();
 
       await expect.element(theCard('The story').card).toBeCurrent();
-      expect(await theStoryFile()).not.toContain(theStoryLearns);
+      expect(await theStoryFileIn('The Ferryman')).not.toContain(theSummary);
     },
   );
 });

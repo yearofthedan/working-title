@@ -58,3 +58,13 @@ export const theEntriesIn = async (
 export const aPickerGivingWhatIsStaged = (path: () => readonly string[]): DirectoryPicker => ({
   showDirectoryPicker: () => theFolderAt(path()),
 });
+
+export const aPickerGivingAFolderThatRefusesToBeWrittenIn = (
+  path: () => readonly string[],
+): DirectoryPicker => ({
+  showDirectoryPicker: async () => {
+    const projects = await theFolderAt(path());
+    Object.defineProperty(projects, 'queryPermission', { value: async () => 'prompt' });
+    return projects;
+  },
+});

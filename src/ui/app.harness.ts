@@ -3,6 +3,7 @@ import * as browser from 'vite-plus/test/browser';
 import { type Driver, type Opening } from '../test-helpers/drivers/driver';
 import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
 import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/folders/folders';
+import { aHandleStore } from '../test-helpers/folders/handles';
 import { thePage } from '../test-helpers/staging/staging';
 import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
@@ -24,10 +25,11 @@ const stagingTheAppAt = async (
   where: () => readonly string[],
   width: number,
   on: Staging,
+  picker = aPickerGivingWhatIsStaged(where),
 ): Promise<void> => {
   await anEmptyFolderNamed(theProjectsFolderName);
   await thePage(width);
-  await openTheApp(document, onADrivenClock(on), aPickerGivingWhatIsStaged(where));
+  await openTheApp(document, onADrivenClock(on), picker);
 };
 
 const theFolderThePickerGives = (): readonly string[] => [theProjectsFolderName];
@@ -122,13 +124,15 @@ const stagedTheWritersMachine = (
 
 export const appScenarioHarness = (driver: Driver) => {
   const path: string[] = [theProjectsFolderName];
+  const handles = aHandleStore();
   const where = (): readonly string[] => path;
   const at = (...segments: readonly string[]): void => {
     path.splice(0, path.length, ...segments);
   };
-  const stage = (width: number, on: Staging): Promise<void> => stagingTheAppAt(where, width, on);
+  const stage = (width: number, on: Staging): Promise<void> =>
+    stagingTheAppAt(where, width, { ...on, handles });
   const reopen = (): Promise<void> =>
-    reopenTheApp(aPickerGivingWhatIsStaged(where), onADrivenClock({}));
+    reopenTheApp(aPickerGivingWhatIsStaged(where), onADrivenClock({ handles }));
   const writer = appWriterOn(
     driver,
     {
@@ -162,12 +166,13 @@ export const appScenarioSteps = (driver: Driver) => {
 
 export const theAppWithoutAProject = (
   on: Staging = {},
+  picker = aPickerGivingWhatIsStaged(theFolderThePickerGives),
 ): { stage: Opening; writer: AppWriter; sees: AppSees } => {
   const driver = vitestBrowserDriver(undefined, 'page');
   const stage: Opening = {
-    fresh: () => stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), ...on }),
-    reopen: () =>
-      reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives), onADrivenClock(on)),
+    fresh: () =>
+      stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), ...on }, picker),
+    reopen: () => reopenTheApp(picker, onADrivenClock(on)),
   };
   return {
     stage,
