@@ -4,13 +4,16 @@ import {
   elaborate as withFacet,
   nameOf,
   newProject,
+  recorded,
   type Method,
   type Piece,
   type PieceDefinition,
   type Project,
 } from '../domain/project';
 import type { ProjectStore } from '../ports/project-store';
+import { folderWriter, type PieceState, type Timer, type WriteChange } from './folder-writer';
 import type { ProjectFolder } from './projects-folder';
+import { realTimer } from './timer';
 
 export interface FacetView {
   readonly id: string;
@@ -32,6 +35,7 @@ export interface OpenProject {
   readonly title: string;
   readonly root: PieceView;
   readonly folder?: ProjectFolder;
+  readonly stateOf: (pieceId: string) => PieceState;
   readonly read: (pieceId: string) => PieceView;
   readonly elaborate: (pieceId: string, facetId: string, text: string) => Promise<void>;
   readonly branch: (
@@ -84,14 +88,29 @@ export const openProject = async (
   store: ProjectStore,
   newId: () => string = () => crypto.randomUUID(),
   folder?: ProjectFolder,
+  timer: Timer = realTimer,
 ): Promise<OpenProject> => {
   let project = (await store.load()) ?? newProject(method, newId);
   const save = () => store.save(project);
+  const writing =
+    folder === undefined
+      ? undefined
+      : folderWriter({
+          method,
+          folder,
+          project: () => project,
+          record: async (change: WriteChange) => {
+            project = recorded(project, change.pieceId, change);
+            await save();
+          },
+          timer,
+        });
 
   const projectOf = (): OpenProject => ({
     title: project.title,
     root: listed(project, method),
     folder,
+    stateOf: (pieceId) => writing?.stateOf(pieceId) ?? 'written',
 
     read: (pieceId) => {
       const found = pieceIn(listed(project, method), pieceId);
@@ -101,6 +120,7 @@ export const openProject = async (
 
     elaborate: (pieceId, facetId, text) => {
       project = withFacet(project, pieceId, facetId, text);
+      writing?.changed(pieceId);
       return save();
     },
 
@@ -110,11 +130,16 @@ export const openProject = async (
       const id = newId();
       project = withBranch(project, pieceId, definition, id);
       await save();
+      writing?.changed(id);
       return { project: projectOf(), added: id };
     },
   });
 
-  return projectOf();
+  const opened = projectOf();
+  if (writing !== undefined) {
+    for (const piece of project.pieces) writing.changed(piece.id);
+  }
+  return opened;
 };
 
 export const startProject = async (
@@ -123,7 +148,8 @@ export const startProject = async (
   title: string,
   folder: ProjectFolder,
   newId: () => string = () => crypto.randomUUID(),
+  timer: Timer = realTimer,
 ): Promise<OpenProject> => {
   await store.save(newProject(method, newId, title));
-  return openProject(method, store, newId, folder);
+  return openProject(method, store, newId, folder, timer);
 };

@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { branch, elaborate, newProject, type Project } from '../domain/project';
 import { snowflakeExtended } from '../methods/snowflake-extended';
 import type { ProjectStore } from '../ports/project-store';
+import { aFakeFolder } from '../test-helpers/folders/fake-folder';
+import { aFakeTimer } from '../test-helpers/folders/fake-timer';
 import { ids } from '../test-helpers/seed/ids';
 import { aProject, beat, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
@@ -296,5 +298,106 @@ describe('starting a project', () => {
     const opened = await startProject(toyMethod, copyingStore(), 'The Ferryman', aFolder, ids());
 
     expect(opened.folder).toBe(aFolder);
+  });
+});
+
+describe('writing the pieces as the writer works', () => {
+  it('writes a piece’s file 2 s after the text typed into it, and not before', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), folder.folder, timer);
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+
+    await opened.elaborate('id-2', 'title', 'Hollis wants more than she has');
+    timer.advance(1999);
+    expect(folder.writes).toHaveLength(3);
+
+    timer.advance(1);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(4));
+    expect(folder.files.get('item/Item 1.md')).toContain('Hollis wants more than she has');
+  });
+
+  it('writes the file of a piece added under another, and nothing else', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openProject(
+      toyMethod,
+      storeOf(twoItems()),
+      addedIds(),
+      folder.folder,
+      timer,
+    );
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+
+    const { added } = await opened.branch('id-2');
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(4));
+
+    expect(added).toBe('added-1');
+    expect(folder.writes[3]?.piece.id).toBe(added);
+    expect(folder.files.get('child/Child 1.md')).toContain('## Note');
+  });
+
+  it('returns from typing and from adding while a write has not settled', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, () => Promise.withResolvers<void>().promise);
+    const opened = await openProject(
+      toyMethod,
+      storeOf(twoItems()),
+      addedIds(),
+      folder.folder,
+      timer,
+    );
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes.length).toBeGreaterThan(0));
+
+    await expect(
+      opened.elaborate('id-2', 'title', 'typed while a write hangs'),
+    ).resolves.toBeUndefined();
+    await expect(opened.branch('id-2')).resolves.toMatchObject({ added: 'added-1' });
+  });
+
+  it('writes every piece of a project opened with a folder, reporting it waiting until its file holds it', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openProject(
+      snowflakeExtended,
+      storeOf(aProject(story(beat(), beat()))),
+      addedIds(),
+      folder.folder,
+      timer,
+    );
+
+    expect(opened.stateOf('id-1')).toBe('waiting');
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+
+    expect([...folder.files.keys()].sort((one, other) => (one < other ? -1 : 1))).toEqual([
+      'beat/Beat 1.md',
+      'beat/Beat 2.md',
+      'story/The story.md',
+    ]);
+    expect(opened.stateOf('id-1')).toBe('written');
+  });
+
+  it('writes the story of a project it starts into the project’s folder', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    await startProject(
+      snowflakeExtended,
+      copyingStore(),
+      'The Ferryman',
+      folder.folder,
+      ids(),
+      timer,
+    );
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(1));
+
+    expect(folder.files.get('story/The story.md')).toBe(
+      '---\nid: "id-1"\ndefinition: "story"\nparent: null\norder: 0\n---\n## One-sentence summary\n',
+    );
   });
 });
