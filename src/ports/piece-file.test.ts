@@ -66,8 +66,8 @@ describe('the text a piece is written as', () => {
 
 describe('the digest of a piece’s text', () => {
   it('is the SHA-256 of the text’s bytes, in hex', async () => {
-    expect(await digestOf('Maren rows out.')).toBe(
-      '98298adc908045b8c277c6ebecb9ec4eb131565c161c70b73ec5f79e26ed1278',
+    expect(await digestOf('Maren rows out')).toBe(
+      'c059ac452e9fcd2ba73a74075fd9921092c116e90232d69ac851dc438f2182d3',
     );
   });
 });

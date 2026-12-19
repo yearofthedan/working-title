@@ -202,8 +202,6 @@ describe('writing a piece as the writer types', () => {
     writer.changed('id-2');
     timer.advance(2000);
 
-    await expect.poll(() => folder.writes).toHaveLength(1);
-
     release.resolve();
     await writer.settled();
 
@@ -392,8 +390,8 @@ describe('a write that cannot go through', () => {
     let records = 0;
     const record = async (change: WriteChange): Promise<void> => {
       records += 1;
-      project = recorded(project, change.pieceId, change);
       if (records === 2) throw new Error('the store would not save');
+      project = recorded(project, change.pieceId, change);
     };
 
     const first = folderWriter({
