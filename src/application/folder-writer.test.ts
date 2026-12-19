@@ -1,105 +1,28 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { branch, elaborate, newProject, recorded, type Project } from '../domain/project';
-import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
-import { digestOf, pieceFileText } from '../ports/piece-file';
+import { aFakeFolder, type FakeFolder } from '../test-helpers/folders/fake-folder';
+import { aFakeTimer, type FakeTimer } from '../test-helpers/folders/fake-timer';
 import { ids } from '../test-helpers/seed/ids';
 import { toyMethod } from '../test-helpers/seed/toy-method';
-import { folderWriter, type Timer, type WriteChange } from './folder-writer';
-import type { ProjectFolder } from './projects-folder';
+import { folderWriter, type WriteChange } from './folder-writer';
 
 const theItem = toyMethod.rootDefinition.childDefinition!;
 
 const aProjectWithTwoItems = (): Project =>
   branch(branch(newProject(toyMethod, ids()), 'id-1', theItem, 'id-2'), 'id-1', theItem, 'id-3');
 
-const aFakeTimer = (): Timer & { readonly advance: (ms: number) => void } => {
-  let at = 0;
-  let made = 0;
-  const armed = new Map<number, { readonly at: number; readonly run: () => void }>();
-  return {
-    now: () => at,
-    after: (ms, run) => {
-      const id = (made += 1);
-      armed.set(id, { at: at + ms, run });
-      return () => armed.delete(id);
-    },
-    advance: (ms) => {
-      const until = at + ms;
-      for (;;) {
-        const due = [...armed]
-          .filter(([, one]) => one.at <= until)
-          .sort(([, one], [, other]) => one.at - other.at)[0];
-        if (due === undefined) break;
-        armed.delete(due[0]);
-        at = due[1].at;
-        due[1].run();
-      }
-      at = until;
-    },
-  };
-};
-
-interface Written {
-  readonly piece: PieceDocument;
-  readonly ours: readonly string[];
-  readonly text: string;
-  readonly at: number;
-  readonly gave: string;
-}
-
-interface FakeFolder {
-  readonly folder: ProjectFolder;
-  readonly writes: Written[];
-  readonly files: Map<string, string>;
-  readonly finished: string[];
-  readonly oneFinished: Promise<void>;
-}
-
-const aFolder = (
-  timer: Timer,
-  gate: (piece: PieceDocument) => Promise<void> | void = () => undefined,
-): FakeFolder => {
-  const writes: Written[] = [];
-  const files = new Map<string, string>();
-  const finished: string[] = [];
-  const first = Promise.withResolvers<void>();
-  return {
-    writes,
-    files,
-    finished,
-    oneFinished: first.promise,
-    folder: {
-      write: async (piece, ours) => {
-        const text = pieceFileText(piece);
-        const key = `${piece.directory}/${piece.stem}.md`;
-        const gave = await digestOf(text);
-        const held = files.get(key);
-        writes.push({ piece, ours, text, at: timer.now(), gave });
-        if (held !== undefined && !ours.includes(await digestOf(held))) {
-          throw new FolderFileNotOurs(`${key} holds text this app did not write`);
-        }
-        await gate(piece);
-        files.set(key, text);
-        finished.push(piece.id);
-        first.resolve();
-        return gave;
-      },
-    },
-  };
-};
-
 const aWriter = (
   options: {
     readonly folder?: FakeFolder;
-    readonly timer?: Timer & { readonly advance: (ms: number) => void };
+    readonly timer?: FakeTimer;
     readonly project?: Project;
     readonly record?: (change: WriteChange) => Promise<void>;
   } = {},
 ) => {
   let project = options.project ?? aProjectWithTwoItems();
   const timer = options.timer ?? aFakeTimer();
-  const folder = options.folder ?? aFolder(timer);
+  const folder = options.folder ?? aFakeFolder(timer);
   const changes: WriteChange[] = [];
   const writer = folderWriter({
     method: toyMethod,
@@ -173,7 +96,7 @@ describe('writing a piece as the writer types', () => {
   it('writes two pieces without one waiting on the other', async () => {
     const timer = aFakeTimer();
     let folder: FakeFolder;
-    folder = aFolder(timer, async (piece) => {
+    folder = aFakeFolder(timer, async (piece) => {
       if (piece.id === 'id-2') await folder.oneFinished;
     });
     const { writer } = aWriter({ folder, timer });
@@ -199,7 +122,7 @@ describe('writing a piece as the writer types', () => {
       const release = Promise.withResolvers<void>();
       let active = 0;
       let mostActive = 0;
-      const folder = aFolder(timer, async () => {
+      const folder = aFakeFolder(timer, async () => {
         active += 1;
         mostActive = Math.max(mostActive, active);
         asked.resolve();
@@ -231,7 +154,7 @@ describe('writing a piece as the writer types', () => {
   it('returns at once from a change while a write has not settled', async () => {
     const timer = aFakeTimer();
     const asked = Promise.withResolvers<void>();
-    const folder = aFolder(timer, () => {
+    const folder = aFakeFolder(timer, () => {
       asked.resolve();
       return new Promise<void>(() => undefined);
     });
@@ -347,7 +270,7 @@ describe('a write that cannot go through', () => {
     ['a file the platform holds a folder at', new DOMException('held', 'TypeMismatchError')],
   ])('marks the piece failed where the write fails with %s', async (_, refused) => {
     const timer = aFakeTimer();
-    const folder = aFolder(timer, () => {
+    const folder = aFakeFolder(timer, () => {
       throw refused;
     });
     const { writer } = aWriter({ folder, timer });
@@ -371,7 +294,7 @@ describe('a write that cannot go through', () => {
 
   it('keeps a piece waiting where the folder refused the write for now', async () => {
     const timer = aFakeTimer();
-    const folder = aFolder(timer, () => {
+    const folder = aFakeFolder(timer, () => {
       throw new DOMException('the writer did not allow it', 'NotAllowedError');
     });
     const { writer } = aWriter({ folder, timer });
@@ -386,7 +309,7 @@ describe('a write that cannot go through', () => {
   it('retries a piece whose write failed for a reason that may pass', async () => {
     const timer = aFakeTimer();
     let attempts = 0;
-    const folder = aFolder(timer, () => {
+    const folder = aFakeFolder(timer, () => {
       attempts += 1;
       if (attempts === 1) throw new Error('the disk went away');
     });
@@ -404,7 +327,7 @@ describe('a write that cannot go through', () => {
 
   it('writes the text again when the file may hold a write whose record was lost', async () => {
     const timer = aFakeTimer();
-    const folder = aFolder(timer);
+    const folder = aFakeFolder(timer);
     let project = aProjectWithTwoItems();
     let records = 0;
     const record = async (change: WriteChange): Promise<void> => {
@@ -442,7 +365,7 @@ describe('a write that cannot go through', () => {
 
   it('writes again after a record that failed, since the file holds the digest recorded as pending', async () => {
     const timer = aFakeTimer();
-    const folder = aFolder(timer);
+    const folder = aFakeFolder(timer);
     let project = aProjectWithTwoItems();
     let records = 0;
     const record = async (change: WriteChange): Promise<void> => {
