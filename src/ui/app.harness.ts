@@ -87,6 +87,13 @@ const stagedTheWritersMachine = (
       await aFolderHoldingProjects(theProjectsFolderName, titles);
       await reachingYourProjects(driver);
     },
+    hasStartedAProjectTitledWithTwoBeats: async (title) => {
+      await stage({ store: inMemory() });
+      await reachingYourProjects(driver);
+      await writer.startsAProjectTitled(title);
+      await writer.addsUnder('the story', 'beat');
+      await writer.addsUnder('the story', 'beat');
+    },
     choosesTheFolderNamed: async (name) => {
       stages.at(name);
       await writer.choosesAFolder();

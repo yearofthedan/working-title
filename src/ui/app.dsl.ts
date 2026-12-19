@@ -1,11 +1,15 @@
 import type { Driver, Opening } from '../test-helpers/drivers/driver';
+import type { Entry, FileEntry } from '../test-helpers/folders/folder';
+import { theEntriesIn } from '../test-helpers/folders/folders';
 import type { SeededProject } from '../test-helpers/seed/seed';
+import { settleTheWriting } from '../test-helpers/staging/the-app';
 import {
   reporting,
   reportingFocus,
   type Evidence,
   type StepAction,
 } from '../test-helpers/runner/steps';
+import { theProjectsFolder } from './test-helpers/folders';
 import {
   projectSeesOn,
   projectSteps,
@@ -28,6 +32,7 @@ export interface AppSees extends ProjectSees, YourProjectsSees {
   namesTheProject(title: string): Promise<Evidence>;
   focusIsInTheSummary(): Promise<Evidence>;
   filesInTheFolder(name: string): Promise<Evidence>;
+  theFileThatReads(text: string): Promise<Evidence>;
 }
 
 export interface Staged {
@@ -36,6 +41,7 @@ export interface Staged {
   keepsProjectsInAFolderHolding(titles: readonly string[]): Promise<void>;
   choosesTheFolderNamed(name: string): Promise<void>;
   choosesTheProjectFolder(title: string): Promise<void>;
+  hasStartedAProjectTitledWithTwoBeats(title: string): Promise<void>;
 }
 
 const refuses = (): never => {
@@ -44,12 +50,16 @@ const refuses = (): never => {
   );
 };
 
+const filesIn = (entry: Entry): readonly FileEntry[] =>
+  entry.role === 'file' ? [entry] : entry.entries.flatMap(filesIn);
+
 const nothingStaged: Staged = {
   hasNotChosenWhereToKeepProjects: refuses,
   anEmptyFolderNamed: refuses,
   keepsProjectsInAFolderHolding: refuses,
   choosesTheFolderNamed: refuses,
   choosesTheProjectFolder: refuses,
+  hasStartedAProjectTitledWithTwoBeats: refuses,
 };
 
 export const appWriterOn = (
@@ -80,6 +90,19 @@ export const appSeesOn = (driver: Driver): AppSees => ({
     return reportingFocus({ ...summary, within: story });
   },
   filesInTheFolder: async (name) => reporting({ role: 'folder', name }),
+  theFileThatReads: async (text) => {
+    await settleTheWriting();
+    const reading = (await theEntriesIn(await theProjectsFolder()))
+      .flatMap(filesIn)
+      .filter((file) => file.text.join('\n').includes(text));
+    const [only] = reading;
+    if (reading.length !== 1 || only === undefined) {
+      throw new Error(
+        `${reading.length} files in the writer’s folder read ${JSON.stringify(text)}`,
+      );
+    }
+    return reporting({ role: 'file', name: only.name });
+  },
 });
 
 export const appSteps = (
@@ -101,11 +124,17 @@ export const appSteps = (
     staged.choosesTheFolderNamed(name),
   'the writer chooses the folder of a project titled "{title}"': ({ title }) =>
     staged.choosesTheProjectFolder(title),
+  'the writer has started a project titled "{title}" with two beats': ({ title }) =>
+    staged.hasStartedAProjectTitledWithTwoBeats(title),
   'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
   'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
   "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
   'the new project\'s files are in a folder "{name}" beside it': ({ name }) =>
     sees.filesInTheFolder(name),
   'the files in "{name}" are as they were': ({ name }) => sees.filesInTheFolder(name),
+  'beat 2\'s file in the project\'s folder reads "{text}"': ({ text }) =>
+    sees.theFileThatReads(text),
+  'the scene\'s file in the project\'s folder reads "{text}"': ({ text }) =>
+    sees.theFileThatReads(text),
   'the app says "{text}"': ({ text }) => sees.says(text),
 });
