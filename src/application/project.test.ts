@@ -385,19 +385,14 @@ describe('writing the pieces as the writer works', () => {
   it('writes the story of a project it starts into the project’s folder', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
-    await startProject(
-      snowflakeExtended,
-      copyingStore(),
-      'The Ferryman',
-      folder.folder,
-      ids(),
-      timer,
-    );
+    const store = copyingStore();
+    await startProject(snowflakeExtended, store, 'The Ferryman', folder.folder, ids(), timer);
     timer.advance(2000);
     await vi.waitFor(() => expect(folder.writes).toHaveLength(1));
 
     expect(folder.files.get('story/The story.md')).toBe(
       '---\nid: "id-1"\ndefinition: "story"\nparent: null\norder: 0\n---\n## One-sentence summary\n',
     );
+    expect(store.saved()?.pieces[0]?.written).toBe(folder.writes[0]?.gave);
   });
 });
