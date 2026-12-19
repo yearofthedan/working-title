@@ -334,7 +334,7 @@ describe('the folder the app kept', () => {
     expect(await theEntriesIn(await theProjectsFolder())).toEqual([]);
   });
 
-  it('opens the project from the browser copy where its folder holds no project file, writing nothing', async () => {
+  it('opens the project from the browser copy where the folder it kept holds no project file, and writes nothing new into it', async () => {
     const { stage, writer } = theAppWithoutAProject({ handles: aHandleStore() });
     await stage.fresh();
     await writer.choosesAFolder();
@@ -343,6 +343,7 @@ describe('the folder the app kept', () => {
     await (
       await (await theProjectsFolder()).getDirectoryHandle('The Ferryman')
     ).removeEntry('project.md');
+    const held = await theEntriesIn(await theProjectsFolder());
 
     await stage.reopen();
     await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
@@ -352,7 +353,7 @@ describe('the folder the app kept', () => {
     await expect
       .element(theCard('The story').field('One-sentence summary'))
       .toHaveValue(theSummary);
-    expect(await theStoryFileIn('The Ferryman')).not.toContain(theSummary);
+    expect(await theEntriesIn(await theProjectsFolder())).toEqual(held);
   });
 });
 

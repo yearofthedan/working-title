@@ -169,7 +169,7 @@ describe('writing a piece as the writer types', () => {
     expect(folder.writes).toHaveLength(1);
   });
 
-  it('records the pending digest first and the written digest after, and gives the folder no digest on a first write', async () => {
+  it('records the pending digest before the written one, and tells the folder it may hold nothing of the piece’s on a first write', async () => {
     const { writer, folder, timer, changes } = aWriter();
 
     writer.changed('id-2');
@@ -406,7 +406,7 @@ describe('a write that cannot go through', () => {
     expect(folder.files.get('item/Item 1.md')).toContain('typed after the record failed');
   });
 
-  it('leaves the file alone where recording the pending digest fails, and a later writer writes again', async () => {
+  it('leaves the file alone where recording the pending digest fails, and a later writer writes it again', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
     let project = aProjectWithTwoItems();
