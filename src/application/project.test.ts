@@ -268,6 +268,7 @@ describe('opening a project', () => {
     expect(added).toBe('id-2');
     expect(project.root.children.map(({ name }) => name)).toEqual(['Beat 1']);
     expect(project.root.children.map(({ plural }) => plural)).toEqual(['Beats']);
+    expect('plural' in project.root).toBe(false);
     expect(store.saved()?.pieces).toEqual([
       { id: 'id-1', definition: 'story', parent: null, order: 0, facets: {}, stem: 'The story' },
       { id: 'id-2', definition: 'beat', parent: 'id-1', order: 0, facets: {}, stem: 'Beat 1' },
