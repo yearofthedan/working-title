@@ -60,11 +60,11 @@ const ownFileOf = async (
   try {
     const file = await folder.getFileHandle(projectFileName);
     const text = await (await file.getFile()).text();
-    const written = (/^title: (.*)$/m.exec(text)?.[1] ?? '').trim();
+    const written = (/^title: ([^\n]*)$/m.exec(text)?.[1] ?? '').trim();
     const title = parsed(written);
     return {
       title: typeof title === 'string' ? title : written,
-      method: (/^method: (.*)$/m.exec(text)?.[1] ?? '').trim(),
+      method: (/^method: ([^\n]*)$/m.exec(text)?.[1] ?? '').trim(),
     };
   } catch {
     return undefined;

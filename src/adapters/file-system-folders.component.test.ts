@@ -348,6 +348,11 @@ describe('the title a chosen folder holds in its own project.md', () => {
       '---\ntitle: My Book\n---\n',
       'My Book',
     ],
+    [
+      'a title holding a line separator',
+      '---\ntitle: "a\u2028b"\nmethod: snowflake-extended\nversion: 2\n---\n',
+      'a\u2028b',
+    ],
   ])('reads the title %s holds', async (what, file, title) => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     await writingIn(onDisk, 'project.md', file);
