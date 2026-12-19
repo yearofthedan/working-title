@@ -314,6 +314,46 @@ describe('the folder the app kept', () => {
       expect(await theStoryFileIn('The Ferryman')).not.toContain(theSummary);
     },
   );
+
+  it('opens the project from the browser copy where the folder it kept has gone, writing nothing', async () => {
+    const { stage, writer } = theAppWithoutAProject({ handles: aHandleStore() });
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    await (await theProjectsFolder()).removeEntry('The Ferryman', { recursive: true });
+
+    await stage.reopen();
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
+    await settleTheWriting();
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect
+      .element(theCard('The story').field('One-sentence summary'))
+      .toHaveValue(theSummary);
+    expect(await theEntriesIn(await theProjectsFolder())).toEqual([]);
+  });
+
+  it('opens the project from the browser copy where its folder holds no project file, writing nothing', async () => {
+    const { stage, writer } = theAppWithoutAProject({ handles: aHandleStore() });
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    await (
+      await (await theProjectsFolder()).getDirectoryHandle('The Ferryman')
+    ).removeEntry('project.md');
+
+    await stage.reopen();
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
+    await settleTheWriting();
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect
+      .element(theCard('The story').field('One-sentence summary'))
+      .toHaveValue(theSummary);
+    expect(await theStoryFileIn('The Ferryman')).not.toContain(theSummary);
+  });
 });
 
 const files = import.meta.glob<string>('/src/ui/scenarios/*.approved.md', {

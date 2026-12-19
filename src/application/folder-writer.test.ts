@@ -169,7 +169,7 @@ describe('writing a piece as the writer types', () => {
     expect(folder.writes).toHaveLength(1);
   });
 
-  it('records the pending digest before the write, and the written digest after it', async () => {
+  it('records the pending digest first and the written digest after, and gives the folder no digest on a first write', async () => {
     const { writer, folder, timer, changes } = aWriter();
 
     writer.changed('id-2');
@@ -404,5 +404,53 @@ describe('a write that cannot go through', () => {
 
     expect(again.stateOf('id-2')).toBe('written');
     expect(folder.files.get('item/Item 1.md')).toContain('typed after the record failed');
+  });
+
+  it('leaves the file alone where recording the pending digest fails, and a later writer writes again', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    let project = aProjectWithTwoItems();
+    let records = 0;
+    const record = async (change: WriteChange): Promise<void> => {
+      records += 1;
+      if (records === 3) throw new Error('the store would not save');
+      project = recorded(project, change.pieceId, change);
+    };
+    const first = folderWriter({
+      method: toyMethod,
+      folder: folder.folder,
+      project: () => project,
+      record,
+      timer,
+    });
+
+    project = elaborate(project, 'id-2', 'title', 'the first text');
+    first.changed('id-2');
+    timer.advance(2000);
+    await first.settled();
+
+    project = elaborate(project, 'id-2', 'title', 'the second text');
+    first.changed('id-2');
+    timer.advance(2000);
+    await first.settled();
+
+    expect(folder.files.get('item/Item 1.md')).toContain('the first text');
+
+    const later = aFakeTimer();
+    const again = folderWriter({
+      method: toyMethod,
+      folder: folder.folder,
+      project: () => project,
+      record: async (change) => {
+        project = recorded(project, change.pieceId, change);
+      },
+      timer: later,
+    });
+    again.changed('id-2');
+    later.advance(2000);
+    await again.settled();
+
+    expect(again.stateOf('id-2')).toBe('written');
+    expect(folder.files.get('item/Item 1.md')).toContain('the second text');
   });
 });
