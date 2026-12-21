@@ -1,0 +1,8 @@
+#!/bin/sh
+# help: Build the app into dist/, which is what a host serves.
+
+set -eu
+
+. "$(dirname "$0")/_vp"
+
+vp build
