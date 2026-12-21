@@ -45,14 +45,20 @@ export const publish = async ({
   send = fetch,
   log = console.log,
 }) => {
+  const digests = await digestsIn(dir);
   const created = await ask(send, `${api}/sites/${siteId}/deploys`, token, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ draft: false, files: await digestsIn(dir) }),
+    body: JSON.stringify({ draft: false, files: digests }),
   });
 
+  const paths = new Map(Object.entries(digests).map(([path, digest]) => [digest, path]));
   const required = created.required ?? [];
-  for (const path of required) {
+  for (const digest of required) {
+    const path = paths.get(digest);
+    if (path === undefined) {
+      throw new Error(`the API asked for ${digest}, which is not one of the files sent`);
+    }
     await ask(send, `${api}/deploys/${created.id}/files${path}`, token, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/octet-stream' },

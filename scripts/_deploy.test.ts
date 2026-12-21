@@ -8,6 +8,7 @@ import { publish } from './_deploy.mjs';
 
 type Call = { url: string; method: string; body: string };
 
+const digestOf = (text: string) => createHash('sha1').update(text).digest('hex');
 const log = () => undefined;
 let dist: string;
 let calls: Call[];
@@ -39,29 +40,37 @@ const args = (send: unknown) => ({
 });
 
 describe('deploy/publish', { timeout: 30_000 }, () => {
-  it('sends a digest of every file and uploads only what the API asks for', async () => {
+  it('sends a digest of every file, then uploads the files the API asks for by digest', async () => {
     calls = [];
-    const created = await publish(args(answers(['/assets/app.js'])));
+    const created = await publish(args(answers([digestOf('console.log(1)')])));
 
     expect(created.id).toBe('deploy-1');
     const sent = JSON.parse(calls[0].body);
     expect(sent.draft).toBe(false);
     expect(sent.files).toEqual({
-      '/index.html': createHash('sha1').update('<!doctype html>').digest('hex'),
-      '/assets/app.js': createHash('sha1').update('console.log(1)').digest('hex'),
+      '/index.html': digestOf('<!doctype html>'),
+      '/assets/app.js': digestOf('console.log(1)'),
     });
     expect(calls.map((call) => call.url)).toEqual([
       'https://api.example/v1/sites/site-1/deploys',
       'https://api.example/v1/deploys/deploy-1/files/assets/app.js',
     ]);
+    expect(calls[1].method).toBe('PUT');
     expect(calls[1].body).toBe('console.log(1)');
   });
 
-  it('uploads nothing when the API says every file is already there', async () => {
+  it('uploads nothing when the API asks for nothing', async () => {
     calls = [];
     await publish(args(answers([])));
 
     expect(calls).toHaveLength(1);
+  });
+
+  it('refuses when the API asks for a digest that is not in the directory', async () => {
+    calls = [];
+    const send = answers(['907d14fb3af2b0d4f18c2d46abe8aedce17367bd']);
+
+    await expect(publish(args(send))).rejects.toThrow('907d14fb3af2b0d4f18c2d46abe8aedce17367bd');
   });
 
   it('refuses when the API answers with an error, naming what it said', async () => {
