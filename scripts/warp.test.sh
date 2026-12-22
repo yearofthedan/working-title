@@ -50,8 +50,8 @@ write tsconfig.json '{
 write warp.yaml 'root:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
-    domain: { dir: src/domain }
-    ui: { dir: src/ui }
+    domain: { dir: src/domain, public: true }
+    ui: { dir: src/ui, public: true }
 '
 write src/domain/story.ts 'export type Story = { summary: string };'
 write src/ui/card.ts 'export const card = (): string => "card";'
@@ -66,7 +66,7 @@ run_warp
 advisory "an import out of turn is reported without refusing"
 expect_out 'src/ui/card.ts' "the file that imports is named"
 expect_out 'src/domain/story.ts' "the file it reached is named"
-expect_out 'keeps private' "the reason says why it is refused"
+expect_out "outside ui's reach" "the reason says why it is refused"
 
 run_do_in "$project" warp
 expect_status 0 "a project that carries a finding is reported without refusing"
