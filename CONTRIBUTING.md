@@ -10,5 +10,7 @@
 - **Check.** `./do check` runs every local check. [Testing](docs/standards/testing.md) says what runs each test.
 - **Coverage.** `./do coverage` runs the node and browser tests and the journeys, prints a per-file table of `src/` and writes an HTML report of it to `coverage/`. [Testing](docs/standards/testing.md) says what it measures and which columns to read. A pull request from this repository gets the table as one comment, edited on each push whose coverage run passes; the comment keeps the last table when a run fails.
 - **Verify a change.** For a change the writer sees, run it as a writer gets it: `./do preview` in the worktree, then clear the site's data (DevTools → Application → Storage → Clear site data) and reload, so the page is this build with a new project. `./do screenshot` shoots the built app at the widths the look criteria name, into `screenshots/`. For any other change, run what it changes, such as the script or the check, and read its output. Run `./do check` last either way.
+- **Find a style.** `src/page.css` holds the page's layout and every component's styles.
+- **Read `scripts/`.** Each file is the `./do` task it is named for; a leading `_` marks a helper or its data.
 - **Follow the standards.** [`docs/standards/README.md`](docs/standards/README.md) lists them; read the page that governs a file before writing it.
 - **Commit and title.** [Commits and merges](docs/standards/commits.md).

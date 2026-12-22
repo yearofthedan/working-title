@@ -20,7 +20,7 @@ The words to use in code, tests, scenarios and UI:
 ## Read before changing code
 
 - [docs/architecture.md](docs/architecture.md): the shape of the system, its parts and constraints, and the quality targets.
-- [warp.yaml](warp.yaml): where each folder and file lives, and what may import what.
+- [warp.yaml](warp.yaml): the modules the code is split into, and what each may import.
 - [docs/adr/](docs/adr/README.md): why each technical choice was made, and the facts it holds while. Follow a record's decision and don't re-argue it. If a fact in its Holds while is no longer true, say which one, and propose a reassessment.
 
 ## Running tasks

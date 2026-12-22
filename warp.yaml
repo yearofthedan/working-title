@@ -1,243 +1,187 @@
+tsconfig: tsconfig.warp.json
 plugins: { wt: ./warp/dsl-on-the-driver.ts }
 root:
-  description: >-
-    The app, its tests and its tooling; `./do warp model` prints how warp reads them. Outside every module:
-    index.html, the page src/main.ts loads into; public/, the app's icons; designs/, the designs of stories not built
-    yet; docs/, the pages (docs/README.md lists them); scripts/, one file per ./do task, named for it, where a leading
-    _ marks a helper or its data; and the root config: package.json, tsconfig.json, vite.config.ts,
-    playwright.config.ts, stryker.config.mjs, renovate.json, pnpm-workspace.yaml and the dotfiles.
+  description: 'working-title: a local-first planning and drafting tool for novelists'
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { wt/dsl-on-the-driver: on }
   modules:
-    domain: { dir: src/domain, exposes: all }
-    ports: { dir: src/ports, dependencies: [domain], exposes: all }
-    methods: { dir: src/methods, dependencies: [domain], exposes: all }
-    application: { dir: src/application, dependencies: [domain, ports], exposes: all }
+    domain:
+      description: "A novelist's project: its pieces, their facets, and which piece sits under which"
+      dir: src/domain
+    ports:
+      description: 'What the application needs from storage, as interfaces, and how a piece reads as a file'
+      dir: src/ports
+      dependencies: [domain]
+    application:
+      description: What the writer can do with a project, such as starting, opening and changing it
+      dir: src/application
+      dependencies: [domain, ports]
     adapters:
+      description: Keeping projects in the browser and in the writer's folder
       dir: src/adapters
       dependencies: [domain, ports]
-      exposes:
-        { files: [file-system-folders.ts, folder-handles.ts, local-storage-project-store.ts] }
-      test:
-        { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing, methods] } } }
+    methods:
+      description: 'A writing method as data: its kinds of piece, and the facets each one holds'
+      dir: src/methods
+      dependencies: [domain]
     ui:
-      description: >-
-        The UI. Styles sit outside the program: src/page.css, which index.html loads, holds the page's layout and each
-        component's styles, and imports src/tokens.css (the design tokens) and src/reset.css (the browser defaults reset).
+      description: What the writer sees and does
       dir: src/ui
-      archetype: ui
-      dependencies: [application, methods]
-      test: { dependencies: [ports, adapters, testing] }
-    main:
-      description: src/main.ts registers the service worker and starts the app; src/app.ts places the screens.
-      files: src/*.ts
-      dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
-      exposes: all
-      ruleset: { rules: { module-dependencies: off } }
-    lint:
-      description: The lint rules this repository's standards enforce, composed by lint/index.ts.
-      dir: lint
-      dependencies: ['node:child_process', 'node:fs', 'node:path', npm:vite-plus]
-      exposes: all
-      test: { modules: { tests: { files: '*.test.ts', of: [self], dependencies: [testing] } } }
-    warpRules:
-      description: The plugin rules this file loads.
-      dir: warp
-      dependencies: [npm:@yearofthedan/warp, npm:vite-plus]
-    tooling:
-      files: '*.ts'
-      dependencies:
-        [
-          lint,
-          npm:vite-plus,
-          npm:vite-plugin-pwa,
-          npm:@vitest/browser-playwright,
-          npm:@playwright/test,
-          'node:child_process',
-          'node:fs',
-          'node:os',
-          'node:path',
-        ]
-  test:
-    ruleset: [warp:test]
-    provides:
-      testing:
-        [
-          domain,
-          helpers.seed,
-          helpers.driver,
-          helpers.folders,
-          helpers.runner,
-          helpers.staging,
-          main,
-          npm:vite-plus,
-          npm:@playwright/test,
-          npm:@axe-core/playwright,
-          'node:*',
-        ]
-    modules:
-      helpers:
-        dir: src/test-helpers
-        dependencies:
-          [
-            domain,
-            methods,
-            ports,
-            adapters,
-            ui,
-            main,
-            npm:vite-plus,
-            npm:@playwright/test,
-            'node:*',
-          ]
-        exposes: [seed, driver, playwright, folders, runner, staging]
-        modules:
-          seed:
-            description: A project the writer cannot make, its ids, and a method the code runs in place of a real one.
-            dir: seed
-            dependencies: [domain, methods, ports, npm:vite-plus]
-          driver:
-            description: The protocol driver interface every DSL calls, the accessibility tree as nodes, and how a printed tree is read and narrowed.
-            files: [drivers/driver.ts, drivers/narrowing.ts, drivers/aria-tree.ts]
-            exposes: all
-          playwright:
-            description: The protocol driver for Playwright.
-            files: drivers/playwright.driver.ts
-            dependencies: [driver, npm:@playwright/test]
-            exposes: all
-          folders:
-            description: >-
-              The folder the writer chose: what it holds, narrowed to the folder or file a step reported, and the
-              folders on the writer's machine standing in for the one the writer picks.
-            dir: folders
-            dependencies: [driver, adapters, methods, ports, npm:vite-plus]
-          runner:
-            description: The scenario file, the step table, and what plays them.
-            dir: runner
-            dependencies: [driver, folders, npm:vite-plus, 'node:*']
-          registrations:
-            description: locators.ts and matchers.ts, which every browser test loads.
-            files: '*.ts'
-            dependencies: [npm:vite-plus]
-          staging:
-            description: >-
-              A page or a project the writer cannot make, a wait for the page to lay out, and the app opened on it.
-            dir: staging
-            dependencies: [adapters, driver, ports, seed, ui, main, npm:vite-plus]
-      tests: { files: 'src/**/*.test.ts', of: [self], dependencies: [testing] }
-      scripts: { files: 'scripts/*.test.ts', dependencies: [testing] }
-      e2e:
-        description: 'The journeys: *.spec.ts and *.approved.md, played by scenarios.spec.ts.'
-        dir: e2e
-        dependencies: [testing, ui, helpers.playwright]
-
-archetypes:
-  component:
-    marker: '{name}.dom.ts'
-    requires: [strings, icons, markup, motion, methods, application]
-    exposes: [render]
-    modules:
-      subcomponent:
-        {
-          dir: '*',
-          archetype: component,
-          dependencies: [strings, icons, markup, motion, methods, application],
+      provides: { uiToolkit: [strings, icons, markup, motion] }
+      ruleset:
+        rules:
+          export-spread: { ignore: [strings, markup] }
+          module-dependencies: { ignore: [strings, icons, markup, motion] }
+      modules:
+        strings: { dir: strings, exposes: { files: [strings.ts] } }
+        icons: { dir: icons, dependencies: [markup] }
+        markup:
+          {
+            description: Turns lit templates into the elements of the page,
+            dir: markup,
+            dependencies: [npm:lit-html],
+            ruleset: { rules: { export-consumers: off } },
+          }
+        motion: { files: transition.ts }
+        everyOtherFolder:
+          description: A part of the page, such as a screen or the notification
+          dir: '*'
+          archetype: component
+          dependencies: [application, uiToolkit]
           test:
             {
               dependencies:
                 {
+                  testHelpers: testHelpers,
+                  browserDriver: uiHelpers.browserDriver,
+                  above: uiHelpers.kit,
                   ports: ports,
                   adapters: adapters,
-                  testHelpers: testHelpers,
-                  testing: testing,
-                  above: helpersAbove,
+                  methods: methods,
+                  domain: domain,
                 },
-            },
-        }
-      logic:
-        description: >-
-          <component>.ts holds the logic, with no DOM; <component>.dom.ts builds the component, and exports only
-          render<Component> and types.
-        files: '*.ts'
-        dependencies: [strings, application]
-        exposes: all
-      render:
-        files: '{name}.dom.ts'
-        dependencies: [logic, subcomponent.render, strings, icons, markup, motion, application]
-        exposes: all
-    test:
-      requires: [ports, adapters, testHelpers, testing, above]
-      provides: { helpersAbove: [helpers, above] }
-      exposes: [tests, dsl, helpers, subcomponent]
-      modules:
-        dsl: { files: '*.dsl.ts', dependencies: [testing, subcomponent.dsl] }
-        tests:
-          files: ['*.test.ts', '*.harness.ts', '*.page-object.ts']
-          of: [self]
-          dependencies: [testing, dsl, helpers, above, application, testHelpers.browserDriver]
-        helpers:
-          {
-            dir: test-helpers,
-            dependencies:
-              [testing, above, tests, subcomponent.tests, application, methods, ports, adapters],
-          }
-
-  ui:
-    exposes: all
-    requires: [application, methods]
+            }
+      test:
+        exposes: [everyOtherFolder, tests]
+        modules:
+          uiHelpers:
+            dir: test-helpers
+            exposes: [browserDriver, kit]
+            modules:
+              browserDriver:
+                description: Drives a component through Vitest's browser mode
+                files: vitest-browser.driver.ts
+                dependencies: [testHelpers, npm:vite-plus]
+              kit: { files: '*.ts', dependencies: [testHelpers, browserDriver, npm:vite-plus] }
+          tests:
+            {
+              files: ['*.test.ts', 'app.*.ts'],
+              of: [self],
+              dependencies: [uiHelpers, everyOtherFolder, main, testHelpers, npm:vite-plus],
+            }
+    main:
+      description: 'Starts the app: chooses the screen, and gives it storage and the writing method'
+      files: src/*.ts
+      dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
+      ruleset: [warp:wiring]
+  test:
+    ruleset: [warp:test]
     modules:
-      strings:
-        description: Every sentence and label the app shows, in en.ts, typed by strings.ts.
-        dir: strings
-        exposes: { files: [strings.ts] }
-      icons: { dir: icons, dependencies: [markup], exposes: all }
-      markup:
+      testHelpers:
+        dir: src/test-helpers
+        exposes: [driver, seed, folders, runner, staging]
+        modules:
+          driver:
+            description: What a test can do to the page and read from it, whichever runner drives the browser
+            files: [drivers/driver.ts, drivers/aria-tree.ts, drivers/narrowing.ts]
+          driverTests: { files: 'drivers/*.test.ts', dependencies: [driver, runner, npm:vite-plus] }
+          playwright:
+            { files: drivers/playwright.driver.ts, dependencies: [driver, npm:@playwright/test] }
+          seed: { dir: seed, dependencies: [domain, methods, ports, npm:vite-plus] }
+          folders:
+            description: Stand-ins for the folder the writer chooses, and what a scenario reads from it
+            dir: folders
+            dependencies: [driver, adapters, methods, ports, npm:vite-plus]
+          runner:
+            description: Reads a scenario file and plays its steps
+            dir: runner
+            dependencies: [driver, folders, npm:vite-plus, 'node:*']
+          staging:
+            description: Opens the app on a page or project the writer cannot make
+            dir: staging
+            dependencies: [driver, seed, adapters, ports, ui, main, npm:vite-plus]
+          registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
+      tests:
         {
-          dir: markup,
-          dependencies: ['npm:lit-html'],
-          exposes: { files: [lit.ts, render-template.dom.ts] },
-          ruleset: { rules: { export-consumers: off } },
+          files: 'src/**/*.test.ts',
+          of: [self],
+          dependencies: [testHelpers, npm:vite-plus, 'node:*'],
         }
-      motion: { files: [transition.ts], exposes: all }
-      components:
+      e2e:
+        {
+          dir: e2e,
+          of: [testHelpers.playwright],
+          dependencies: [testHelpers, ui, npm:@playwright/test, npm:@axe-core/playwright, 'node:*'],
+        }
+
+archetypes:
+  component:
+    marker: '{name}.dom.ts'
+    requires: [application, strings, icons, markup, motion]
+    provides: { uiToolkit: [strings, icons, markup, motion] }
+    exposes: [render]
+    modules:
+      subcomponent:
         dir: '*'
         archetype: component
-        dependencies: [strings, icons, markup, motion, methods, application]
-        ruleset:
-          {
-            rules:
-              {
-                export-spread: { ignore: [strings, markup] },
-                module-dependencies: { ignore: [strings, icons, markup, motion] },
-              },
-          }
+        dependencies: [application, uiToolkit]
+        ruleset: { rules: { blanket-requires: off } }
         test:
           {
             dependencies:
               {
+                testHelpers: testHelpers,
+                browserDriver: browserDriver,
+                above: helpersAbove,
                 ports: ports,
                 adapters: adapters,
-                testHelpers: testHelpers,
-                testing: testing,
-                above: testHelpers.kit,
+                methods: methods,
+                domain: domain,
               },
           }
+      logic:
+        {
+          description: 'What a component works out without the DOM, such as its layout or what a key does',
+          files: '*.ts',
+          dependencies: [application, strings],
+        }
+      render:
+        files: '{name}.dom.ts'
+        dependencies: [logic, subcomponent.render, application, uiToolkit]
     test:
-      requires: [ports, adapters, testing]
-      exposes: [components, app]
+      requires: [testHelpers, browserDriver, above, domain, ports, adapters, methods]
+      provides: { helpersAbove: [helpers, above] }
+      exposes: [dsl, tests, helpers, subcomponent]
       modules:
-        testHelpers:
+        dsl: { files: '*.dsl.ts', dependencies: [testHelpers, subcomponent.dsl] }
+        tests:
+          files: ['*.test.ts', '*.harness.ts', '*.page-object.ts']
+          of: [self]
+          dependencies: [dsl, helpers, above, browserDriver, testHelpers, npm:vite-plus]
+        helpers:
           dir: test-helpers
-          exposes: [browserDriver, kit]
-          modules:
-            browserDriver:
-              description: The protocol driver for Vitest's browser mode, which only src/ui/ reads.
-              files: vitest-browser.driver.ts
-              dependencies: [testing]
-              exposes: all
-            kit: { files: '*.ts', dependencies: [testing, browserDriver], exposes: all }
-        tests: { files: '*.test.ts', of: [self], dependencies: [testing] }
-        app:
-          files: [app.component.test.ts, app.dsl.ts, app.harness.ts]
-          dependencies: [testing, components, testHelpers.browserDriver, testHelpers.kit]
+          dependencies:
+            [
+              tests,
+              subcomponent.tests,
+              above,
+              testHelpers,
+              application,
+              domain,
+              ports,
+              adapters,
+              methods,
+              npm:vite-plus,
+              npm:@playwright/test,
+            ]
