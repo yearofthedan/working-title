@@ -1,3 +1,4 @@
+tsconfig: tsconfig.warp.json
 plugins: { wt: ./warp/dsl-on-the-driver.ts }
 root:
   description: 'working-title: a local-first planning and drafting tool for novelists'
@@ -27,6 +28,7 @@ root:
     ui:
       description: What the writer sees and does
       dir: src/ui
+      provides: { uiToolkit: [strings, icons, markup, motion] }
       ruleset:
         rules:
           export-spread: { ignore: [strings, markup] }
@@ -46,7 +48,7 @@ root:
           description: A part of the page, such as a screen or the notification
           dir: '*'
           archetype: component
-          dependencies: [application, strings, icons, markup, motion]
+          dependencies: [application, uiToolkit]
           test:
             {
               dependencies:
@@ -83,21 +85,6 @@ root:
       files: src/*.ts
       dependencies: [adapters, application, methods, ports, ui, 'virtual:pwa-register']
       ruleset: [warp:wiring]
-    tooling:
-      description: The build, test and lint setup, with the lint and warp rules written for this repository
-      files: ['*.ts', 'lint/*.ts', 'warp/*.ts']
-      exposes: []
-      dependencies:
-        [
-          'node:child_process',
-          'node:fs',
-          'node:path',
-          npm:vite-plus,
-          npm:vite-plugin-pwa,
-          npm:@vitest/browser-playwright,
-          npm:@playwright/test,
-          npm:@yearofthedan/warp,
-        ]
   test:
     ruleset: [warp:test]
     modules:
@@ -127,8 +114,8 @@ root:
           registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
       tests:
         {
-          files: '**/*.test.ts',
-          of: [self, tooling],
+          files: 'src/**/*.test.ts',
+          of: [self],
           dependencies: [testHelpers, npm:vite-plus, 'node:*'],
         }
       e2e:
@@ -142,12 +129,14 @@ archetypes:
   component:
     marker: '{name}.dom.ts'
     requires: [application, strings, icons, markup, motion]
+    provides: { uiToolkit: [strings, icons, markup, motion] }
     exposes: [render]
     modules:
       subcomponent:
         dir: '*'
         archetype: component
-        dependencies: [application, strings, icons, markup, motion]
+        dependencies: [application, uiToolkit]
+        ruleset: { rules: { blanket-requires: off } }
         test:
           {
             dependencies:
@@ -169,7 +158,7 @@ archetypes:
         }
       render:
         files: '{name}.dom.ts'
-        dependencies: [logic, subcomponent.render, application, strings, icons, markup, motion]
+        dependencies: [logic, subcomponent.render, application, uiToolkit]
     test:
       requires: [testHelpers, browserDriver, above, domain, ports, adapters, methods]
       provides: { helpersAbove: [helpers, above] }
