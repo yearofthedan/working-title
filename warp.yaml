@@ -5,15 +5,27 @@ root:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
     rules: { wt/dsl-on-the-driver: on }
   modules:
-    domain: { dir: src/domain }
-    ports: { dir: src/ports, dependencies: [domain] }
-    application: { dir: src/application, dependencies: [domain, ports] }
-    adapters: { dir: src/adapters, dependencies: [domain, ports] }
+    domain:
+      description: "A novelist's project: its pieces, their facets, and which piece sits under which"
+      dir: src/domain
+    ports:
+      description: 'What the application needs from storage, as interfaces, and how a piece reads as a file'
+      dir: src/ports
+      dependencies: [domain]
+    application:
+      description: What the writer can do with a project, such as starting, opening and changing it
+      dir: src/application
+      dependencies: [domain, ports]
+    adapters:
+      description: Keeping projects in the browser and in the writer's folder
+      dir: src/adapters
+      dependencies: [domain, ports]
     methods:
       description: 'A writing method as data: its kinds of piece, and the facets each one holds'
       dir: src/methods
       dependencies: [domain]
     ui:
+      description: What the writer sees and does
       dir: src/ui
       ruleset:
         rules:
