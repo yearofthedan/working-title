@@ -1,0 +1,1096 @@
+<title>Working Title Graph Rows</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap"
+/>
+<style>
+  /* Layout: the prototype is the page. One app frame at real size on top, short notes under it. */
+  :root {
+    --bg: #e9ecec;
+    --fg: #1d2023;
+    --muted: #555c63;
+    --rule: #c3c8ca;
+    --accent: #2b55a0;
+    --prose: 'Literata', Georgia, serif;
+    --ui: 'Inter', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #16191b;
+      --fg: #e6e9ea;
+      --muted: #a0a8ae;
+      --rule: #3a4145;
+      --accent: #8fb0ea;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #16191b;
+    --fg: #e6e9ea;
+    --muted: #a0a8ae;
+    --rule: #3a4145;
+    --accent: #8fb0ea;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--ui);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-block: 24px 64px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .page {
+    max-width: 1480px;
+    margin: 0 auto;
+    display: grid;
+    gap: 28px;
+  }
+  .page > * {
+    min-width: 0;
+  }
+  h1 {
+    font-family: var(--prose);
+    font-weight: 500;
+    font-size: 1.6rem;
+    line-height: 1.2;
+    margin: 0;
+  }
+  h2 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+  p {
+    margin: 0;
+  }
+  .intro {
+    display: grid;
+    gap: 8px;
+    max-width: 70ch;
+  }
+  .intro p {
+    color: var(--muted);
+  }
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 28px;
+  }
+  .notes ul {
+    margin: 0;
+    padding-left: 1.1em;
+    color: var(--muted);
+    display: grid;
+    gap: 6px;
+  }
+  .notes b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  kbd {
+    font-family: var(--ui);
+    font-size: 0.8em;
+    padding: 1px 5px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+  }
+
+  /* The app. Fixed light look, as the app is today. */
+  .app {
+    --a-bg: #eef0ef;
+    --a-surface: #fbfcfc;
+    --a-text: #1d2023;
+    --a-muted: #596067;
+    --a-edge: #858c92;
+    --a-line: #cdd2d3;
+    --a-pencil: #2b55a0;
+    position: relative;
+    height: 720px;
+    overflow: hidden;
+    display: flex;
+    background: var(--a-bg);
+    color: var(--a-text);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    font-family: var(--ui);
+    font-size: 14px;
+    line-height: 1.4;
+    outline: none;
+  }
+  .app:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .app * {
+    box-sizing: border-box;
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 26px 32px 0;
+    white-space: nowrap;
+  }
+  .head .crumb {
+    font-size: 12px;
+    color: var(--a-muted);
+  }
+  .head .crumb.link {
+    color: var(--a-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+  }
+  .head .sep {
+    font-size: 12px;
+    color: var(--a-muted);
+  }
+  .head .title {
+    font-family: var(--prose);
+    font-size: 22px;
+    font-weight: 500;
+  }
+  .head .spacer {
+    flex: 1;
+  }
+  .head .toggle {
+    font: inherit;
+    font-size: 12px;
+    color: var(--a-text);
+    background: none;
+    border: 1px solid var(--a-edge);
+    border-radius: 6px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+  .view {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .sheet {
+    position: absolute;
+    left: 32px;
+    top: 34px;
+    transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet {
+      transition: none;
+    }
+  }
+  .rowlabel {
+    position: absolute;
+    font-size: 12px;
+    color: var(--a-muted);
+    white-space: nowrap;
+  }
+  .stem {
+    position: absolute;
+    width: 1px;
+    background: var(--a-edge);
+  }
+  .card {
+    position: absolute;
+    width: 272px;
+    min-height: 124px;
+    padding: 12px 16px 14px;
+    text-align: left;
+    background: none;
+    border: 1px solid var(--a-line);
+    border-radius: 8px;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font: inherit;
+  }
+  .card .name {
+    font-size: 12px;
+    color: var(--a-muted);
+  }
+  .card .line {
+    font-family: var(--prose);
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--a-text);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+  .card .line.empty {
+    color: #7b838a;
+    font-family: var(--ui);
+    font-size: 13px;
+  }
+  .card.onpath {
+    border-color: var(--a-edge);
+  }
+  .card.current {
+    background: var(--a-surface);
+    border: 1.5px solid var(--a-text);
+    padding: 11.5px 15.5px 13.5px;
+    z-index: 2;
+    cursor: default;
+  }
+  .card.current .name {
+    color: var(--a-text);
+    font-weight: 600;
+  }
+  .card.current .line {
+    -webkit-line-clamp: unset;
+    display: block;
+  }
+  .card:focus-visible {
+    outline: 2px solid var(--a-pencil);
+    outline-offset: 2px;
+  }
+  .add {
+    position: absolute;
+    height: 124px;
+    width: 150px;
+    border: 1px dashed var(--a-edge);
+    border-radius: 8px;
+    background: none;
+    color: var(--a-text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .none {
+    position: absolute;
+    font-size: 13px;
+    color: var(--a-muted);
+    white-space: nowrap;
+  }
+  .keys {
+    display: none;
+    position: absolute;
+    left: 32px;
+    bottom: 16px;
+    font-size: 12px;
+    color: var(--a-muted);
+  }
+  .keys kbd {
+    border-color: var(--a-line);
+    background: var(--a-surface);
+    color: var(--a-text);
+  }
+  .panel {
+    position: absolute;
+    left: 336px;
+    top: 84px;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    overflow: hidden;
+    background: var(--a-surface);
+    border-left: 1px solid var(--a-line);
+    border-top: 1px solid var(--a-line);
+    border-top-left-radius: 8px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(24px);
+    transition:
+      opacity 200ms,
+      transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s 250ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel {
+      transition: none;
+    }
+  }
+  .app.beside .panel {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 200ms,
+      transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .panel .inner {
+    width: 100%;
+    padding: 32px 48px 48px;
+    display: grid;
+    gap: 22px;
+    align-content: start;
+    height: 100%;
+    overflow: auto;
+  }
+  .panel .pname {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .panel .flabel {
+    font-size: 12px;
+    color: var(--a-muted);
+    margin-bottom: 4px;
+  }
+  .panel .ftext {
+    font-family: var(--prose);
+    font-size: 18px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    max-width: 64ch;
+  }
+  .panel .pname,
+  .panel .inner > div {
+    max-width: 64ch;
+  }
+  .panel .ftext.empty {
+    font-family: var(--ui);
+    font-size: 13px;
+    color: #7b838a;
+  }
+  .card.held {
+    z-index: 3;
+    background: var(--a-bg);
+    box-shadow: 10px 0 14px -8px rgba(29, 32, 35, 0.28);
+  }
+  .rowlabel[data-of] {
+    z-index: 2;
+  }
+  .tabs {
+    display: flex;
+    gap: 24px;
+    padding: 14px 32px 0;
+    border-bottom: 1px solid var(--a-line);
+    margin: 0;
+  }
+  .tabs button {
+    font: inherit;
+    font-size: 13px;
+    color: var(--a-muted);
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0 0 9px;
+    cursor: pointer;
+    margin-bottom: -1px;
+  }
+  .tabs button[aria-selected='true'] {
+    color: var(--a-text);
+    font-weight: 600;
+    border-bottom-color: var(--a-text);
+  }
+  .stem.dashed {
+    width: 0;
+    background: none;
+    border-left: 1px dashed var(--a-edge);
+  }
+  .card.link {
+    border-style: dashed;
+    border-color: var(--a-edge);
+  }
+  .hold {
+    font:
+      13px Inter,
+      system-ui,
+      sans-serif;
+    color: #596067;
+    margin-right: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+
+<div class="page">
+  <div class="intro">
+    <h1>Rows that start under their parent</h1>
+    <p>
+      A prototype to play with, not a design to build. Click a card or use the arrow keys. Each row
+      starts under the left edge of the piece it belongs to, every card in a row is the same size,
+      and the current piece always comes to the left, so the pieces it belongs to stand in one
+      column above it.
+    </p>
+  </div>
+
+  <div class="app" id="app" tabindex="0" aria-label="Prototype of the graph">
+    <div class="main">
+      <div class="head" id="head"></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Parts of the project"></div>
+      <div class="view" id="view"><div class="sheet" id="sheet"></div></div>
+      <div class="keys">
+        <kbd>←</kbd> <kbd>→</kbd> along the row · <kbd>↑</kbd> <kbd>↓</kbd> a level · click a card
+        to move there
+      </div>
+    </div>
+    <div class="panel"><div class="inner" id="panel"></div></div>
+  </div>
+
+  <div class="notes">
+    <div>
+      <h2>Things to try</h2>
+      <ul>
+        <li>
+          <b>Beat 2, then Beat 5.</b> Beat 5 has six scenes and sits at the right. Watch how far the
+          sheet slides.
+        </li>
+        <li>
+          <b>Walk along Beat 5's scenes</b> to Scene 6, then press <kbd>↑</kbd>. That is the deep,
+          far-right case.
+        </li>
+        <li>
+          <b>Open the panel</b> on Beat 2 or its Scene 3. The long text opens to the right of the
+          column and covers the later siblings. The arrow keys still move.
+        </li>
+        <li><b>Beat 4</b> has no scenes, to see the empty row.</li>
+        <li>
+          <b>Characters, then Maren.</b> The row under her is what she is linked to. Choose Beat 2 ·
+          Scene 3 there and you are back on the Story tab, with the column The story › Beat 2 ›
+          Scene 3.
+        </li>
+        <li><b>Switch tabs and back.</b> Each tab remembers where you were.</li>
+        <li>
+          <b>Beat 2</b> has scenes under it and is linked to Maren, so it gets two rows: its scenes,
+          then its links.
+        </li>
+        <li>
+          <b>Hold the path in view</b>, top right. On: a piece you came through stays at the left
+          edge when the sheet slides past it. Off: it slides away with the rest.
+        </li>
+      </ul>
+    </div>
+    <div>
+      <h2>What differs from the app today</h2>
+      <ul>
+        <li>Siblings are cards showing their sentence, in the serif. No chips.</li>
+        <li>The name is a small label. The sentence is the main thing on every card.</li>
+        <li>
+          Nothing changes size or order when the current piece moves. The current card has a white
+          ground and a dark edge, and only it shows a sentence longer than four lines.
+        </li>
+        <li>"Add a scene" is at the end of the scenes row.</li>
+        <li>The story's row stays when a scene is current. Today it leaves.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Not settled by this</h2>
+      <ul>
+        <li>
+          The panel shows where the long text sits and how wide it is. What is in it, and how its
+          parts are told apart, is not designed.
+        </li>
+        <li>Nothing can be typed. It tests layout and movement only.</li>
+        <li>
+          Links are drawn, not made: how a writer links Maren to a scene, or unlinks her, is not
+          designed. The theme has no place yet.
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var W = 272,
+      GAP = 16,
+      H = 124,
+      PITCH = 172,
+      LABEL = 22,
+      EDGE = 32;
+    var P = {
+      story: {
+        name: 'The story',
+        kind: 'story',
+        parent: null,
+        line: 'A ferryman learns the river took his brother on purpose.',
+        kids: ['b1', 'b2', 'b3', 'b4', 'b5'],
+      },
+      cast: {
+        name: 'The cast',
+        kind: 'cast',
+        parent: null,
+        line: 'Four people so far.',
+        kids: ['c1', 'c2', 'c3', 'c4'],
+      },
+      places: {
+        name: 'Places',
+        kind: 'places',
+        parent: null,
+        line: 'Two places so far.',
+        kids: ['p1', 'p2'],
+      },
+      b1: {
+        name: 'Beat 1',
+        kind: 'beat',
+        parent: 'story',
+        line: 'Tam takes over the crossing the week his brother Ansel drowns, and the river is oddly gentle with him.',
+      },
+      b2: {
+        name: 'Beat 2',
+        kind: 'beat',
+        parent: 'story',
+        line: 'Maren finds the ship’s log and learns the sinking was no accident.',
+        kids: ['s21', 's22', 's23', 's24'],
+        long: [
+          [
+            'Paragraph',
+            'Maren bribes the harbourmaster for the log. The entries for the last crossing are in two hands, and the second is Ansel’s. She rows out to the wreck at low tide to see what the log says was left aboard, and Tam, watching from the landing, understands she is looking for the same thing he is hiding.',
+          ],
+          ['Page', ''],
+        ],
+      },
+      b3: {
+        name: 'Beat 3',
+        kind: 'beat',
+        parent: 'story',
+        line: 'Tam ferries the man who paid for the sinking, and has to choose mid-river.',
+        kids: ['s31', 's32'],
+      },
+      b4: { name: 'Beat 4', kind: 'beat', parent: 'story', line: '' },
+      b5: {
+        name: 'Beat 5',
+        kind: 'beat',
+        parent: 'story',
+        line: 'The river takes the cargo back, and Tam hands the crossing to Maren.',
+        kids: ['s51', 's52', 's53', 's54', 's55', 's56'],
+      },
+      s21: {
+        name: 'Scene 1',
+        kind: 'scene',
+        parent: 'b2',
+        line: 'Maren bribes the harbourmaster for the log.',
+      },
+      s22: {
+        name: 'Scene 2',
+        kind: 'scene',
+        parent: 'b2',
+        line: 'She reads Ansel’s hand in the last three entries.',
+      },
+      s23: {
+        name: 'Scene 3',
+        kind: 'scene',
+        parent: 'b2',
+        line: 'Maren rows out to the wreck at low tide.',
+        long: [
+          ['Narrative', ''],
+          [
+            'Prose',
+            'The tide had gone out further than she had ever seen it, and the bar lay bare and ribbed like the roof of a mouth.',
+          ],
+        ],
+      },
+      s24: { name: 'Scene 4', kind: 'scene', parent: 'b2', line: '' },
+      s31: {
+        name: 'Scene 1',
+        kind: 'scene',
+        parent: 'b3',
+        line: 'A stranger pays in coin Tam has seen before.',
+      },
+      s32: {
+        name: 'Scene 2',
+        kind: 'scene',
+        parent: 'b3',
+        line: 'Mid-river, the stranger names Ansel.',
+      },
+      s51: {
+        name: 'Scene 1',
+        kind: 'scene',
+        parent: 'b5',
+        line: 'The spring flood comes a month early.',
+      },
+      s52: {
+        name: 'Scene 2',
+        kind: 'scene',
+        parent: 'b5',
+        line: 'Tam cuts the cargo loose from where he sank it.',
+      },
+      s53: {
+        name: 'Scene 3',
+        kind: 'scene',
+        parent: 'b5',
+        line: 'Maren watches the crates go under the bridge.',
+      },
+      s54: {
+        name: 'Scene 4',
+        kind: 'scene',
+        parent: 'b5',
+        line: 'The harbourmaster comes for the log and finds it burned.',
+      },
+      s55: {
+        name: 'Scene 5',
+        kind: 'scene',
+        parent: 'b5',
+        line: 'Tam teaches Maren the crossing in one night.',
+      },
+      s56: {
+        name: 'Scene 6',
+        kind: 'scene',
+        parent: 'b5',
+        line: 'He walks upriver, and the ferry bell rings behind him.',
+      },
+      c1: {
+        name: 'Tam',
+        kind: 'character',
+        parent: 'cast',
+        line: 'The ferryman. Keeps the crossing and the secret of what sank.',
+        long: [
+          ['Summary', 'The ferryman. Keeps the crossing and the secret of what sank.'],
+          ['Description', ''],
+          ['Chart', ''],
+        ],
+      },
+      c2: {
+        name: 'Maren',
+        kind: 'character',
+        parent: 'cast',
+        line: 'Ansel’s widow. Reads the log nobody else wanted read.',
+        long: [
+          ['Summary', 'Ansel’s widow. Reads the log nobody else wanted read.'],
+          [
+            'Description',
+            'Grew up on the far bank. Rows better than she lets on, and lets on very little.',
+          ],
+          ['Chart', ''],
+        ],
+      },
+      c3: {
+        name: 'The harbourmaster',
+        kind: 'character',
+        parent: 'cast',
+        line: 'Sold the log once, and means to buy it back.',
+      },
+      c4: {
+        name: 'Ansel',
+        kind: 'character',
+        parent: 'cast',
+        line: 'Tam’s brother, drowned before the story starts.',
+      },
+      p1: {
+        name: 'The crossing',
+        kind: 'place',
+        parent: 'places',
+        line: 'A rope ferry where the river narrows below the mill.',
+      },
+      p2: {
+        name: 'The wreck',
+        kind: 'place',
+        parent: 'places',
+        line: 'Half a hull on the bar, showing only at low tide.',
+      },
+    };
+    var LINKS = [
+      ['b2', 'c2'],
+      ['s21', 'c2'],
+      ['s21', 'c3'],
+      ['s22', 'c2'],
+      ['s22', 'c4'],
+      ['s23', 'c2'],
+      ['s23', 'p2'],
+      ['b3', 'c1'],
+      ['s31', 'c1'],
+      ['s32', 'c1'],
+      ['s32', 'p1'],
+      ['s52', 'c1'],
+      ['s52', 'p2'],
+      ['s53', 'c2'],
+      ['s54', 'c3'],
+      ['s55', 'c1'],
+      ['s55', 'c2'],
+      ['s55', 'p1'],
+      ['s56', 'c1'],
+    ];
+    var TABS = [
+      ['story', 'Story'],
+      ['cast', 'Characters'],
+      ['places', 'Places'],
+    ];
+    var lastIn = { story: 'b2', cast: 'c1', places: 'p1' };
+    var ORDER = { story: 0, beat: 1, scene: 2, character: 3, place: 4 };
+    Object.keys(P).forEach(function (id) {
+      P[id].id = id;
+      P[id].kids = P[id].kids || [];
+    });
+    var current = 'b2',
+      pan = 0,
+      panY = 0,
+      beside = false,
+      hold = true;
+    var tabsEl = document.getElementById('tabs'),
+      app = document.getElementById('app'),
+      sheet = document.getElementById('sheet'),
+      view = document.getElementById('view'),
+      head = document.getElementById('head'),
+      panel = document.getElementById('panel');
+
+    function path(id) {
+      var out = [];
+      while (id) {
+        out.unshift(id);
+        id = P[id].parent;
+      }
+      return out;
+    }
+    function tabOf(id) {
+      return path(id)[0];
+    }
+    function isCollection(id) {
+      return id === 'cast' || id === 'places';
+    }
+    function esc(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    }
+    function linked(id) {
+      var out = [];
+      LINKS.forEach(function (l) {
+        if (l[0] === id) out.push(l[1]);
+        else if (l[1] === id) out.push(l[0]);
+      });
+      return out.sort(function (a, b) {
+        return ORDER[P[a].kind] - ORDER[P[b].kind];
+      });
+    }
+    // A linked card names where the piece sits, because it is not under its own parent here.
+    function cardName(id, asLink) {
+      var p = P[id];
+      return asLink && p.kind === 'scene' ? P[p.parent].name + ' · ' + p.name : p.name;
+    }
+    function kidsLabel(p) {
+      return { story: 'Beats', cast: 'Characters', places: 'Places', beat: 'Scenes in ' + p.name }[
+        p.kind
+      ];
+    }
+    function linksLabel(p) {
+      if (p.kind === 'character') return 'Linked to ' + p.name;
+      if (p.kind === 'place') return 'Linked to ' + p.name;
+      if (p.kind === 'scene') return 'In this scene';
+      return 'Linked to ' + p.name;
+    }
+    function addLabel(p) {
+      return { beat: 'Add a scene', cast: 'Add a character', places: 'Add a place' }[p.kind];
+    }
+    function noneLabel(p) {
+      return { beat: 'No scenes yet.', cast: 'No characters yet.', places: 'No places yet.' }[
+        p.kind
+      ];
+    }
+
+    function layout() {
+      // One tab at a time. The story tab starts with the story; a collection's tab starts with its members.
+      // Then for each piece on the path, its children, starting under its left edge; then, under the current piece, its links.
+      var onPath = path(current),
+        root = onPath[0],
+        pos = {},
+        rows = [],
+        y = 0;
+      if (root === 'story') {
+        pos.story = { x: 0, y: LABEL };
+        rows.push({ parent: null, ids: ['story'], x: 0, y: 0 });
+      }
+      onPath.forEach(function (pid) {
+        var p = P[pid];
+        if (!kidsLabel(p)) return;
+        if (isCollection(pid)) {
+          p.kids.forEach(function (k, i) {
+            pos[k] = { x: i * (W + GAP), y: LABEL };
+          });
+          rows.push({
+            parent: null,
+            ids: p.kids,
+            x: 0,
+            y: 0,
+            label: kidsLabel(p),
+            add: addLabel(p),
+            none: noneLabel(p),
+          });
+          return;
+        }
+        y += PITCH;
+        var x0 = pos[pid].x;
+        p.kids.forEach(function (k, i) {
+          pos[k] = { x: x0 + i * (W + GAP), y: y + LABEL };
+        });
+        rows.push({
+          parent: pid,
+          ids: p.kids,
+          x: x0,
+          y: y,
+          label: kidsLabel(p),
+          add: addLabel(p),
+          none: noneLabel(p),
+        });
+      });
+      var links = linked(current);
+      if (links.length) {
+        y += PITCH;
+        var x0 = pos[current].x,
+          lpos = {};
+        links.forEach(function (k, i) {
+          lpos[k] = { x: x0 + i * (W + GAP), y: y + LABEL };
+        });
+        rows.push({
+          parent: current,
+          ids: links,
+          x: x0,
+          y: y,
+          label: linksLabel(P[current]),
+          isLinks: true,
+          pos: lpos,
+        });
+      }
+      return {
+        pos: pos,
+        rows: rows,
+        onPath: onPath.filter(function (id) {
+          return !isCollection(id);
+        }),
+      };
+    }
+
+    function card(id, at, cls, asLink) {
+      var p = P[id];
+      return (
+        '<button type="button" class="' +
+        cls +
+        '" data-id="' +
+        id +
+        '" style="left:' +
+        at.x +
+        'px;top:' +
+        at.y +
+        'px"' +
+        (id === current ? ' aria-current="true"' : '') +
+        '><span class="name">' +
+        esc(cardName(id, asLink)) +
+        '</span>' +
+        (p.line
+          ? '<span class="line">' + esc(p.line) + '</span>'
+          : '<span class="line empty">Nothing written yet</span>') +
+        '</button>'
+      );
+    }
+
+    function render(focusCurrent) {
+      var L = layout(),
+        html = '';
+      L.rows.forEach(function (r) {
+        if (!r.parent && r.label)
+          html += '<div class="rowlabel" style="left:10px;top:1px">' + esc(r.label) + '</div>';
+        if (r.parent) {
+          var pp = L.pos[r.parent];
+          var top = r.isLinks && P[r.parent].kids.length ? r.y - PITCH + LABEL + H : pp.y + H;
+          html +=
+            '<div class="stem' +
+            (r.isLinks ? ' dashed' : '') +
+            '" data-of="' +
+            r.parent +
+            '" style="left:' +
+            pp.x +
+            'px;top:' +
+            top +
+            'px;height:' +
+            (r.y + LABEL - top) +
+            'px"></div>';
+          html +=
+            '<div class="rowlabel" data-of="' +
+            r.parent +
+            '" style="left:' +
+            (r.x + 10) +
+            'px;top:' +
+            (r.y + 1) +
+            'px">' +
+            esc(r.label) +
+            '</div>';
+        }
+        r.ids.forEach(function (id) {
+          if (r.isLinks) {
+            html += card(id, r.pos[id], 'card link', true);
+            return;
+          }
+          var cls =
+            'card' + (id === current ? ' current' : L.onPath.indexOf(id) > -1 ? ' onpath' : '');
+          html += card(id, L.pos[id], cls, false);
+        });
+        if (r.add) {
+          if (r.ids.length === 0) {
+            html +=
+              '<div class="none" style="left:' +
+              (r.x + 10) +
+              'px;top:' +
+              (r.y + LABEL + 6) +
+              'px">' +
+              r.none +
+              '</div>';
+            html +=
+              '<button type="button" class="add" style="left:' +
+              r.x +
+              'px;top:' +
+              (r.y + LABEL + 34) +
+              'px;height:44px">' +
+              r.add +
+              '</button>';
+          } else {
+            html +=
+              '<button type="button" class="add" style="left:' +
+              (r.x + r.ids.length * (W + GAP)) +
+              'px;top:' +
+              (r.y + LABEL) +
+              'px">' +
+              r.add +
+              '</button>';
+          }
+        }
+      });
+      sheet.innerHTML = html;
+
+      // Across: the current piece comes to the left edge. Down: the sheet rises only as far as it must to show every row under the current piece.
+      var cur = L.pos[current];
+      pan = cur.x;
+      var last = L.rows[L.rows.length - 1];
+      var wantBottom = Math.max(last.y + LABEL, cur.y) + H + 24;
+      panY = Math.max(0, wantBottom - view.clientHeight + 34);
+      sheet.style.transform = 'translate(' + -pan + 'px,' + -panY + 'px)';
+      // Hold: a piece on the path that would slide off the left stays at the left edge, over its siblings, with its row's label.
+      if (hold) {
+        L.onPath.forEach(function (id) {
+          var off = pan - L.pos[id].x;
+          if (off <= 0 || id === current) return;
+          var c = sheet.querySelector('.card[data-id="' + id + '"]:not(.link)');
+          c.style.transform = 'translateX(' + off + 'px)';
+          c.classList.add('held');
+          var marks = sheet.querySelectorAll('[data-of="' + id + '"]');
+          for (var i = 0; i < marks.length; i++)
+            marks[i].style.transform = 'translateX(' + off + 'px)';
+        });
+      }
+
+      var crumbs =
+        '<span class="crumb">Your projects</span><span class="sep">›</span><span class="title">The Ferryman</span>';
+      L.onPath.forEach(function (id) {
+        crumbs +=
+          '<span class="sep">›</span>' +
+          (id === current
+            ? '<span class="crumb">' + esc(P[id].name) + '</span>'
+            : '<button type="button" class="crumb link" data-id="' +
+              id +
+              '">' +
+              esc(P[id].name) +
+              '</button>');
+      });
+      tabsEl.innerHTML = TABS.map(function (t) {
+        return (
+          '<button type="button" role="tab" data-tab="' +
+          t[0] +
+          '" aria-selected="' +
+          (tabOf(current) === t[0]) +
+          '">' +
+          t[1] +
+          '</button>'
+        );
+      }).join('');
+      panel.style.top = view.offsetTop + 'px';
+      head.innerHTML =
+        crumbs +
+        '<span class="spacer"></span><label class="hold"><input type="checkbox" id="hold"' +
+        (hold ? ' checked' : '') +
+        '> Hold the path in view</label><button type="button" class="toggle" id="toggle">' +
+        (beside ? 'Close the panel' : 'Open the panel') +
+        '</button>';
+
+      var p = P[current];
+      var facets =
+        p.long ||
+        {
+          beat: [
+            ['Paragraph', ''],
+            ['Page', ''],
+          ],
+          scene: [
+            ['Narrative', ''],
+            ['Prose', ''],
+          ],
+          character: [
+            ['Summary', p.line],
+            ['Description', ''],
+            ['Chart', ''],
+          ],
+          place: [['Description', p.line]],
+        }[p.kind] ||
+        [];
+      panel.innerHTML =
+        '<div class="pname">' +
+        esc(p.name) +
+        '</div>' +
+        facets
+          .map(function (f) {
+            return (
+              '<div><div class="flabel">' +
+              f[0] +
+              '</div><div class="ftext' +
+              (f[1] ? '' : ' empty') +
+              '">' +
+              (f[1] ? esc(f[1]) : 'Nothing written yet') +
+              '</div></div>'
+            );
+          })
+          .join('');
+      if (focusCurrent) {
+        var el = sheet.querySelector('.current');
+        if (el) el.focus({ preventScroll: true });
+      }
+    }
+
+    function go(id, focus) {
+      if (id && P[id] && !isCollection(id)) {
+        current = id;
+        lastIn[tabOf(id)] = id;
+        render(focus);
+      }
+    }
+    function step(key) {
+      var p = P[current],
+        sibs = p.parent ? P[p.parent].kids : [current],
+        i = sibs.indexOf(current);
+      if (key === 'ArrowLeft') return sibs[i - 1];
+      if (key === 'ArrowRight') return sibs[i + 1];
+      if (key === 'ArrowUp') return p.parent;
+      if (key === 'ArrowDown') return p.kids[0] || linked(current)[0];
+    }
+    app.addEventListener('click', function (e) {
+      var tab = e.target.closest('[data-tab]');
+      if (tab) return go(lastIn[tab.getAttribute('data-tab')], true);
+      var t = e.target.closest('[data-id]');
+      if (t) return go(t.getAttribute('data-id'), true);
+      if (e.target.closest('#toggle')) {
+        beside = !beside;
+        app.classList.toggle('beside', beside);
+        render(true);
+      }
+    });
+    app.addEventListener('change', function (e) {
+      if (e.target.id === 'hold') {
+        hold = e.target.checked;
+        render(true);
+      }
+    });
+    app.addEventListener('keydown', function (e) {
+      if (e.key.indexOf('Arrow') !== 0) return;
+      e.preventDefault();
+      go(step(e.key), true);
+    });
+    window.addEventListener('resize', function () {
+      render(false);
+    });
+    render(false);
+  })();
+</script>

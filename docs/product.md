@@ -40,6 +40,18 @@ Keep the writer focused on the next right thing, guided by what they defined bef
 
 The promise is to surface the right few things for where you are right now. It does this by filtering within the current view, guiding you to the next bite through a progressive flow you set up earlier, and keeping the level above in view. This fights overwhelm: you know the next thing to work on and the intent it serves, instead of facing a daunting mess.
 
+## The trap it pushes against
+
+Planning can become a way to avoid writing: a branch planned in full detail with nothing drafted under it. The tool pushes against that habit. A branch is planned just enough to draft the next real thing under it, after the structure that has to come first, such as the main characters and the overall arc. Planning every scene before a single chapter exists is the trap.
+
+No rule, such as "draft once a beat has enough scenes", can say when to stop planning without pretending to a precision it doesn't have. The tool makes starting to draft cheap and makes the imbalance visible, and leaves the moment to cross over to the writer.
+
+## The work should feel good
+
+If writing here isn't enjoyable, writers won't use it. Making the work feel lighter, even fun, and not only efficient, is a quality bar, and it is not the first thing to go when a feature gets hard.
+
+Not streaks, badges or nudges to keep going: needing them would mean the features themselves had failed.
+
 ## Changes ripple through the web
 
 A change at a higher level has effects across the rest of the novel, so changes ripple through the web. The tool should help the writer see and manage that ripple. This is true at the vision level even though the mechanism that delivers it is a later feature.
@@ -56,7 +68,7 @@ In a folder the writer chooses, as [your folder](product/your-folder.md) sets ou
 
 ## Design principles
 
-When a call isn't covered by a story or an epic (issues #2 to #12), name the principle that decided it. When two pull apart, the lower number wins.
+When a call isn't covered by a story or an epic on the [roadmap](roadmap.md), name the principle that decided it. When two pull apart, the lower number wins.
 
 ### 1. Your words are never lost
 

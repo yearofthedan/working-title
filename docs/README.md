@@ -14,6 +14,7 @@
 | [adr/](adr/README.md) | Why each technical choice was made, and the facts it holds while |
 | [standards/](standards/README.md) | The conventions a change has to satisfy |
 | [dev-flow.md](dev-flow.md) | The builder's page for how work is picked up, built and landed |
+| [roadmap.md](roadmap.md) | The epics not yet built, in planned order, and what comes after them |
 | [backlog.md](backlog.md) | The work found and not yet done, one entry each |
 
 An explainer, for something tricky, goes in `docs/explainers/<topic>.md`, created with the first one and linked from the doc or code it explains.

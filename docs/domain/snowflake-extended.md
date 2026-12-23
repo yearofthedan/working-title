@@ -12,11 +12,11 @@
 | Scene | Tree, under a beat | List line, Narrative (optional), Prose | Yes |
 | Character | Outside the tree | Summary, Description, Chart | No |
 | Place | Outside the tree | Description | No |
-| Theme | Outside the tree (epic [#5](https://github.com/yearofthedan/working-title/issues/5)) | Description | No |
+| Theme | Outside the tree ([epic 4](../roadmap.md#epic-4-places-and-theme)) | Description | No |
 
 ## Tags
 
-The story offers its beats five tags, in the order the writer meets them. Each carries guidance, which epic [#4](https://github.com/yearofthedan/working-title/issues/4) settles.
+The story offers its beats five tags, in the order the writer meets them. Each carries guidance, which [epic 3](../roadmap.md#epic-3-plan-a-pass) settles.
 
 | Tag | Built |
 | --- | --- |
