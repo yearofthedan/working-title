@@ -5,7 +5,7 @@
 
 ## Pick up work
 
-Describe the change to an agent, or ask it to take an entry from the [backlog](backlog.md). Work an agent finds outside the task it was given goes in the backlog as one entry, not in a ticket.
+Describe the change to an agent, or ask it to take an entry from the [backlog](backlog.md). To find what's next on the current epic in the [roadmap](roadmap.md), ask an agent to slice it: the dev-skills `slice` skill walks the epic's demo against the app and proposes a backlog entry for each step that doesn't work yet, for you to agree. Work an agent finds outside the task it was given goes in the backlog as one entry, not in a ticket.
 
 ## Agree it
 
