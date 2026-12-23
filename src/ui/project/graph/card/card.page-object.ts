@@ -35,7 +35,7 @@ export const partsOf = (card: Locator) => ({
 export const theCard = (name: string) =>
   partsOf(browser.page.getByRole('group', { name, exact: true, includeHidden: true }));
 
-export const headingOf = (card: Element): HTMLElement => {
+const headingOf = (card: Element): HTMLElement => {
   const heading = inThePage(
     browser.page.getByRole('heading', { includeHidden: true }).elements(),
   ).find((one) => card.contains(one));

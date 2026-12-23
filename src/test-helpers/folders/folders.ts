@@ -18,7 +18,7 @@ const emptied = async (folder: FileSystemDirectoryHandle): Promise<FileSystemDir
 
 export const anEmptyFolderNamed = async (name: string): Promise<FileSystemDirectoryHandle> =>
   await emptied(await theFolderAt([name]));
-export const aPickerGivingTheFolder = (...path: readonly string[]): DirectoryPicker =>
+const aPickerGivingTheFolder = (...path: readonly string[]): DirectoryPicker =>
   aPickerGivingWhatIsStaged(() => path);
 export const aChooserGivingTheFolder = (...path: readonly string[]) =>
   fileSystemFolders(snowflakeExtended, aPickerGivingTheFolder(...path));

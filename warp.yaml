@@ -3,7 +3,7 @@ plugins: { wt: ./warp/dsl-on-the-driver.ts }
 project:
   description: 'working-title: a local-first planning and drafting tool for novelists'
   ruleset:
-    extends: [warp:boundaries, warp:cohesion, warp:coupling]
+    extends: [warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code]
     rules: { wt/dsl-on-the-driver: on }
   modules:
     domain:

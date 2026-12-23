@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import type { PieceView } from '../../../../application/project';
 import { playScenarioFiles } from '../../test-helpers/scenario-entry';
 import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver';
-import { cardLooks } from './card';
+import type { CardLook } from './card';
 import { theCard, timesDrawn } from './card.page-object';
 import {
   mountTheCard,
@@ -16,6 +16,8 @@ import { cardSeesOn, cardSteps, cardWriterOn } from './card.dsl';
 import { bottomOf, topOf } from '../../test-helpers/measures';
 
 const theSentence = "A widow hunts the man who sank her husband's ship";
+
+const cardLooks: readonly CardLook[] = ['current', 'card', 'chip', 'hidden'];
 
 const writer = cardWriterOn(vitestBrowserDriver(), stageTheCard, stageTheCardUnfocused);
 

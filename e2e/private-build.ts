@@ -17,7 +17,7 @@ export interface Build {
 
 export const newVersionTitle = 'working-title (new version)';
 
-export const registrationOf = (page: Page) =>
+const registrationOf = (page: Page) =>
   page.evaluate(async () => {
     const registration = await navigator.serviceWorker.getRegistration();
     return {

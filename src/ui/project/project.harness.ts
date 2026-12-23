@@ -9,10 +9,7 @@ import { seededWith } from './test-helpers/seed';
 
 let stopTheProject = (): void => undefined;
 
-export const mountTheProject = async (
-  open: () => Promise<OpenProject>,
-  width = 1440,
-): Promise<void> => {
+const mountTheProject = async (open: () => Promise<OpenProject>, width = 1440): Promise<void> => {
   stopTheProject();
   await thePage(width);
   const main = document.querySelector<HTMLElement>('main')!;

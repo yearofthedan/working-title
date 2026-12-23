@@ -70,7 +70,3 @@ export const inMemory = (): ProjectStore => {
     },
   };
 };
-
-export interface HoldingSaves extends ProjectStore {
-  release(): void;
-}
