@@ -34,7 +34,7 @@ const drawOn = async (main: HTMLElement, project: OpenProject): Promise<void> =>
   drawn = { main, project: () => held };
 };
 
-export const mountTheGraph = async (
+const mountTheGraph = async (
   stage: {
     readonly width?: number;
     readonly project?: SeededProject;
@@ -51,7 +51,7 @@ export const mountTheGraph = async (
   await drawOn(main, opened);
 };
 
-export const reopenTheGraph = async (): Promise<void> => {
+const reopenTheGraph = async (): Promise<void> => {
   const at = drawn;
   if (at === undefined) throw new Error('the graph is drawn on no main to draw it again on');
   stopTheGraphs();

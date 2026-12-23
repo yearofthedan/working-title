@@ -1,7 +1,5 @@
 export type CardLook = 'current' | 'card' | 'chip' | 'hidden';
 
-export const cardLooks: readonly CardLook[] = ['current', 'card', 'chip', 'hidden'];
-
 export type CardMove = 'enter' | 'back' | 'first' | 'last' | 'none';
 
 export interface KeyOnTheCard {

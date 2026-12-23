@@ -40,7 +40,7 @@ export const refuseThePartsNotRead = (parts: readonly Part[], read: ReadonlySet<
   throw new Error(`no line reads ${reads}, so a scenario cannot record what it checked`);
 };
 
-export const namedOn = (line: string): Named | undefined => {
+const namedOn = (line: string): Named | undefined => {
   const found = /^\s*- ([\w-]+) "([^"]*)"/.exec(line);
   return found === null ? undefined : { role: found[1], name: found[2] };
 };

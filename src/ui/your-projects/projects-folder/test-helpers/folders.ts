@@ -2,11 +2,11 @@ import { folderChooser } from '../../../../application/projects-folder';
 import { fileSystemFolders, type DirectoryPicker } from '../../../../adapters/file-system-folders';
 import { snowflakeExtended } from '../../../../methods/snowflake-extended';
 
-export const aPickerTheWriterCancels: DirectoryPicker = {
+const aPickerTheWriterCancels: DirectoryPicker = {
   showDirectoryPicker: () => Promise.reject(new DOMException('nothing chosen', 'AbortError')),
 };
 
-export const aPickerThatFails: DirectoryPicker = {
+const aPickerThatFails: DirectoryPicker = {
   showDirectoryPicker: () => Promise.reject(new Error('the folder could not be opened')),
 };
 
