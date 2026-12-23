@@ -21,7 +21,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "@yearofthedan/warp": "0.12.1",
-    "@yearofthedan/weaver": "0.1.13",
+    "@yearofthedan/weaver": "0.2.0",
     "ast-v8-to-istanbul": "1.1.1",
     "istanbul-lib-coverage": "3.2.2",
     "istanbul-lib-report": "3.0.1",
