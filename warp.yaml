@@ -17,10 +17,12 @@ root:
       description: What the writer can do with a project, such as starting, opening and changing it
       dir: src/application
       dependencies: [domain, ports]
+      test: { modules: { tests: { dependencies: [methods] } } }
     adapters:
       description: Keeping projects in the browser and in the writer's folder
       dir: src/adapters
       dependencies: [domain, ports]
+      test: { modules: { tests: { dependencies: [methods] } } }
     methods:
       description: 'A writing method as data: its kinds of piece, and the facets each one holds'
       dir: src/methods
@@ -114,7 +116,8 @@ root:
           registrations: { files: '*.ts', dependencies: [npm:vite-plus] }
       tests:
         {
-          files: 'src/**/*.test.ts',
+          inherited: true,
+          files: '**/*.test.ts',
           of: [self],
           dependencies: [testHelpers, npm:vite-plus, 'node:*'],
         }
