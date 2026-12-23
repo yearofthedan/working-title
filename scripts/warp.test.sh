@@ -47,7 +47,7 @@ write tsconfig.json '{
   "compilerOptions": { "strict": true },
   "include": ["**/*.ts"]
 }'
-write warp.yaml 'root:
+write warp.yaml 'project:
   ruleset: [warp:boundaries, warp:cohesion, warp:coupling]
   modules:
     domain: { dir: src/domain, public: true }

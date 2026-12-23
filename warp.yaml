@@ -1,6 +1,6 @@
 tsconfig: tsconfig.warp.json
 plugins: { wt: ./warp/dsl-on-the-driver.ts }
-root:
+project:
   description: 'working-title: a local-first planning and drafting tool for novelists'
   ruleset:
     extends: [warp:boundaries, warp:cohesion, warp:coupling]
