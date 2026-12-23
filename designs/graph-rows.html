@@ -748,7 +748,7 @@
       return id === 'cast' || id === 'places';
     }
     function esc(s) {
-      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     }
     function linked(id) {
       var out = [];
@@ -982,7 +982,7 @@
           (id === current
             ? '<span class="crumb">' + esc(P[id].name) + '</span>'
             : '<button type="button" class="crumb link" data-id="' +
-              id +
+              esc(id) +
               '">' +
               esc(P[id].name) +
               '</button>');
