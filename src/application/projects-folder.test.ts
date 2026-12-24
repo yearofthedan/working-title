@@ -7,7 +7,11 @@ import type {
 } from '../ports/projects-folder';
 import { folderChooser, folderOf } from './projects-folder';
 
-const aFolder: ProjectFolder = { write: async () => '' };
+const aFolder: ProjectFolder = {
+  write: async () => '',
+  read: async () => undefined,
+  keepCopy: async () => '',
+};
 
 const portFolder = (overrides: Partial<ProjectsFolder> = {}): ProjectsFolder => ({
   name: 'Projects',

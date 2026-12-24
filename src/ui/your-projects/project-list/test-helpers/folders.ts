@@ -2,7 +2,11 @@ import { untitledProjectTitle } from '../../../../domain/folder-name';
 import type { ProjectFolder, ProjectsFolder } from '../../../../application/projects-folder';
 import { theProjectsFolderName } from '../../../test-helpers/folders';
 
-export const aProjectFolder: ProjectFolder = { write: async () => '' };
+export const aProjectFolder: ProjectFolder = {
+  write: async () => '',
+  read: async () => undefined,
+  keepCopy: async () => '',
+};
 
 export const aProjectsFolder = (over: Partial<ProjectsFolder> = {}): ProjectsFolder => ({
   name: theProjectsFolderName,

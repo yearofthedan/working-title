@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { branch, elaborate, newProject, recorded, type Project } from '../domain/project';
-import { aFakeFolder, type FakeFolder } from '../test-helpers/folders/fake-folder';
+import { digestOf } from '../ports/piece-file';
+import { aFakeFolder, type FakeFolder, type Written } from '../test-helpers/folders/fake-folder';
 import { aFakeTimer, type FakeTimer } from '../test-helpers/folders/fake-timer';
 import { ids } from '../test-helpers/seed/ids';
 import { toyMethod } from '../test-helpers/seed/toy-method';
@@ -246,7 +247,7 @@ describe('writing a piece as the writer types', () => {
 });
 
 describe('a write that cannot go through', () => {
-  it('marks the piece failed where the file holds text the app did not write, and leaves the other pieces writing', async () => {
+  it('marks the piece changed where the file holds text the app did not write, and leaves the other pieces writing', async () => {
     const { writer, folder, timer } = aWriter();
     folder.files.set('item/Item 1.md', 'the writer’s own text');
 
@@ -255,13 +256,15 @@ describe('a write that cannot go through', () => {
     timer.advance(2000);
     await writer.settled();
 
-    expect(writer.stateOf('id-2')).toBe('failed');
+    expect(writer.stateOf('id-2')).toBe('changed');
+    expect(writer.changeOf('id-2')?.text).toBe('the writer’s own text');
     expect(writer.stateOf('id-3')).toBe('written');
     expect(folder.files.get('item/Item 1.md')).toBe('the writer’s own text');
 
     writer.changed('id-2');
     timer.advance(10000);
     await writer.settled();
+    expect(writer.stateOf('id-2')).toBe('changed');
     expect(folder.writes.filter(({ piece }) => piece.id === 'id-2')).toHaveLength(1);
   });
 
@@ -452,5 +455,251 @@ describe('a write that cannot go through', () => {
 
     expect(again.stateOf('id-2')).toBe('written');
     expect(folder.files.get('item/Item 1.md')).toContain('the second text');
+  });
+});
+
+describe('a piece’s file changed outside the app', () => {
+  const aPieceWrittenByTheApp = async (): Promise<{
+    readonly folder: FakeFolder;
+    readonly wrote: Written;
+  }> => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const { writer } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    const wrote = folder.writes[0];
+    if (wrote === undefined) throw new Error('the piece was not written');
+    return { folder, wrote };
+  };
+
+  const writtenBefore = (digest: string): Project =>
+    recorded(aProjectWithTwoItems(), 'id-2', { written: digest });
+
+  it('records a refused write as written where the file already holds what the app would write', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    const again = aWriter({
+      folder,
+      timer: aFakeTimer(),
+      project: writtenBefore('a digest of text written before'),
+    });
+
+    again.writer.changed('id-2');
+    again.timer.advance(2000);
+    await again.writer.settled();
+
+    expect(again.writer.stateOf('id-2')).toBe('written');
+    expect(again.writer.changeOf('id-2')).toBeUndefined();
+    expect(again.changes).toEqual([
+      { pieceId: 'id-2', pending: wrote.gave },
+      { pieceId: 'id-2', written: wrote.gave },
+    ]);
+  });
+
+  it('retries a refused write where the piece’s file could not then be read', async () => {
+    const timer = aFakeTimer();
+    let reads = 0;
+    const folder = aFakeFolder(timer, undefined, () => {
+      reads += 1;
+      if (reads === 1) throw new Error('the file went away');
+    });
+    const { writer } = aWriter({ folder, timer });
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    expect(writer.stateOf('id-2')).toBe('waiting');
+
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('changed');
+    expect(writer.changeOf('id-2')?.text).toBe('the writer’s own text');
+  });
+
+  it('keeps the piece waiting where the refused write’s file gave nothing to read', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, undefined, () => {
+      folder.files.delete('item/Item 1.md');
+    });
+    const { writer } = aWriter({ folder, timer });
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('waiting');
+  });
+
+  it('marks a piece changed on open where its file holds text the app did not write', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const again = aWriter({ folder, timer: aFakeTimer(), project: writtenBefore(wrote.gave) });
+
+    again.writer.changed('id-2');
+    again.writer.observe('id-2');
+    await again.writer.settled();
+
+    expect(again.writer.stateOf('id-2')).toBe('changed');
+    expect(again.writer.changeOf('id-2')?.text).toBe('the writer’s own text');
+    expect(folder.writes.filter(({ piece }) => piece.id === 'id-2')).toHaveLength(1);
+  });
+
+  it('records a file equal to what the app would write on open as written, not changed', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    const again = aWriter({
+      folder,
+      timer: aFakeTimer(),
+      project: writtenBefore('a digest of text written before'),
+    });
+
+    again.writer.changed('id-2');
+    again.writer.observe('id-2');
+    again.timer.advance(2000);
+    await again.writer.settled();
+
+    expect(again.writer.stateOf('id-2')).toBe('written');
+    expect(again.writer.changeOf('id-2')).toBeUndefined();
+    expect(again.changes).toEqual([{ pieceId: 'id-2', written: wrote.gave }]);
+  });
+
+  it('reports nothing on open where a piece’s file is missing or cannot be read', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, undefined, (_directory, stem) => {
+      if (stem === 'Item 2') throw new Error('the file could not be read');
+    });
+    const { writer } = aWriter({ folder, timer });
+
+    writer.changed('id-2');
+    writer.changed('id-3');
+    writer.observe('id-2');
+    writer.observe('id-3');
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('written');
+    expect(writer.stateOf('id-3')).toBe('written');
+    expect(writer.changeOf('id-2')).toBeUndefined();
+    expect(writer.changeOf('id-3')).toBeUndefined();
+  });
+
+  it('does not report a file the app wrote while the piece’s file was being read', async () => {
+    const { wrote } = await aPieceWrittenByTheApp();
+    const release = Promise.withResolvers<void>();
+    const folder = aFakeFolder(aFakeTimer(), undefined, () => release.promise);
+    folder.files.set('item/Item 1.md', wrote.text);
+    const again = aWriter({
+      folder,
+      timer: aFakeTimer(),
+      project: writtenBefore('a digest of text written before'),
+    });
+
+    again.writer.observe('id-2');
+    again.setProject(recorded(again.project(), 'id-2', { written: wrote.gave }));
+    release.resolve();
+    await again.writer.settled();
+
+    expect(again.writer.stateOf('id-2')).toBe('written');
+    expect(again.writer.changeOf('id-2')).toBeUndefined();
+    expect(again.changes).toEqual([]);
+  });
+
+  it('marks a piece changed where its file does not decode as UTF-8, and says the text was not decoded strictly', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const { writer } = aWriter({ folder, timer });
+    folder.bytes.set('item/Item 1.md', new Uint8Array([0xe9]));
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('changed');
+    expect(writer.changeOf('id-2')?.strict).toBe(false);
+  });
+
+  it('tells a listener when a piece becomes changed and when it is settled', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const { writer, project, setProject } = aWriter({ folder, timer });
+    let told = 0;
+    writer.watchChanges(() => {
+      told += 1;
+    });
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    expect(told).toBe(1);
+
+    const digest = await digestOf('the writer’s own text');
+    setProject(recorded(project(), 'id-2', { written: digest, pending: digest }));
+    writer.changed('id-2');
+
+    expect(told).toBe(2);
+    expect(writer.stateOf('id-2')).toBe('waiting');
+  });
+
+  it('reports no change once a piece’s file has been written', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const { writer } = aWriter({ folder, timer });
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+
+    expect(writer.changes()).toEqual([]);
+  });
+
+  it('stops telling a listener it was asked to stop', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const { writer, project, setProject } = aWriter({ folder, timer });
+    let told = 0;
+    const stop = writer.watchChanges(() => {
+      told += 1;
+    });
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    expect(told).toBe(1);
+
+    stop();
+    const digest = await digestOf('the writer’s own text');
+    setProject(recorded(project(), 'id-2', { written: digest, pending: digest }));
+    writer.changed('id-2');
+
+    expect(told).toBe(1);
+  });
+
+  it('tells a listener when a re-read shows different text, and not when it shows the same', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const { writer } = aWriter({ folder, timer });
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    let told = 0;
+    writer.watchChanges(() => {
+      told += 1;
+    });
+
+    await writer.reread('id-2');
+    expect(told).toBe(0);
+
+    folder.files.set('item/Item 1.md', 'the writer’s own text, changed');
+    await writer.reread('id-2');
+
+    expect(told).toBe(1);
+    expect(writer.changeOf('id-2')?.text).toBe('the writer’s own text, changed');
   });
 });

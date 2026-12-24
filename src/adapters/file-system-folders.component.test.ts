@@ -62,6 +62,16 @@ const writingIn = async (
   await writable.close();
 };
 
+const writingBytesIn = async (
+  folder: FileSystemDirectoryHandle,
+  name: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<void> => {
+  const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
+  await writable.write(bytes);
+  await writable.close();
+};
+
 describe('choosing where projects are kept', () => {
   it('gives the folder the picker returns, named as it is', async () => {
     await anEmptyFolderNamed(theFolderOnDisk);
@@ -278,6 +288,102 @@ describe('writing a piece into the project’s folder', () => {
     await expect(folder.write(aBeat(), [])).rejects.toBeInstanceOf(FolderFileNotOurs);
 
     expect(await theBeatFileIn(onDisk)).toBe('the writer’s own text');
+  });
+});
+
+describe('reading a piece’s file and keeping a copy of one', () => {
+  it('gives nothing where the piece’s folder is not there', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+
+    expect(await folder.read('beat', 'Beat 2')).toBeUndefined();
+  });
+
+  it('gives nothing where the piece’s file is not there', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    const project = await onDisk.getDirectoryHandle('The Ferryman');
+    await project.getDirectoryHandle('beat', { create: true });
+
+    expect(await folder.read('beat', 'Beat 2')).toBeUndefined();
+  });
+
+  it('gives the text of a piece’s file', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    await folder.write(aBeat(), []);
+
+    const read = await folder.read('beat', 'Beat 2');
+    if (read === undefined) throw new Error('the piece’s file gave nothing');
+
+    expect(await read.text()).toBe(pieceFileText(aBeat()));
+  });
+
+  it('copies what a read gave after the piece’s file is saved again', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    await folder.write(aBeat(), []);
+    const read = await folder.read('beat', 'Beat 2');
+    if (read === undefined) throw new Error('the piece’s file gave nothing');
+
+    await folder.write(aBeat(), [await digestOf(pieceFileText(aBeat()))]);
+    const name = await folder.keepCopy('beat', 'Beat 2', 'from the folder', read);
+
+    const beat = await (await onDisk.getDirectoryHandle('The Ferryman')).getDirectoryHandle('beat');
+    expect(await (await (await beat.getFileHandle(name)).getFile()).text()).toBe(
+      pieceFileText(aBeat()),
+    );
+  });
+
+  it('writes a copy beside the piece under the label, and numbers the next copy', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+
+    expect(await folder.keepCopy('beat', 'Beat 2', 'from the folder', 'the writer’s version')).toBe(
+      'Beat 2 (from the folder).md',
+    );
+    expect(await folder.keepCopy('beat', 'Beat 2', 'from the folder', 'the app’s version')).toBe(
+      'Beat 2 (from the folder) 2.md',
+    );
+
+    const beat = await (await onDisk.getDirectoryHandle('The Ferryman')).getDirectoryHandle('beat');
+    expect(await entryNamesIn(beat)).toEqual([
+      'Beat 2 (from the folder) 2.md',
+      'Beat 2 (from the folder).md',
+    ]);
+    expect(
+      await (await (await beat.getFileHandle('Beat 2 (from the folder).md')).getFile()).text(),
+    ).toBe('the writer’s version');
+  });
+
+  it('counts a copy whose name differs only in case as taken', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    await folder.keepCopy('beat', 'Beat 2', 'from the folder', 'the writer’s version');
+
+    expect(await folder.keepCopy('beat', 'Beat 2', 'FROM THE FOLDER', 'the app’s version')).toBe(
+      'Beat 2 (FROM THE FOLDER) 2.md',
+    );
+  });
+
+  it('copies the bytes it is given unchanged, including bytes that are not UTF-8', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const { folder } = await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    const beat = await (
+      await onDisk.getDirectoryHandle('The Ferryman')
+    ).getDirectoryHandle('beat', {
+      create: true,
+    });
+    const bytes = new Uint8Array([0x4d, 0x61, 0x72, 0x65, 0x6e, 0xe9]);
+    await writingBytesIn(beat, 'Beat 2.md', bytes);
+
+    const read = await folder.read('beat', 'Beat 2');
+    if (read === undefined) throw new Error('the piece’s file gave nothing');
+    const name = await folder.keepCopy('beat', 'Beat 2', 'from the folder', read);
+
+    expect(name).toBe('Beat 2 (from the folder).md');
+    const copied = await (await beat.getFileHandle(name)).getFile();
+    expect([...new Uint8Array(await copied.arrayBuffer())]).toEqual([...bytes]);
   });
 });
 

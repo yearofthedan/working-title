@@ -6,6 +6,8 @@ import type {
 
 export interface ProjectFolder {
   write(piece: PieceDocument, ours: readonly string[]): Promise<string>;
+  read(directory: string, stem: string): Promise<Blob | undefined>;
+  keepCopy(directory: string, stem: string, label: string, content: Blob | string): Promise<string>;
 }
 
 export interface StartedProject {

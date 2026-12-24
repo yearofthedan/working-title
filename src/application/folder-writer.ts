@@ -22,12 +22,29 @@ export interface WriteChange extends PieceWrite {
   readonly pieceId: string;
 }
 
-export type PieceState = 'written' | 'waiting' | 'failed';
+export type PieceState = 'written' | 'waiting' | 'failed' | 'changed';
+
+export interface FileContent {
+  readonly blob: Blob;
+  readonly text: string;
+  readonly digest: string;
+  readonly strict: boolean;
+}
+
+export interface FileChange {
+  readonly pieceId: string;
+  readonly content: FileContent;
+}
 
 export interface FolderWriter {
   changed(pieceId: string): void;
+  observe(pieceId: string): void;
   settled(): Promise<void>;
   stateOf(pieceId: string): PieceState;
+  changeOf(pieceId: string): FileContent | undefined;
+  changes(): readonly FileChange[];
+  watchChanges(listener: () => void): () => void;
+  reread(pieceId: string): Promise<FileContent | undefined>;
 }
 
 export interface FolderWriterOptions {
@@ -45,6 +62,7 @@ interface Watched {
   cancel?: () => void;
   running: boolean;
   failed: boolean;
+  changed?: FileContent;
   started?: Promise<void>;
 }
 
@@ -55,6 +73,7 @@ interface Held {
   readonly record: (change: WriteChange) => Promise<void>;
   readonly timer: Timer;
   readonly watched: Map<string, Watched>;
+  readonly told: Set<() => void>;
 }
 
 const permanent = (error: unknown): boolean =>
@@ -71,7 +90,7 @@ const watchedOf = (held: Held, pieceId: string): Watched => {
   return state;
 };
 
-const documentOf = (definition: PieceDefinition, piece: Piece): PieceDocument => ({
+export const documentOf = (definition: PieceDefinition, piece: Piece): PieceDocument => ({
   directory: definition.id,
   stem: piece.stem,
   id: piece.id,
@@ -81,26 +100,119 @@ const documentOf = (definition: PieceDefinition, piece: Piece): PieceDocument =>
   facets: definition.facets.map(({ id, label }) => ({ label, text: piece.facets[id] ?? '' })),
 });
 
+const pieceOf = (
+  held: Held,
+  pieceId: string,
+): { readonly piece: Piece; readonly document: PieceDocument } | undefined => {
+  const piece = held.project().pieces.find(({ id }) => id === pieceId);
+  if (piece === undefined) return undefined;
+  return { piece, document: documentOf(held.definitions.get(piece.definition)!, piece) };
+};
+
 const oursOf = (piece: Piece): readonly string[] =>
   [piece.written, piece.pending].filter((digest): digest is string => digest !== undefined);
+
+const contentOf = async (blob: Blob): Promise<FileContent> => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let strict = true;
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    strict = false;
+    text = new TextDecoder().decode(bytes);
+  }
+  return { blob, text, digest: await digestOf(text), strict };
+};
+
+const notify = (held: Held): void => {
+  for (const listener of held.told) listener();
+};
+
+const enter = (held: Held, pieceId: string, content: FileContent): void => {
+  watchedOf(held, pieceId).changed = content;
+  notify(held);
+};
+
+const refused = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
+  const blob = await held.folder.read(document.directory, document.stem);
+  if (blob === undefined) throw new Error(`the file for ${piece.id} is not there`);
+  const content = await contentOf(blob);
+  if (content.digest === (await digestOf(pieceFileText(document)))) {
+    await held.record({ pieceId: piece.id, written: content.digest });
+    return;
+  }
+  enter(held, piece.id, content);
+};
 
 const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
   const digest = await digestOf(pieceFileText(document));
   const fileMayHold = piece.pending ?? piece.written;
   if (digest === piece.written && fileMayHold === piece.written) return;
   await held.record({ pieceId: piece.id, pending: digest });
-  await held.record({
-    pieceId: piece.id,
-    written: await held.folder.write(document, oursOf(piece)),
-  });
+  let written: string;
+  try {
+    written = await held.folder.write(document, oursOf(piece));
+  } catch (error) {
+    if (!(error instanceof FolderFileNotOurs)) throw error;
+    await refused(held, piece, document);
+    return;
+  }
+  await held.record({ pieceId: piece.id, written });
+};
+
+const readOnOpen = async (held: Held, pieceId: string, document: PieceDocument): Promise<void> => {
+  const blob = await held.folder.read(document.directory, document.stem).catch(() => undefined);
+  if (blob === undefined) return;
+  const content = await contentOf(blob);
+  const now = held.project().pieces.find(({ id }) => id === pieceId);
+  if (now === undefined || oursOf(now).includes(content.digest)) return;
+  const nowDocument = documentOf(held.definitions.get(now.definition)!, now);
+  if (content.digest === (await digestOf(pieceFileText(nowDocument)))) {
+    await held.record({ pieceId, written: content.digest });
+    return;
+  }
+  enter(held, pieceId, content);
+};
+
+const observe = (held: Held, pieceId: string): void => {
+  const state = watchedOf(held, pieceId);
+  if (state.running || state.failed) return;
+  const found = pieceOf(held, pieceId);
+  if (found === undefined) return;
+  state.running = true;
+  state.started = (async (): Promise<void> => {
+    try {
+      await readOnOpen(held, pieceId, found.document);
+    } finally {
+      state.running = false;
+      state.started = undefined;
+      schedule(held, pieceId);
+    }
+  })().catch(() => undefined);
+};
+
+const reread = async (held: Held, pieceId: string): Promise<FileContent | undefined> => {
+  const found = pieceOf(held, pieceId);
+  if (found === undefined) return undefined;
+  const blob = await held.folder.read(found.document.directory, found.document.stem);
+  if (blob === undefined) return undefined;
+  const content = await contentOf(blob);
+  const state = watchedOf(held, pieceId);
+  if (state.changed !== undefined && state.changed.digest !== content.digest) {
+    state.changed = content;
+    notify(held);
+  }
+  return content;
 };
 
 const start = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
   if (state.failed || state.running || !state.dirty) return;
-  const piece = held.project().pieces.find(({ id }) => id === pieceId);
-  if (piece === undefined) return;
-  const document = documentOf(held.definitions.get(piece.definition)!, piece);
+  const found = pieceOf(held, pieceId);
+  if (found === undefined) return;
+  if (state.changed !== undefined) return;
+  const { piece, document } = found;
   state.cancel?.();
   state.cancel = undefined;
   state.running = true;
@@ -144,6 +256,15 @@ const schedule = (held: Held, pieceId: string): void => {
 const changed = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
   if (state.failed) return;
+  const piece = held.project().pieces.find(({ id }) => id === pieceId);
+  if (
+    state.changed !== undefined &&
+    piece !== undefined &&
+    oursOf(piece).includes(state.changed.digest)
+  ) {
+    state.changed = undefined;
+    notify(held);
+  }
   if (!state.dirty) {
     state.dirty = true;
     state.since = held.timer.now();
@@ -166,6 +287,7 @@ const settled = async (held: Held): Promise<void> => {
 const stateOf = (held: Held, pieceId: string): PieceState => {
   const state = held.watched.get(pieceId);
   if (state?.failed === true) return 'failed';
+  if (state?.changed !== undefined) return 'changed';
   return state !== undefined && (state.dirty || state.running) ? 'waiting' : 'written';
 };
 
@@ -177,10 +299,22 @@ export const folderWriter = (options: FolderWriterOptions): FolderWriter => {
     record: options.record,
     timer: options.timer,
     watched: new Map(),
+    told: new Set(),
   };
   return {
     changed: (pieceId) => changed(held, pieceId),
+    observe: (pieceId) => observe(held, pieceId),
     settled: () => settled(held),
     stateOf: (pieceId) => stateOf(held, pieceId),
+    changeOf: (pieceId) => held.watched.get(pieceId)?.changed,
+    changes: () =>
+      [...held.watched].flatMap(([pieceId, state]) =>
+        state.changed === undefined ? [] : [{ pieceId, content: state.changed }],
+      ),
+    watchChanges: (listener) => {
+      held.told.add(listener);
+      return () => held.told.delete(listener);
+    },
+    reread: (pieceId) => reread(held, pieceId),
   };
 };

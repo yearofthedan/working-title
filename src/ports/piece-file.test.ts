@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { PieceDocument } from './projects-folder';
-import { digestOf, pieceFileText } from './piece-file';
+import { digestOf, facetsIn, pieceFileText } from './piece-file';
 
 const theFrontmatter =
   '---\nid: "a beat"\ndefinition: "beat"\nparent: "the story"\norder: 2\n---\n';
@@ -57,10 +57,108 @@ describe('the text a piece is written as', () => {
     );
   });
 
-  it('keeps a line that reads as a heading as the writer wrote it', () => {
+  it('puts a backslash before a line that would read as a heading', () => {
     expect(pieceFileText(aPiece({ facets: [aSummary('## Page\nMaren rows out.')] }))).toBe(
-      `${theFrontmatter}## One-sentence summary\n## Page\nMaren rows out.\n`,
+      `${theFrontmatter}## One-sentence summary\n\\## Page\nMaren rows out.\n`,
     );
+  });
+
+  it('puts one more backslash before a line that already starts with one and a heading', () => {
+    expect(pieceFileText(aPiece({ facets: [aSummary('\\## x')] }))).toBe(
+      `${theFrontmatter}## One-sentence summary\n\\\\## x\n`,
+    );
+  });
+});
+
+describe('the facets read back from a piece’s file', () => {
+  it.each([
+    ['nothing at all', ''],
+    ['text ending in a blank line', 'Maren rows out.\n\n'],
+    ['a line that reads as a heading', '## Page\nMaren rows out.'],
+    ['a line that reads as an escaped heading', '\\## x'],
+    ['a line that mentions a heading', 'see ## Page'],
+    ['a line that mentions an escaped heading', 'see \\## Page'],
+    ['a line of dashes', '---'],
+  ])('reads back a facet holding %s', (_what, text) => {
+    const piece = aPiece({
+      facets: [aSummary(text), { label: 'Page', text: 'Maren does not look back.' }],
+    });
+
+    expect(facetsIn(pieceFileText(piece), piece)).toEqual([text, 'Maren does not look back.']);
+  });
+
+  it('reads a file whose lines end CRLF', () => {
+    const piece = aPiece();
+
+    expect(facetsIn(pieceFileText(piece).replaceAll('\n', '\r\n'), piece)).toEqual([
+      'Maren rows out',
+    ]);
+  });
+
+  it('reads a file whose last line has no newline', () => {
+    const piece = aPiece();
+
+    expect(facetsIn(pieceFileText(piece).slice(0, -1), piece)).toEqual(['Maren rows out']);
+  });
+
+  it('reads CRLF the writer’s text holds as LF', () => {
+    const piece = aPiece({ facets: [aSummary('Maren rows out.\r\nShe does not look back.')] });
+
+    expect(facetsIn(pieceFileText(piece), piece)).toEqual([
+      'Maren rows out.\nShe does not look back.',
+    ]);
+  });
+
+  it('keeps a carriage return that no newline follows', () => {
+    const piece = aPiece({ facets: [aSummary('Maren rows out.\rShe does not look back.')] });
+
+    expect(facetsIn(pieceFileText(piece), piece)).toEqual([
+      'Maren rows out.\rShe does not look back.',
+    ]);
+  });
+});
+
+describe('refusing a piece’s file that does not read back as the piece', () => {
+  const twoFacets = (): PieceDocument =>
+    aPiece({
+      facets: [
+        aSummary('Maren rows out'),
+        { label: 'Whose and where', text: 'Maren, in the harbour' },
+      ],
+    });
+
+  it('refuses a file holding a heading the piece has no facet for', () => {
+    expect(
+      facetsIn(`${pieceFileText(aPiece())}## Page\nMaren rows out.\n`, aPiece()),
+    ).toBeUndefined();
+  });
+
+  it('refuses a file missing a facet’s heading', () => {
+    expect(
+      facetsIn(pieceFileText(twoFacets()).replace('## Whose and where\n', ''), twoFacets()),
+    ).toBeUndefined();
+  });
+
+  it('refuses a file whose headings are reordered', () => {
+    const file = `${theFrontmatter}## Whose and where\nMaren, in the harbour\n## One-sentence summary\nMaren rows out\n`;
+
+    expect(facetsIn(file, twoFacets())).toBeUndefined();
+  });
+
+  it('refuses a file whose frontmatter the writer edited', () => {
+    const piece = aPiece();
+
+    expect(facetsIn(pieceFileText(piece).replace('order: 2', 'order: 3'), piece)).toBeUndefined();
+  });
+
+  it('refuses a file with a stray line between the frontmatter and the first heading', () => {
+    const piece = aPiece();
+    const file = pieceFileText(piece).replace(
+      '## One-sentence summary',
+      'A stray line\n## One-sentence summary',
+    );
+
+    expect(facetsIn(file, piece)).toBeUndefined();
   });
 });
 

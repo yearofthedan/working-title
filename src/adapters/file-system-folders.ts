@@ -39,9 +39,13 @@ const isFree = async (parent: FileSystemDirectoryHandle, name: string): Promise<
   return true;
 };
 
-const aFreeName = async (parent: FileSystemDirectoryHandle, name: string): Promise<string> => {
+const aFreeName = async (
+  parent: FileSystemDirectoryHandle,
+  name: string,
+  extension = '',
+): Promise<string> => {
   for (let number = 1; ; number += 1) {
-    const candidate = number === 1 ? name : `${name} ${number}`;
+    const candidate = number === 1 ? `${name}${extension}` : `${name} ${number}${extension}`;
     if (await isFree(parent, candidate)) return candidate;
   }
 };
@@ -139,6 +143,50 @@ const writePiece = async (
   return digestOf(text);
 };
 
+const readPiece = async (
+  made: FileSystemDirectoryHandle,
+  directory: string,
+  stem: string,
+): Promise<Blob | undefined> => {
+  let pieceDirectory: FileSystemDirectoryHandle;
+  try {
+    pieceDirectory = await made.getDirectoryHandle(directory);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return undefined;
+    throw error;
+  }
+  const held = await heldIn(pieceDirectory, `${stem}.md`);
+  if (held === undefined) return undefined;
+  return new Blob([await (await held.getFile()).arrayBuffer()]);
+};
+
+const keepCopy = async (
+  made: FileSystemDirectoryHandle,
+  directory: string,
+  stem: string,
+  label: string,
+  content: Blob | string,
+): Promise<string> => {
+  const pieceDirectory = await made.getDirectoryHandle(directory, { create: true });
+  const name = await aFreeName(pieceDirectory, `${stem} (${label})`, '.md');
+  const file = await pieceDirectory.getFileHandle(name, { create: true });
+  try {
+    const writable = await file.createWritable();
+    await writable.write(content);
+    await writable.close();
+  } catch (error) {
+    await pieceDirectory.removeEntry(name).catch(() => undefined);
+    throw error;
+  }
+  return name;
+};
+
+const folderIn = (made: FileSystemDirectoryHandle): ProjectFolder => ({
+  write: (piece, ours) => writePiece(made, piece, ours),
+  read: (directory, stem) => readPiece(made, directory, stem),
+  keepCopy: (directory, stem, label, content) => keepCopy(made, directory, stem, label, content),
+});
+
 const mayWriteIn = async (folder: FileSystemDirectoryHandle): Promise<boolean> => {
   try {
     return (await folder.queryPermission?.({ mode: 'readwrite' })) === 'granted';
@@ -164,7 +212,7 @@ export const heldProjectFolder = async (
   if (own === undefined || own.title !== project.title || own.method !== project.method) {
     return undefined;
   }
-  return { write: (piece, ours) => writePiece(made, piece, ours) };
+  return folderIn(made);
 };
 
 const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): ProjectsFolder => ({
@@ -182,10 +230,7 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
     ).createWritable();
     await writable.write(projectFile(method, title));
     await writable.close();
-    return {
-      name,
-      folder: { write: (piece, ours) => writePiece(made, piece, ours) },
-    };
+    return { name, folder: folderIn(made) };
   },
 
   titles: async () => {
