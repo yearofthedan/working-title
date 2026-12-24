@@ -11,7 +11,11 @@ import { aHandleStore } from '../test-helpers/folders/handles';
 import { laidOut } from '../test-helpers/staging/graph-page';
 import { playScenarioFiles } from './project/test-helpers/scenario-entry';
 import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
-import { theProjectsFolder, theProjectsFolderName } from './test-helpers/folders';
+import {
+  aFolderHoldingProjects,
+  theProjectsFolder,
+  theProjectsFolderName,
+} from './test-helpers/folders';
 import { thePage } from '../test-helpers/staging/staging';
 import { settleTheWriting } from './test-helpers/settling';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
@@ -230,6 +234,42 @@ describe('the page drawn again', () => {
     await staged.choosesTheFolderNamed('Elsewhere');
 
     await expect.element(yourProjects().list('Elsewhere').startAProject).toBeInTheDocument();
+  });
+});
+
+describe('reaching the end of a long project list', () => {
+  const titles = Array.from(
+    { length: 30 },
+    (_, at) => `Project ${String(at + 1).padStart(2, '0')}`,
+  );
+
+  const stagingThirtyProjects = async () => {
+    const { stage, writer } = theAppWithoutAProject();
+    await stage.fresh();
+    await aFolderHoldingProjects(theProjectsFolderName, titles);
+    await writer.choosesAFolder();
+    const last = yourProjects().list(theProjectsFolderName).listedTitles.last();
+    await expect.element(last).toHaveTextContent('Project 30');
+    await expect.element(last).not.toBeInViewport();
+    return { writer, last };
+  };
+
+  it('reaches the last of 30 projects by scrolling', async () => {
+    const { writer, last } = await stagingThirtyProjects();
+
+    await writer.scrollsToTheEnd();
+
+    await expect.element(last).toBeInViewport({ ratio: 1 });
+  });
+
+  it('reaches the last of 30 projects by keyboard alone', async () => {
+    const { writer, last } = await stagingThirtyProjects();
+
+    await writer.presses('Tab');
+    await expect.element(yourProjects().list(theProjectsFolderName).startAProject).toHaveFocus();
+    await writer.presses('End');
+
+    await expect.element(last).toBeInViewport({ ratio: 1 });
   });
 });
 

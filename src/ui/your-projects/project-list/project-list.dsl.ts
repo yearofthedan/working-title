@@ -8,6 +8,7 @@ export interface ProjectListWriter extends StartAProjectWriter {
   startsAProject(): Promise<void>;
   startsAProjectTitled(title: string): Promise<void>;
   startsAProjectWithNoTitle(): Promise<void>;
+  scrollsToTheEnd(): Promise<void>;
 }
 
 export const projectListWriterOn = (driver: Driver): ProjectListWriter => {
@@ -25,5 +26,6 @@ export const projectListWriterOn = (driver: Driver): ProjectListWriter => {
       await startsAProject();
       await row.pressesStart();
     },
+    scrollsToTheEnd: () => driver.scrollToTheEnd('button', 'Start a project'),
   };
 };

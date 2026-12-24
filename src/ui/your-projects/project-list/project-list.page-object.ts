@@ -15,6 +15,9 @@ export const theProjectList = (folder: string) => {
       exact: true,
       includeHidden: true,
     }),
+    listedTitles: screen.getByRole('listitem').filter({
+      hasNot: browser.page.getByRole('button', { includeHidden: true }),
+    }),
     row: theStartRow(),
   };
 };

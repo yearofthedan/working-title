@@ -1,3 +1,4 @@
+import { nodesIn } from '../test-helpers/drivers/aria-tree';
 import type { Driver, Opening } from '../test-helpers/drivers/driver';
 import type { Entry, FileEntry } from '../test-helpers/folders/folder';
 import { theEntriesIn } from '../test-helpers/folders/folders';
@@ -29,6 +30,7 @@ export interface AppWriter extends ProjectWriter, YourProjectsWriter {}
 
 export interface AppSees extends ProjectSees, YourProjectsSees {
   yourProjectsIn(folder: string): Promise<Evidence>;
+  yourProjectsList(folder: string, titles: readonly string[]): Promise<Evidence>;
   namesTheProject(title: string): Promise<Evidence>;
   focusIsInTheSummary(): Promise<Evidence>;
   filesInTheFolder(name: string): Promise<Evidence>;
@@ -38,6 +40,7 @@ export interface AppSees extends ProjectSees, YourProjectsSees {
 export interface Staged {
   hasNotChosenWhereToKeepProjects(): Promise<void>;
   anEmptyFolderNamed(name: string): Promise<void>;
+  aFolderHoldingTheProjects(name: string, titles: readonly string[]): Promise<void>;
   keepsProjectsInAFolderHolding(titles: readonly string[]): Promise<void>;
   choosesTheFolderNamed(name: string): Promise<void>;
   choosesTheProjectFolder(title: string): Promise<void>;
@@ -58,6 +61,7 @@ export const filesIn = (entry: Entry): readonly FileEntry[] =>
 const nothingStaged: Staged = {
   hasNotChosenWhereToKeepProjects: refuses,
   anEmptyFolderNamed: refuses,
+  aFolderHoldingTheProjects: refuses,
   keepsProjectsInAFolderHolding: refuses,
   choosesTheFolderNamed: refuses,
   choosesTheProjectFolder: refuses,
@@ -84,6 +88,24 @@ export const appSeesOn = (driver: Driver): AppSees => ({
       { role: 'heading', name: `In ${folder}` },
       { role: 'paragraph' },
     ),
+  yourProjectsList: async (folder, titles) => {
+    const nodes = nodesIn(await driver.tree());
+    const region = nodes.find((node) => node.role === 'region' && node.name === `In ${folder}`);
+    if (region === undefined) throw new Error(`the page holds no region "In ${folder}"`);
+    const items = nodesIn(region.children).filter((node) => node.role === 'listitem');
+    for (const title of titles) {
+      if (!items.some((item) => item.text === title)) {
+        throw new Error(
+          `the region "In ${folder}" does not list ${JSON.stringify(title)}; it lists ${items.map((item) => JSON.stringify(item.text ?? '')).join(', ')}`,
+        );
+      }
+    }
+    return reporting(
+      { role: 'heading', name: 'Your projects' },
+      { role: 'heading', name: `In ${folder}` },
+      { role: 'listitem', within: { role: 'region', name: `In ${folder}` } },
+    );
+  },
   namesTheProject: async (title) => reporting({ role: 'heading', name: title }),
   focusIsInTheSummary: async () => {
     const summary = { role: 'textbox', name: 'One-sentence summary' } as const;
@@ -121,6 +143,11 @@ export const appSteps = (
     staged.hasNotChosenWhereToKeepProjects(),
   'a folder "{name}" on the writer\'s machine is empty': ({ name }) =>
     staged.anEmptyFolderNamed(name),
+  'a folder "{name}" on the writer\'s machine holds the projects "{first}" and "{second}"': ({
+    name,
+    first,
+    second,
+  }) => staged.aFolderHoldingTheProjects(name, [first, second]),
   'the writer keeps their projects in a folder': () => staged.keepsProjectsInAFolderHolding([]),
   'the writer keeps their projects in a folder that holds a project\'s folder named "{title}"': ({
     title,
@@ -135,6 +162,8 @@ export const appSteps = (
     staged.hasStartedAProjectTitledWithTwoBeats(title),
   'the writer reloads the app': () => staged.hasReloadedTheApp(),
   'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
+  'Your projects, in "{folder}", lists "{first}" and "{second}"': ({ folder, first, second }) =>
+    sees.yourProjectsList(folder, [first, second]),
   'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
   "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
   'the new project\'s files are in a folder "{name}" beside it': ({ name }) =>

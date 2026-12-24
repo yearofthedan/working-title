@@ -15,6 +15,25 @@ Then Your projects, in "Writing", lists no projects
     - paragraph: No projects yet.
 ```
 
+### Scenario: choosing a folder that already holds projects
+
+```
+Given the writer has not chosen where to keep their projects
+And a folder "Writing" on the writer's machine holds the projects "The Ferryman" and "Salt Year"
+When the writer chooses "Writing" to keep their projects in
+Then Your projects, in "Writing", lists "The Ferryman" and "Salt Year"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "Start a project"
+      - listitem: Salt Year
+      - listitem: The Ferryman
+```
+
 ### Scenario: starting a project opens it under its title
 
 ```

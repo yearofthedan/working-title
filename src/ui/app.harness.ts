@@ -86,6 +86,9 @@ const stagedTheWritersMachine = (
     anEmptyFolderNamed: async (name) => {
       await anEmptyFolderNamed(name);
     },
+    aFolderHoldingTheProjects: async (name, titles) => {
+      await aFolderHoldingProjects(name, titles);
+    },
     keepsProjectsInAFolderHolding: async (titles) => {
       await stage({ store: inMemory() });
       await aFolderHoldingProjects(theProjectsFolderName, titles);

@@ -3,6 +3,7 @@ export type Role =
   | 'group'
   | 'button'
   | 'heading'
+  | 'listitem'
   | 'main'
   | 'navigation'
   | 'paragraph'
