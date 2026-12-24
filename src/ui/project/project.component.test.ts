@@ -603,7 +603,7 @@ describe('a piece’s file changed outside the app', () => {
     await writer.choosesToKeepMine();
     await expect
       .element(thePanelOn('Beat 1').changedFile.failure)
-      .toHaveTextContent('working-title couldn’t save a copy, so nothing changed. Try again.');
+      .toHaveTextContent('Failed when keeping your version.');
 
     aChangedText(folder, 'beat/Beat 2.md', 'One-sentence summary', 'Hollis burns the log');
     await writer.clicks('Beat 2');
@@ -613,7 +613,7 @@ describe('a piece’s file changed outside the app', () => {
 
     await expect
       .element(thePanelOn('Beat 1').changedFile.failure)
-      .toHaveTextContent('working-title couldn’t save a copy, so nothing changed. Try again.');
+      .toHaveTextContent('Failed when keeping your version.');
   });
 
   it('keeps the choice’s outcome on the panel the writer opened again during it', async () => {

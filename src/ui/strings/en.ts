@@ -91,7 +91,10 @@ export const en = {
     cannotUse:
       'working-title can’t use this file as it’s laid out. Copy what you need into the piece.',
     savedAs: (name: string) => `The other version is saved as “${name}”.`,
-    couldNotSave: 'working-title couldn’t save a copy, so nothing changed. Try again.',
+    failed: {
+      mine: 'Failed when keeping your version.',
+      file: 'Failed when keeping the file’s version.',
+    },
     labels: {
       fromTheFolder: 'from the folder',
       fromWorkingTitle: 'from working-title',

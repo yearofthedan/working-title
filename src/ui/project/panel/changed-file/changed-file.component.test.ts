@@ -10,16 +10,19 @@ const theOptions: ReadonlyArray<{
   readonly chosen: (as: ChangedFileWriter) => Promise<void>;
   readonly choice: string;
   readonly saved: string;
+  readonly failed: string;
 }> = [
   {
     chosen: (as) => as.choosesToKeepMine(),
     choice: 'mine',
     saved: 'Beat 2 (from the folder).md',
+    failed: 'Failed when keeping your version.',
   },
   {
     chosen: (as) => as.choosesToUseTheFile(),
     choice: 'file',
     saved: 'Beat 2 (from working-title).md',
+    failed: 'Failed when keeping the file’s version.',
   },
 ];
 
@@ -111,21 +114,22 @@ describe('the file changed outside the app, beside the piece', () => {
     expect(takenOut).not.toContain(message);
   });
 
-  it('says nothing changed where the copy could not be saved, leaving the choice on screen', async () => {
-    const back = vi.fn();
-    mountTheChangedFile(aChangedFile, {
-      choose: () => Promise.reject(new Error('the disk went away')),
-      afterChoosing: back,
-    });
+  it.each(theOptions)(
+    'says choosing $choice failed, leaving the choice on screen',
+    async (option) => {
+      const back = vi.fn();
+      mountTheChangedFile(aChangedFile, {
+        choose: () => Promise.reject(new Error('the disk went away')),
+        afterChoosing: back,
+      });
 
-    const block = theChangedFile();
-    await writer.choosesToKeepMine();
+      const block = theChangedFile();
+      await option.chosen(writer);
 
-    await expect
-      .element(block.failure)
-      .toHaveTextContent('working-title couldn’t save a copy, so nothing changed. Try again.');
-    await expect.element(block.actions.keepMine).toBeInTheDocument();
-    await expect.element(block.actions.useTheFiles).toBeInTheDocument();
-    expect(back).not.toHaveBeenCalled();
-  });
+      await expect.element(block.failure).toHaveTextContent(option.failed);
+      await expect.element(block.actions.keepMine).toBeInTheDocument();
+      await expect.element(block.actions.useTheFiles).toBeInTheDocument();
+      expect(back).not.toHaveBeenCalled();
+    },
+  );
 });

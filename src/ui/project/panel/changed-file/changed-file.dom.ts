@@ -83,7 +83,7 @@ export const renderChangedFile = (hooks: ChangedFileHooks): ChangedFile => {
     try {
       saved = await hooks.choose(which);
     } catch {
-      saying(block.message, strings.changedFile.couldNotSave, true);
+      saying(block.message, strings.changedFile.failed[which], true);
       return;
     }
     if (saved === undefined) {
