@@ -384,35 +384,61 @@ describe('the titles of the projects in the chosen folder', () => {
     expect(await chosen.titles()).toEqual(['The Ferryman']);
   });
 
-  it('gives the folder’s name for a project whose project.md cannot be read', async () => {
-    const onDisk = await anEmptyFolderNamed('a folder with an unreadable project');
-    const chosen = await fileSystemFolders(snowflakeExtended, {
-      showDirectoryPicker: async () => onDisk,
-    }).choose();
-    if (chosen === undefined) throw new Error('the picker gave nothing');
-    await chosen.start('The Ferryman');
-    const broken = await onDisk.getDirectoryHandle('Broken', { create: true });
-    await writingIn(
-      broken,
-      'project.md',
-      '---\ntitle: "Broken"\nmethod: snowflake-extended\nversion: 2\n---\n',
-    );
-    const projectFile = await broken.getFileHandle('project.md');
-    Object.defineProperty(projectFile, 'getFile', {
-      value: async () => {
-        throw new Error('the project file could not be read');
-      },
-    });
-    Object.defineProperty(broken, 'getFileHandle', { value: async () => projectFile });
-    const entries = onDisk.values.bind(onDisk);
-    Object.defineProperty(onDisk, 'values', {
-      value: async function* () {
-        for await (const entry of entries()) yield entry.name === 'Broken' ? broken : entry;
-      },
-    });
+  it('gives the title of a project whose project.md has lost its method', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const project = await onDisk.getDirectoryHandle('Ferry', { create: true });
+    await writingIn(project, 'project.md', '---\ntitle: "The Ferryman"\n---\n');
 
-    expect([...(await chosen.titles())].sort()).toEqual(['Broken', 'The Ferryman']);
+    expect(await (await aChosenFolderAt(theFolderOnDisk)).titles()).toEqual(['The Ferryman']);
   });
+
+  const unreadable: [string, (project: FileSystemDirectoryHandle) => Promise<void>][] = [
+    [
+      'cannot be read',
+      async (project) => {
+        const file = await project.getFileHandle('project.md');
+        Object.defineProperty(file, 'getFile', {
+          value: async () => {
+            throw new Error('the project file could not be read');
+          },
+        });
+        Object.defineProperty(project, 'getFileHandle', { value: async () => file });
+      },
+    ],
+    [
+      'the browser refuses to open',
+      async (project) => {
+        Object.defineProperty(project, 'getFileHandle', {
+          value: async () => {
+            throw new DOMException('the browser refused', 'NotAllowedError');
+          },
+        });
+      },
+    ],
+  ];
+
+  it.each(unreadable)(
+    'gives the folder’s name for a project whose project.md %s',
+    async (_, stage) => {
+      const onDisk = await anEmptyFolderNamed('a folder with an unreadable project');
+      const chosen = await fileSystemFolders(snowflakeExtended, {
+        showDirectoryPicker: async () => onDisk,
+      }).choose();
+      if (chosen === undefined) throw new Error('the picker gave nothing');
+      await chosen.start('The Ferryman');
+      const broken = await onDisk.getDirectoryHandle('Broken', { create: true });
+      await writingIn(broken, 'project.md', '---\ntitle: "Salt Year"\n---\n');
+      await stage(broken);
+      const entries = onDisk.values.bind(onDisk);
+      Object.defineProperty(onDisk, 'values', {
+        value: async function* () {
+          for await (const entry of entries()) yield entry.name === 'Broken' ? broken : entry;
+        },
+      });
+
+      expect([...(await chosen.titles())].sort()).toEqual(['Broken', 'The Ferryman']);
+    },
+  );
 
   it('reads a project started with no title as an empty title', async () => {
     await anEmptyFolderNamed(theFolderOnDisk);

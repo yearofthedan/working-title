@@ -86,34 +86,22 @@ const ownFileOf = async (
   }
 };
 
-const projectFileOf = async (
-  folder: FileSystemDirectoryHandle,
-): Promise<
-  | { readonly kind: 'project'; readonly title: string }
-  | { readonly kind: 'skip' }
-  | { readonly kind: 'unreadable' }
-> => {
+const titleOf = async (folder: FileSystemDirectoryHandle): Promise<string | undefined> => {
   let file: FileSystemFileHandle;
   try {
     file = await folder.getFileHandle(projectFileName);
   } catch (error) {
-    if (
+    const holdsNoProjectFile =
       error instanceof DOMException &&
-      (error.name === 'NotFoundError' || error.name === 'TypeMismatchError')
-    ) {
-      return { kind: 'skip' };
-    }
-    return { kind: 'unreadable' };
+      (error.name === 'NotFoundError' || error.name === 'TypeMismatchError');
+    return holdsNoProjectFile ? undefined : folder.name;
   }
-  let text: string;
   try {
-    text = await (await file.getFile()).text();
+    const { title, hasTitle, hasMethod } = fieldsOf(await (await file.getFile()).text());
+    return hasTitle || hasMethod ? title : undefined;
   } catch {
-    return { kind: 'unreadable' };
+    return folder.name;
   }
-  const { title, hasTitle, hasMethod } = fieldsOf(text);
-  if (!hasTitle && !hasMethod) return { kind: 'skip' };
-  return { kind: 'project', title };
 };
 
 const heldIn = async (
@@ -203,14 +191,7 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
   titles: async () => {
     const projects: FileSystemDirectoryHandle[] = [];
     for await (const entry of folder.values()) if (entry.kind === 'directory') projects.push(entry);
-    const found = await Promise.all(
-      projects.map(async (project) => {
-        const own = await projectFileOf(project);
-        if (own.kind === 'skip') return undefined;
-        if (own.kind === 'unreadable') return project.name;
-        return own.title;
-      }),
-    );
+    const found = await Promise.all(projects.map((project) => titleOf(project)));
     return found.filter((title): title is string => title !== undefined);
   },
 });
