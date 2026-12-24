@@ -3,6 +3,8 @@ import { snowflakeExtended } from '../../../methods/snowflake-extended';
 import type { Project } from '../../../domain/project';
 import type { ProjectStore } from '../../../ports/project-store';
 import { inMemory, type SeededProject } from '../../../test-helpers/seed/seed';
+import type { Timer } from '../../../application/folder-writer';
+import type { ProjectFolder } from '../../../application/projects-folder';
 
 export interface HoldingSaves extends ProjectStore {
   release(): void;
@@ -35,5 +37,18 @@ export const seededWith = (project: SeededProject, store: ProjectStore = inMemor
   open: async () => {
     if ((await store.load()) === undefined) await store.save(project);
     return openProject(snowflakeExtended, store);
+  },
+});
+
+export const seededOverAFolder = (
+  project: SeededProject,
+  folder: ProjectFolder,
+  timer: Timer,
+  store: ProjectStore = inMemory(),
+): Seeded => ({
+  store,
+  open: async () => {
+    if ((await store.load()) === undefined) await store.save(project);
+    return openProject(snowflakeExtended, store, undefined, folder, timer);
   },
 });

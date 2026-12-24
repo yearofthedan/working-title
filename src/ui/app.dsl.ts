@@ -9,7 +9,11 @@ import {
   type Evidence,
   type StepAction,
 } from '../test-helpers/runner/steps';
-import { theProjectsFolder } from './test-helpers/folders';
+import {
+  aHeadingAddedToThePieceFile,
+  thePieceFileChangedToRead,
+  theProjectsFolder,
+} from './test-helpers/folders';
 import { settleTheWriting } from './test-helpers/settling';
 import {
   projectSeesOn,
@@ -35,6 +39,9 @@ export interface AppSees extends ProjectSees, YourProjectsSees {
   focusIsInTheSummary(): Promise<Evidence>;
   filesInTheFolder(name: string): Promise<Evidence>;
   theFileThatReads(text: string): Promise<Evidence>;
+  theFileBesideItReads(name: string, text: string): Promise<Evidence>;
+  showsTheFileText(text: string, heading: string): Promise<Evidence>;
+  offersTheChoice(offered: string, notOffered: string): Promise<Evidence>;
 }
 
 export interface Staged {
@@ -48,6 +55,11 @@ export interface Staged {
   hasStartedAProjectTitledWithTwoBeats(title: string): Promise<void>;
   hasReloadedTheApp(): Promise<void>;
 }
+
+const theFerryman = 'The Ferryman';
+const theBeatDirectory = 'beat';
+const theSecondBeat = 'Beat 2';
+const theSummary = 'One-sentence summary';
 
 const refuses = (): never => {
   throw new Error(
@@ -116,6 +128,55 @@ export const appSeesOn = (driver: Driver): AppSees => ({
     return reportingFocus({ ...summary, within: story });
   },
   filesInTheFolder: async (name) => reporting({ role: 'folder', name }),
+  theFileBesideItReads: async (name, text) => {
+    await settleTheWriting();
+    const reading = (await theEntriesIn(await theProjectsFolder()))
+      .flatMap(filesIn)
+      .filter((file) => file.name === name);
+    const [only] = reading;
+    if (reading.length !== 1 || only === undefined) {
+      throw new Error(
+        `expected one file named ${name} in the projects folder, and ${reading.length} are`,
+      );
+    }
+    const held = only.text.join('\n');
+    if (!held.includes(text)) {
+      throw new Error(`${name} reads ${JSON.stringify(held)}, not holding ${JSON.stringify(text)}`);
+    }
+    return reporting({ role: 'file', name });
+  },
+  showsTheFileText: async (text, heading) => {
+    const region = nodesIn(await driver.tree()).find(
+      (node) => node.role === 'group' && node.name?.toLowerCase() === heading.toLowerCase(),
+    );
+    if (region === undefined) throw new Error(`nothing on the page is named "${heading}"`);
+    const shown = [region, ...nodesIn(region.children)].map((node) => node.text ?? '').join('\n');
+    if (!shown.includes(text)) {
+      throw new Error(
+        `"${heading}" reads ${JSON.stringify(shown)}, not holding ${JSON.stringify(text)}`,
+      );
+    }
+    return reporting({ role: 'group', name: heading });
+  },
+  offersTheChoice: async (offered, notOffered) => {
+    const nodes = nodesIn(await driver.tree());
+    const buttons = nodes.filter((node) => node.role === 'button');
+    if (!buttons.some((node) => node.name === offered)) {
+      throw new Error(`the app offers no "${offered}"`);
+    }
+    if (buttons.some((node) => node.name === notOffered)) {
+      throw new Error(`the app offers "${notOffered}"`);
+    }
+    const panel = nodes.find(
+      (node) =>
+        node.role === 'complementary' &&
+        nodesIn(node.children).some((child) => child.role === 'button' && child.name === offered),
+    );
+    if (panel?.name === undefined) {
+      throw new Error(`"${offered}" is not inside the panel beside the graph`);
+    }
+    return reporting({ role: 'complementary', name: panel.name });
+  },
   theFileThatReads: async (text) => {
     // shortcut: finds the file by its text, not by the piece the step names, so only the recorded block says which file it is; name the file from the piece once a piece's file can be named from it.
     await settleTheWriting();
@@ -136,44 +197,89 @@ export const appSteps = (
   writer: AppWriter,
   sees: AppSees,
   staged: Staged = nothingStaged,
-): Record<string, StepAction> => ({
-  ...projectSteps(writer, sees),
-  ...yourProjectsSteps(writer),
-  'the writer has not chosen where to keep their projects': () =>
-    staged.hasNotChosenWhereToKeepProjects(),
-  'a folder "{name}" on the writer\'s machine is empty': ({ name }) =>
-    staged.anEmptyFolderNamed(name),
-  'a folder "{name}" on the writer\'s machine holds the projects "{first}" and "{second}"': ({
-    name,
-    first,
-    second,
-  }) => staged.aFolderHoldingTheProjects(name, [first, second]),
-  'the writer keeps their projects in a folder': () => staged.keepsProjectsInAFolderHolding([]),
-  'the writer keeps their projects in a folder that holds a project\'s folder named "{title}"': ({
-    title,
-  }) => staged.keepsProjectsInAFolderHolding([title]),
-  'the writer chooses "{name}" to keep their projects in': ({ name }) =>
-    staged.choosesTheFolderNamed(name),
-  'the writer chooses the folder of a project titled "{title}"': ({ title }) =>
-    staged.choosesTheProjectFolder(title),
-  'the writer has started a project titled "{title}"': ({ title }) =>
-    staged.hasStartedAProjectTitled(title),
-  'the writer has started a project titled "{title}" with two beats': ({ title }) =>
-    staged.hasStartedAProjectTitledWithTwoBeats(title),
-  'the writer reloads the app': () => staged.hasReloadedTheApp(),
-  'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
-  'Your projects, in "{folder}", lists "{first}" and "{second}"': ({ folder, first, second }) =>
-    sees.yourProjectsList(folder, [first, second]),
-  'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
-  "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
-  'the new project\'s files are in a folder "{name}" beside it': ({ name }) =>
-    sees.filesInTheFolder(name),
-  'the files in "{name}" are as they were': ({ name }) => sees.filesInTheFolder(name),
-  'beat 2\'s file in the project\'s folder reads "{text}"': ({ text }) =>
-    sees.theFileThatReads(text),
-  'the scene\'s file in the project\'s folder reads "{text}"': ({ text }) =>
-    sees.theFileThatReads(text),
-  'the story\'s file in the project\'s folder reads "{text}"': ({ text }) =>
-    sees.theFileThatReads(text),
-  'the app says "{text}"': ({ text }) => sees.says(text),
-});
+): Record<string, StepAction> => {
+  const theWordsForTheButtons: Readonly<Record<string, () => Promise<void>>> = {
+    Compare: () => writer.compares(),
+    'Keep mine': () => writer.choosesToKeepMine(),
+    'Use the file’s': () => writer.choosesToUseTheFile(),
+  };
+  const choosing = async (choice: string): Promise<void> => {
+    const said = theWordsForTheButtons[choice];
+    if (said === undefined) {
+      throw new Error(`nothing the writer can choose is called ${JSON.stringify(choice)}`);
+    }
+    await settleTheWriting();
+    await said();
+    await settleTheWriting();
+  };
+  const aFileChangedOutsideTheApp = async (text: string): Promise<void> =>
+    await thePieceFileChangedToRead(theFerryman, theBeatDirectory, theSecondBeat, theSummary, text);
+  return {
+    ...projectSteps(writer, sees),
+    ...yourProjectsSteps(writer),
+    'the writer has not chosen where to keep their projects': () =>
+      staged.hasNotChosenWhereToKeepProjects(),
+    'a folder "{name}" on the writer\'s machine is empty': ({ name }) =>
+      staged.anEmptyFolderNamed(name),
+    'a folder "{name}" on the writer\'s machine holds the projects "{first}" and "{second}"': ({
+      name,
+      first,
+      second,
+    }) => staged.aFolderHoldingTheProjects(name, [first, second]),
+    'the writer keeps their projects in a folder': () => staged.keepsProjectsInAFolderHolding([]),
+    'the writer keeps their projects in a folder that holds a project\'s folder named "{title}"': ({
+      title,
+    }) => staged.keepsProjectsInAFolderHolding([title]),
+    'the writer chooses "{name}" to keep their projects in': ({ name }) =>
+      staged.choosesTheFolderNamed(name),
+    'the writer chooses the folder of a project titled "{title}"': ({ title }) =>
+      staged.choosesTheProjectFolder(title),
+    'the writer has started a project titled "{title}"': ({ title }) =>
+      staged.hasStartedAProjectTitled(title),
+    'the writer has started a project titled "{title}" with two beats': ({ title }) =>
+      staged.hasStartedAProjectTitledWithTwoBeats(title),
+    'the writer opens the app': () => staged.hasReloadedTheApp(),
+    'beat 2\'s file has since been changed outside the app to read "{text}"': ({ text }) =>
+      aFileChangedOutsideTheApp(text),
+    'beat 2\'s file was changed outside the app to read "{text}" while the app was closed': ({
+      text,
+    }) => aFileChangedOutsideTheApp(text),
+    'the writer has since added a heading "{heading}" of their own to beat 2\'s file outside the app':
+      async ({ heading }) => {
+        await aHeadingAddedToThePieceFile(theFerryman, theBeatDirectory, theSecondBeat, heading);
+      },
+    'the writer has typed "{text}" as {piece}\'s {facet}': ({ text, piece, facet }) =>
+      writer.types(text, { piece, facet }),
+    'beat 2\'s file in the project\'s folder still reads "{text}"': ({ text }) =>
+      sees.theFileThatReads(text),
+    'the writer chooses "{choice}"': ({ choice }) => choosing(choice),
+    'then "{choice}"': ({ choice }) => choosing(choice),
+    'the writer reloads the app': () => staged.hasReloadedTheApp(),
+    'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
+    'Your projects, in "{folder}", lists "{first}" and "{second}"': ({ folder, first, second }) =>
+      sees.yourProjectsList(folder, [first, second]),
+    'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
+    "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
+    'the new project\'s files are in a folder "{name}" beside it': ({ name }) =>
+      sees.filesInTheFolder(name),
+    'the files in "{name}" are as they were': ({ name }) => sees.filesInTheFolder(name),
+    'beat 2\'s file in the project\'s folder reads "{text}"': ({ text }) =>
+      sees.theFileThatReads(text),
+    'the scene\'s file in the project\'s folder reads "{text}"': ({ text }) =>
+      sees.theFileThatReads(text),
+    'the story\'s file in the project\'s folder reads "{text}"': ({ text }) =>
+      sees.theFileThatReads(text),
+    'the file "{name}" beside it reads "{text}"': ({ name, text }) =>
+      sees.theFileBesideItReads(name, text),
+    'the app shows the file\'s text, with "{text}", under "{heading}"': ({ text, heading }) =>
+      sees.showsTheFileText(text, heading),
+    'the app offers "{offered}" and no "{notOffered}"': ({ offered, notOffered }) =>
+      sees.offersTheChoice(offered, notOffered),
+    'beat 2\'s one-sentence summary reads "{text}"': ({ text }) =>
+      sees.readsOnTheCard('beat 2', 'one-sentence summary', text),
+    'the app says "{text}"': async ({ text }) => {
+      await settleTheWriting();
+      return sees.says(text);
+    },
+  };
+};

@@ -1,4 +1,4 @@
-import type { PieceView } from '../../../application/project';
+import type { ChangedPiece, PieceView } from '../../../application/project';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
@@ -7,23 +7,34 @@ export interface Heading {
   readonly element: HTMLElement;
   setTitle(title: string): void;
   showPath(path: readonly PieceView[], onGoTo: (pieceId: string) => void): void;
+  setChange(change: ChangedPiece | undefined, onCompare: (pieceId: string) => void): void;
 }
 
 export const renderHeading = (): Heading => {
-  const element = rootOf(html`<header><h1></h1></header>`, HTMLElement);
+  const element = rootOf(
+    html`<header>
+      <h1></h1>
+      <p role="status"></p>
+    </header>`,
+    HTMLElement,
+  );
   const name = element.querySelector('h1')!;
+  const notice = element.querySelector('p')!;
+  let showing: string | undefined;
 
   return {
     element,
+
     setTitle: (title) => {
       name.textContent = title;
     },
+
     showPath: (path, onGoTo) => {
       let nav = element.querySelector('nav');
       if (nav === null) {
         nav = document.createElement('nav');
         nav.setAttribute('aria-label', strings.project.whereYouAre);
-        name.after(nav);
+        element.append(nav);
       }
 
       const current = path.at(-1);
@@ -43,6 +54,21 @@ export const renderHeading = (): Heading => {
         list.append(item);
       }
       nav.replaceChildren(list);
+    },
+
+    setChange: (change, onCompare) => {
+      if (change === undefined) {
+        showing = undefined;
+        notice.replaceChildren();
+        return;
+      }
+      if (change.id === showing) return;
+      showing = change.id;
+      const compare = document.createElement('button');
+      compare.type = 'button';
+      compare.textContent = strings.changedFile.compare;
+      compare.addEventListener('click', () => onCompare(change.id));
+      notice.replaceChildren(strings.changedFile.heading(change.name), ' ', compare);
     },
   };
 };

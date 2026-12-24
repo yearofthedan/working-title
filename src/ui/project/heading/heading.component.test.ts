@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { PieceView } from '../../../application/project';
+import type { ChangedPiece, PieceView } from '../../../application/project';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { headingWriterOn } from './heading.dsl';
 import { mountTheHeading } from './heading.harness';
 import { theHeading } from './heading.page-object';
 
 const writer = headingWriterOn(vitestBrowserDriver());
+
+const aChangedPiece: ChangedPiece = {
+  id: 'beat-2',
+  name: 'Beat 2',
+  text: '## One-sentence summary\n',
+  usable: true,
+};
 
 const piece = (id: string, name: string): PieceView => ({
   id,
@@ -51,5 +58,35 @@ describe('the project heading', () => {
 
     expect(theHeading().pathButtons.elements()).toHaveLength(0);
     await expect.element(theHeading().path).toHaveTextContent('Beat 1');
+  });
+
+  it('names the piece whose file changed, with Compare opening it', async () => {
+    const heading = mountTheHeading();
+    const compared: string[] = [];
+
+    heading.setChange(aChangedPiece, (pieceId) => compared.push(pieceId));
+
+    await expect
+      .element(theHeading().change)
+      .toHaveTextContent('Beat 2’s file in your folder has changed. Compare');
+    await expect.element(theHeading().compare).toBeInTheDocument();
+
+    await writer.compares();
+
+    expect(compared).toEqual(['beat-2']);
+  });
+
+  it('shows the notice only while a changed file is waiting for a choice', async () => {
+    const heading = mountTheHeading();
+    await expect.element(theHeading().change).toBeEmptyDOMElement();
+    await expect.element(theHeading().compare).not.toBeInTheDocument();
+
+    heading.setChange(aChangedPiece, () => undefined);
+    await expect.element(theHeading().compare).toBeInTheDocument();
+
+    heading.setChange(undefined, () => undefined);
+
+    await expect.element(theHeading().change).toBeEmptyDOMElement();
+    await expect.element(theHeading().compare).not.toBeInTheDocument();
   });
 });

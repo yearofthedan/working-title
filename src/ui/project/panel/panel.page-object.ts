@@ -1,5 +1,6 @@
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
+import { partsOfTheChangedFile } from './changed-file/changed-file.page-object';
 
 export const thePanelOn = (name: string) => {
   const panel = browser.page.getByRole('complementary', { name, exact: true, includeHidden: true });
@@ -10,6 +11,7 @@ export const thePanelOn = (name: string) => {
       close: panel.getByRole('button', { name: 'Close', exact: true, includeHidden: true }),
     },
     field: (label: string): Locator => panel.getByLabelText(label, { exact: true }),
+    changedFile: partsOfTheChangedFile(panel.getByElement('.changed-file')),
   };
 };
 

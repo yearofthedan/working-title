@@ -30,7 +30,7 @@ Restructuring and the file API decided against nesting by the tree: every restru
 
 ## Consequences
 
-Renaming a piece or the project never moves a file. A restructure changes the frontmatter of the pieces it moves. A restore reads every file.
+Renaming a piece or the project never moves a file. A restructure changes the frontmatter of the pieces it moves. A restore reads every file. A copy of a piece's file, saved when the writer settles a change made outside the app ([your folder](../product/your-folder.md)), has the same ID and frontmatter as the piece. A restore must recognise it as a copy and not read it as a second piece.
 
 ## Holds while
 

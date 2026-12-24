@@ -1,27 +1,50 @@
 import type { OpenProject } from '../../application/project';
 import type { Driver, Opening } from '../../test-helpers/drivers/driver';
+import { aFakeFolder, type FakeFolder } from '../../test-helpers/folders/fake-folder';
+import { aFakeTimer, type FakeTimer } from '../../test-helpers/folders/fake-timer';
 import { aProject, story, type SeededProject } from '../../test-helpers/seed/seed';
 import { thePage } from '../../test-helpers/staging/staging';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
-import { renderProject } from './project.dom';
-import { projectSeesOn, projectSteps, projectWriterOn } from './project.dsl';
-import { seededWith } from './test-helpers/seed';
+import { renderProject, type ProjectScreen } from './project.dom';
+import {
+  projectSeesOn,
+  projectSteps,
+  projectWriterOn,
+  type ProjectSees,
+  type ProjectWriter,
+} from './project.dsl';
+import { seededOverAFolder, seededWith, type Seeded } from './test-helpers/seed';
 
 let stopTheProject = (): void => undefined;
+let mounted: ProjectScreen | undefined;
 
-const mountTheProject = async (open: () => Promise<OpenProject>, width = 1440): Promise<void> => {
+const mountTheProject = async (
+  open: () => Promise<OpenProject>,
+  width = 1440,
+  afterOpening?: (opened: OpenProject) => Promise<void>,
+): Promise<void> => {
   stopTheProject();
   await thePage(width);
   const main = document.querySelector<HTMLElement>('main')!;
-  const screen = await renderProject(main, await open(), {
+  const opened = await open();
+  await afterOpening?.(opened);
+  const screen = await renderProject(main, opened, {
     showHeading: (element) => main.before(element),
   });
+  mounted = screen;
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => screen.keys(event), { signal: keys.signal });
   stopTheProject = () => {
     keys.abort();
     screen.stop();
   };
+};
+
+const settleTheProject = async (timer: FakeTimer): Promise<void> => {
+  for (;;) {
+    await mounted?.settled();
+    if (!timer.fire()) return;
+  }
 };
 
 export const projectWith = (
@@ -40,6 +63,40 @@ export const projectWith = (
     writer: projectWriterOn(driver, stage),
     sees: projectSeesOn(driver),
     store: seeded.store,
+  };
+};
+
+export interface OverAFolder extends Seeded {
+  readonly folder: FakeFolder;
+  readonly timer: FakeTimer;
+  readonly stage: Opening;
+  readonly writer: ProjectWriter;
+  readonly sees: ProjectSees;
+  readonly settle: () => Promise<void>;
+}
+
+export const projectOverAFolder = (
+  project: SeededProject,
+  width = 1440,
+  holdTheCopy?: (directory: string, stem: string, label: string) => Promise<void> | void,
+): OverAFolder => {
+  const timer = aFakeTimer();
+  const folder = aFakeFolder(timer, undefined, undefined, holdTheCopy);
+  const seeded = seededOverAFolder(project, folder.folder, timer);
+  const stage: Opening = {
+    fresh: () => mountTheProject(seeded.open, width),
+    // shortcut: the reads on opening are awaited before the screen subscribes, so this stage covers a change already held; a change found while the screen is open is covered by the panel cases.
+    reopen: () => mountTheProject(seeded.open, width, (opened) => opened.settled()),
+  };
+  const driver = vitestBrowserDriver(undefined, 'page');
+  return {
+    ...seeded,
+    folder,
+    timer,
+    stage,
+    writer: projectWriterOn(driver, stage),
+    sees: projectSeesOn(driver),
+    settle: () => settleTheProject(timer),
   };
 };
 

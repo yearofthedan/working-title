@@ -2,7 +2,9 @@ import {
   aChosenFolderAt,
   anEmptyFolderNamed,
   theFolderAt,
+  writingIn,
 } from '../../test-helpers/folders/folders';
+import { settleTheWriting } from './settling';
 
 export const theProjectsFolderName = 'Writing';
 
@@ -17,3 +19,41 @@ export const aFolderHoldingProjects = async (
   const projects = await aChosenFolderAt(name);
   for (const title of titles) await projects.start(title);
 };
+
+const rewritingThePieceFile = async (
+  project: string,
+  directory: string,
+  stem: string,
+  changed: (text: string) => string,
+): Promise<void> => {
+  await settleTheWriting();
+  const folder = await theFolderAt([theProjectsFolderName, project, directory]);
+  const name = `${stem}.md`;
+  const file = await (await folder.getFileHandle(name)).getFile();
+  await writingIn(folder, name, changed(await file.text()));
+};
+
+export const thePieceFileChangedToRead = async (
+  project: string,
+  directory: string,
+  stem: string,
+  label: string,
+  text: string,
+): Promise<void> =>
+  await rewritingThePieceFile(project, directory, stem, (held) => {
+    const lines = held.split('\n');
+    const at = lines.indexOf(`## ${label}`);
+    if (at === -1) throw new Error(`${stem}.md holds no facet headed ${label}`);
+    const next = lines.findIndex((line, index) => index > at && line.startsWith('## '));
+    return [...lines.slice(0, at + 1), text, ...lines.slice(next === -1 ? at + 1 : next)].join(
+      '\n',
+    );
+  });
+
+export const aHeadingAddedToThePieceFile = async (
+  project: string,
+  directory: string,
+  stem: string,
+  heading: string,
+): Promise<void> =>
+  await rewritingThePieceFile(project, directory, stem, (held) => `${held}## ${heading}\n`);

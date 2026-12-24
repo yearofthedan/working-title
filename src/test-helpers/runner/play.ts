@@ -58,7 +58,9 @@ const print = async (
     (part) => part.role === 'folder' || part.role === 'file',
   );
   if (inTheFolder.length === 0) {
-    return narrowing(printing(await runner.tree(evidence.focus === true)), evidence.parts);
+    return namingIds(
+      narrowing(printing(await runner.tree(evidence.focus === true)), evidence.parts),
+    );
   }
   if (inTheFolder.length !== evidence.parts.length) {
     throw new Error(

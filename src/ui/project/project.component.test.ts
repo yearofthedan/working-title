@@ -11,7 +11,13 @@ import { everyCard } from './graph/graph.page-object';
 import { thePanelOn } from './panel/panel.page-object';
 import { type ProjectWriter } from './project.dsl';
 import { theHeading } from './heading/heading.page-object';
-import { projectScenarioSteps, projectWith } from './project.harness';
+import {
+  projectOverAFolder,
+  projectScenarioSteps,
+  projectWith,
+  type OverAFolder,
+} from './project.harness';
+import type { FakeFolder } from '../../test-helpers/folders/fake-folder';
 import {
   bottomOf,
   boxOf,
@@ -309,6 +315,262 @@ describe('opening a piece beside the graph', () => {
     await sees.panelIsOpenOn('Beat 1');
     await expect.element(thePanelOn('Beat 1').field('Page')).toBeInTheDocument();
     await expect.element(thePanelOn('Beat 1').field('Narrative')).not.toBeInTheDocument();
+  });
+});
+
+const aChangedText = (folder: FakeFolder, key: string, heading: string, text: string): void => {
+  const held = folder.files.get(key);
+  if (held === undefined) throw new Error(`${key} has not been written`);
+  folder.files.set(key, held.replace(`## ${heading}\n`, `## ${heading}\n${text}\n`));
+};
+
+const aProjectWithTwoBeats = (
+  holdTheCopy?: (directory: string, stem: string, label: string) => Promise<void> | void,
+): OverAFolder => projectOverAFolder(aProject(story(beat(), beat())), 1440, holdTheCopy);
+
+const aHeldCopy = (): {
+  readonly gate: () => Promise<void>;
+  readonly release: () => void;
+} => {
+  const held = Promise.withResolvers<void>();
+  return { gate: () => held.promise, release: () => held.resolve() };
+};
+
+const aPieceTyped = async (writer: ProjectWriter, piece: string, text: string): Promise<void> => {
+  await writer.clicks(piece);
+  await settled();
+  await writer.types(text, { piece, facet: 'One-sentence summary' });
+};
+
+const theChoices: ReadonlyArray<{
+  readonly what: string;
+  readonly chosen: (as: ProjectWriter) => Promise<void>;
+  readonly savedAs: string;
+  readonly theOtherVersion: string;
+}> = [
+  {
+    what: 'keeping mine',
+    chosen: (as) => as.choosesToKeepMine(),
+    savedAs: 'The other version is saved as “Beat 1 (from the folder).md”.',
+    theOtherVersion: 'MINE ONE',
+  },
+  {
+    what: 'using the file’s',
+    chosen: (as) => as.choosesToUseTheFile(),
+    savedAs: 'The other version is saved as “Beat 1 (from working-title).md”.',
+    theOtherVersion: 'BURNS ONE',
+  },
+];
+
+describe('a piece’s file changed outside the app', () => {
+  it('names the changed piece beside the heading, and shows the file in the panel the card opens', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+
+    await expect
+      .element(theHeading().change)
+      .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
+
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    const block = thePanelOn('Beat 1').changedFile;
+    await expect.element(block.fileText).toMatchTextContent('Maren burns the log');
+    await expect.element(block.actions.keepMine).toBeInTheDocument();
+    await expect.element(block.actions.useTheFiles).toBeInTheDocument();
+  });
+
+  it('names the next changed piece once the first has settled, keeping both versions', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+    aChangedText(folder, 'beat/Beat 2.md', 'One-sentence summary', 'Hollis burns the log');
+    await aPieceTyped(writer, 'Beat 1', 'Maren hides the log');
+    await aPieceTyped(writer, 'Beat 2', 'Hollis hides the log');
+    await settle();
+    await writer.clicks('Beat 1');
+    await settled();
+
+    await expect
+      .element(theHeading().change)
+      .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
+
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+    await writer.choosesToKeepMine();
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.message)
+      .toHaveTextContent('The other version is saved as “Beat 1 (from the folder).md”.');
+    await settle();
+
+    await expect
+      .element(theHeading().change)
+      .toHaveTextContent('Beat 2’s file in your folder has changed. Compare');
+    expect(folder.files.get('beat/Beat 1.md')).toContain('Maren hides the log');
+    expect(folder.files.get('beat/Beat 1 (from the folder).md')).toContain('Maren burns the log');
+  });
+
+  it('keeps the panel open, showing the file, when Compare is chosen on the open piece', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    await writer.compares();
+    await settled();
+
+    await expect.element(thePanelOn('Beat 1').panel).toBeVisible();
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.fileText)
+      .toMatchTextContent('Maren burns the log');
+  });
+
+  it('shows the file in a panel that was already open when the change was found', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+    await expect.element(thePanelOn('Beat 1').changedFile.block).not.toBeInTheDocument();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.fileText)
+      .toMatchTextContent('Maren burns the log');
+  });
+
+  it('shows a change the app found before the screen subscribed', async () => {
+    const { stage, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+
+    await stage.reopen();
+    await settle();
+
+    await expect
+      .element(theHeading().change)
+      .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
+  });
+
+  it.each(theChoices)(
+    'leaves the other piece’s text and focus alone while $what is carried out',
+    async ({ chosen }) => {
+      const copy = aHeldCopy();
+      const { stage, writer, folder, settle } = aProjectWithTwoBeats(copy.gate);
+      await stage.fresh();
+      await settle();
+      aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'BURNS ONE');
+      aChangedText(folder, 'beat/Beat 2.md', 'One-sentence summary', 'BURNS TWO');
+      await aPieceTyped(writer, 'Beat 1', 'MINE ONE');
+      await aPieceTyped(writer, 'Beat 2', 'MINE TWO');
+      await settle();
+
+      await writer.clicks('Beat 1');
+      await settled();
+      await writer.clicksOpenBesideOn('Beat 1');
+      await settled();
+      await chosen(writer);
+      await writer.clicks('Beat 2');
+      await settled();
+      await writer.clicksOpenBesideOn('Beat 2');
+      await settled();
+      await writer.putsTheFocusIn('Page');
+
+      copy.release();
+      await settle();
+
+      await expect
+        .element(thePanelOn('Beat 2').field('One-sentence summary'))
+        .toHaveValue('MINE TWO');
+      await expect.element(thePanelOn('Beat 2').field('Page')).toHaveFocus();
+      expect(folder.files.get('beat/Beat 2.md')).toContain('BURNS TWO');
+    },
+  );
+
+  it('keeps the choice’s outcome on the panel the writer opened again during it', async () => {
+    const copy = aHeldCopy();
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats(copy.gate);
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'BURNS ONE');
+    await writer.types('MINE ONE', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+    await writer.choosesToKeepMine();
+
+    await writer.compares();
+    await settled();
+    copy.release();
+    await settle();
+
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.message)
+      .toHaveTextContent('The other version is saved as “Beat 1 (from the folder).md”.');
+    expect(thePanelOn('Beat 1').changedFile.actions.keepMine.elements()).toHaveLength(0);
+    expect(folder.files.get('beat/Beat 1.md')).toContain('MINE ONE');
+  });
+
+  it.each(theChoices)(
+    'puts the focus on the panel’s first empty field after $what',
+    async ({ chosen, savedAs }) => {
+      const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+      await stage.fresh();
+      await settle();
+      aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+      await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+      await settle();
+      await writer.clicksOpenBesideOn('Beat 1');
+      await settled();
+
+      await chosen(writer);
+      await expect.element(thePanelOn('Beat 1').changedFile.message).toHaveTextContent(savedAs);
+      await settle();
+
+      await expect.element(thePanelOn('Beat 1').field('Paragraph')).toHaveFocus();
+    },
+  );
+
+  it('keeps the file’s text when the writer types next, on the card and in the open panel', async () => {
+    const { stage, writer, folder, settle, store } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+    aChangedText(folder, 'beat/Beat 1.md', 'Paragraph', 'Maren rows out before first light');
+
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    await writer.choosesToUseTheFile();
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.message)
+      .toHaveTextContent('The other version is saved as “Beat 1 (from working-title).md”.');
+
+    await writer.putsTheFocusIn('Paragraph');
+    await writer.presses('!');
+    await settle();
+
+    await expect.element(theCard('Beat 1').sentence).toHaveValue('Maren burns the log');
+    await expect
+      .element(thePanelOn('Beat 1').field('Paragraph'))
+      .toHaveValue('Maren rows out before first light!');
+    expect(JSON.stringify(await store.load())).toContain('Maren rows out before first light!');
   });
 });
 

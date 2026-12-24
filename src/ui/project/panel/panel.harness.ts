@@ -1,5 +1,6 @@
 import type { OpenProject, PieceView } from '../../../application/project';
 import { renderPanel, type Panel } from './panel.dom';
+import type { ChangedFileChoice } from './changed-file/changed-file.dom';
 
 export const theBeat: PieceView = {
   id: 'beat-2',
@@ -16,12 +17,14 @@ export const theBeat: PieceView = {
 export interface PanelHooks {
   readonly elaborate?: OpenProject['elaborate'];
   readonly close?: () => void;
+  readonly choose?: (pieceId: string, choice: ChangedFileChoice) => Promise<string | undefined>;
 }
 
 export const mountThePanel = (piece: PieceView = theBeat, hooks: PanelHooks = {}): Panel => {
   const panel = renderPanel({
     elaborate: hooks.elaborate ?? (() => Promise.resolve()),
     close: hooks.close ?? (() => undefined),
+    choose: hooks.choose ?? (() => Promise.resolve(undefined)),
   });
   document.body.replaceChildren(panel.element);
   panel.open(piece);

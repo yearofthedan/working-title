@@ -65,7 +65,14 @@ body > [role='status'] {
   color: var(--color-text-muted);
 }
 
+body > header [role='status'] {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+}
+
 body > header nav button,
+body > header [role='status'] button,
 body > [role='status'] button {
   padding: 0;
   border: none;
@@ -77,6 +84,7 @@ body > [role='status'] button {
 }
 
 body > header nav button:focus-visible,
+body > header [role='status'] button:focus-visible,
 body > [role='status'] button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: var(--space-1);
@@ -598,6 +606,39 @@ svg {
     max-height: none;
   }
 
+  .changed-file {
+    flex: none;
+    display: grid;
+    gap: var(--space-2);
+    padding: 0 var(--space-6) var(--space-4);
+  }
+
+  .changed-file h3 {
+    margin: 0;
+    font-family: var(--font-interface);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .changed-file-text {
+    box-sizing: border-box;
+    max-height: calc(6lh + var(--field-box));
+    overflow: auto;
+    white-space: pre-wrap;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--space-1);
+  }
+
+  .changed-file-actions {
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  .changed-file :is([role='status'], [role='alert']) {
+    margin: 0;
+  }
+
   button {
     padding: 0;
     border: none;
@@ -609,7 +650,7 @@ svg {
     cursor: pointer;
   }
 
-  :scope :is(textarea, button):focus-visible {
+  :scope :is(textarea, button, .changed-file-text):focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: var(--space-1);
   }

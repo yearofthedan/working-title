@@ -70,4 +70,20 @@ export const en = {
   panel: {
     close: 'Close',
   },
+
+  changedFile: {
+    heading: (piece: string) => `${piece}’s file in your folder has changed.`,
+    compare: 'Compare',
+    inYourFolder: 'In your folder',
+    keepMine: 'Keep mine',
+    useTheFiles: 'Use the file’s',
+    cannotUse:
+      'working-title can’t use this file as it’s laid out. Copy what you need into the piece.',
+    savedAs: (name: string) => `The other version is saved as “${name}”.`,
+    couldNotSave: 'working-title couldn’t save a copy, so nothing changed. Try again.',
+    labels: {
+      fromTheFolder: 'from the folder',
+      fromWorkingTitle: 'from working-title',
+    },
+  },
 };

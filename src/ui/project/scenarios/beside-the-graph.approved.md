@@ -92,6 +92,7 @@ When the writer closes the panel
 Then nothing is open beside the graph
 - banner:
   - heading "Untitled project" [level=1]
+  - status
   - navigation "Where you are":
     - list:
       - listitem:
@@ -121,6 +122,7 @@ When the writer presses Esc
 Then nothing is open beside the graph
 - banner:
   - heading "Untitled project" [level=1]
+  - status
   - navigation "Where you are":
     - list:
       - listitem:

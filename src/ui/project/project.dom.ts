@@ -1,8 +1,8 @@
-import type { OpenProject, PieceView } from '../../application/project';
+import type { ChangedPiece, OpenProject, PieceView } from '../../application/project';
 import { strings } from '../strings/strings';
-import { renderGraph } from './graph/graph.dom';
-import { renderHeading } from './heading/heading.dom';
-import { renderPanel } from './panel/panel.dom';
+import { renderGraph, type Graph } from './graph/graph.dom';
+import { renderHeading, type Heading } from './heading/heading.dom';
+import { renderPanel, type Panel } from './panel/panel.dom';
 
 export interface ProjectHooks {
   readonly enterTheCurrentPiece?: boolean;
@@ -15,6 +15,66 @@ export interface ProjectScreen {
   settled(): Promise<void>;
 }
 
+const whileWaiting = <T>(waiting: Set<Promise<void>>, one: Promise<T>): Promise<T> => {
+  const held = one.then(
+    () => undefined,
+    () => undefined,
+  );
+  waiting.add(held);
+  void held.then(() => waiting.delete(held));
+  return one;
+};
+
+const settleTheScreen = async (
+  writing: () => Promise<void>,
+  waiting: Set<Promise<void>>,
+): Promise<void> => {
+  for (;;) {
+    await writing();
+    if (waiting.size === 0) return;
+    await Promise.all(waiting);
+  }
+};
+
+const choosingTheVersion = async (
+  opened: () => OpenProject,
+  panel: Panel,
+  graph: Graph,
+  pieceId: string,
+  choice: 'mine' | 'file',
+): Promise<string | undefined> => {
+  const labels = strings.changedFile.labels;
+  const label = choice === 'mine' ? labels.fromTheFolder : labels.fromWorkingTitle;
+  const name =
+    choice === 'mine'
+      ? await opened().keepMine(pieceId, label)
+      : await opened().useTheFiles(pieceId, label);
+  if (name === undefined) return undefined;
+  const piece = opened().read(pieceId);
+  for (const facet of [...piece.facets, ...piece.longFacets]) {
+    if (panel.isOpenOn(pieceId)) panel.show(facet.id, facet.text);
+    graph.show(pieceId, facet.id, facet.text);
+  }
+  return name;
+};
+
+const showingTheChange = (
+  changes: () => readonly ChangedPiece[],
+  heading: Heading,
+  panel: Panel,
+  openOn: () => string | undefined,
+  openBeside: (pieceId: string) => void,
+): void => {
+  const [first] = changes();
+  heading.setChange(first, openBeside);
+  const open = openOn();
+  if (open !== undefined)
+    panel.showChange(
+      open,
+      changes().find(({ id }) => id === open),
+    );
+};
+
 export const renderProject = async (
   main: HTMLElement,
   project: OpenProject,
@@ -26,6 +86,7 @@ export const renderProject = async (
 
   let held = project;
   let open: string | undefined;
+  const waiting = new Set<Promise<void>>();
 
   const relay = async (pieceId: string, facetId: string, text: string): Promise<void> => {
     const saved = held.elaborate(pieceId, facetId, text);
@@ -42,8 +103,35 @@ export const renderProject = async (
     if (id !== undefined) graph.closedBeside(id);
   };
 
-  const panel = renderPanel({ elaborate: relay, close: closeBeside });
+  const showTheChange = (): void =>
+    showingTheChange(
+      () => held.changes(),
+      heading,
+      panel,
+      () => open,
+      openBeside,
+    );
+
+  const openBeside = (pieceId: string): void => {
+    open = pieceId;
+    graph.showOpen(pieceId);
+    panel.open(held.read(pieceId));
+    showTheChange();
+  };
+
+  const panel = renderPanel({
+    elaborate: relay,
+    close: closeBeside,
+    choose: (pieceId, choice) =>
+      whileWaiting(
+        waiting,
+        choosingTheVersion(() => held, panel, graph, pieceId, choice),
+      ),
+  });
   main.after(panel.element);
+
+  const stopTheChanges = held.watchChanges(showTheChange);
+  showTheChange();
 
   const pathNav = (path: readonly PieceView[]): void => {
     heading.showPath(path, (pieceId) => graph.goTo(pieceId));
@@ -62,9 +150,7 @@ export const renderProject = async (
         closeBeside();
         return;
       }
-      open = pieceId;
-      graph.showOpen(pieceId);
-      panel.open(held.read(pieceId));
+      openBeside(pieceId);
     },
   });
 
@@ -80,8 +166,9 @@ export const renderProject = async (
 
   return {
     keys,
-    settled: () => held.settled(),
+    settled: () => settleTheScreen(() => held.settled(), waiting),
     stop: () => {
+      stopTheChanges();
       graph.stop();
       graph.element.remove();
       panel.element.remove();

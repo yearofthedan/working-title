@@ -26,14 +26,14 @@ A writer's project lives in a folder they own. The app opens it from there and k
 - Starting a project: choose once where projects are kept, then give each one a title, and the app makes its folder there.
 - Opening a project from Your projects, whether the browser holds none of it or an older copy.
 - Writing every piece to it as a readable file, up to date as you write.
-- A piece's file changed outside the app is never written over: the writer is told, and keeps both versions.
+- Telling the writer when a piece's file has changed outside the app, and letting them keep either version ([your folder](../product/your-folder.md#what-the-files-offer)).
 - Reconnecting the folder after a reload, and showing when it's disconnected.
 - Telling unsupported browsers up front.
 
 ## Is not
 
 - Saving as you type within the browser (epic 1).
-- Taking in edits made to the files in another app, even though the files are readable there ([your folder](../product/your-folder.md#what-the-files-offer)).
+- Taking in an edit made in another app unless the writer chooses it, even though the files are readable there ([your folder](../product/your-folder.md#what-the-files-offer)).
 - Syncing across devices (parked).
 - Exporting by hand from browsers without folder access (parked with mobile).
 

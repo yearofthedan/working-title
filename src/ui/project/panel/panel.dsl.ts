@@ -1,6 +1,7 @@
 import type { Driver, Within } from '../../../test-helpers/drivers/driver';
+import { changedFileWriterOn, type ChangedFileWriter } from './changed-file/changed-file.dsl';
 
-export interface PanelWriter {
+export interface PanelWriter extends ChangedFileWriter {
   closesThePanel(): Promise<void>;
   putsTheFocusIn(label: string): Promise<void>;
   putsTheFocusOnClose(): Promise<void>;
@@ -15,6 +16,7 @@ export interface PanelWriterOn extends PanelWriter {
 }
 
 const verbsIn = (driver: Driver, thePanel?: Within): PanelWriter => ({
+  ...changedFileWriterOn(driver),
   closesThePanel: () => driver.click('button', 'Close', thePanel),
   putsTheFocusIn: (label) => driver.focus('textbox', label, thePanel),
   putsTheFocusOnClose: () => driver.focus('button', 'Close', thePanel),

@@ -1,12 +1,18 @@
-import type { FacetView, OpenProject, PieceView } from '../../../application/project';
+import type { ChangedPiece, FacetView, OpenProject, PieceView } from '../../../application/project';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
 import { fieldsFor } from './panel';
+import {
+  renderChangedFile,
+  type ChangedFile,
+  type ChangedFileChoice,
+} from './changed-file/changed-file.dom';
 
 interface PanelHooks {
   readonly elaborate: OpenProject['elaborate'];
   readonly close: () => void;
+  readonly choose: (pieceId: string, choice: ChangedFileChoice) => Promise<string | undefined>;
 }
 
 export interface Panel {
@@ -15,32 +21,80 @@ export interface Panel {
   close(): void;
   show(facetId: string, text: string): void;
   isOpenOn(pieceId: string): boolean;
+  showChange(pieceId: string, change: ChangedPiece | undefined): void;
 }
+
+const theTitleOf = (piece: PieceView): HTMLElement =>
+  rootOf(
+    html`<div class="heading">
+      <h2 id="panel-name">${piece.name}</h2>
+      <button type="button">${strings.panel.close}</button>
+    </div>`,
+    HTMLDivElement,
+  );
+
+const aFieldIn = (
+  elaborate: OpenProject['elaborate'],
+  fields: Map<string, HTMLTextAreaElement>,
+  pieceId: string,
+  { id, label, text }: FacetView,
+): HTMLElement => {
+  const fieldId = `panel-${pieceId}-${id}`;
+  const wrapper = rootOf(
+    html`<div class="facet">
+      <label for=${fieldId}>${label}</label>
+      <textarea id=${fieldId}></textarea>
+    </div>`,
+    HTMLDivElement,
+  );
+  const input = wrapper.querySelector('textarea')!;
+  input.value = text;
+  input.addEventListener('input', () => void elaborate(pieceId, id, input.value));
+  fields.set(id, input);
+  return wrapper;
+};
+
+const focusTheFieldIn = (fields: ReadonlyMap<string, HTMLTextAreaElement>): void => {
+  const inputs = [...fields.values()];
+  const opens = inputs.find((input) => input.value === '') ?? inputs.at(-1);
+  opens?.focus();
+};
+
+const closeThePanelOnEsc = (element: HTMLElement, close: () => void): void => {
+  element.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key === 'Escape') close();
+  });
+};
+
+const childrenWith = (block: ChangedFile | undefined): readonly HTMLElement[] =>
+  block === undefined ? [] : [block.element];
 
 export const renderPanel = (hooks: PanelHooks): Panel => {
   const element = rootOf(html`<aside></aside>`, HTMLElement);
   let openOn: string | undefined;
+  let heading: HTMLElement | undefined;
   let fields = new Map<string, HTMLTextAreaElement>();
+  let block: ChangedFile | undefined;
+  let blockOn: string | undefined;
 
-  element.addEventListener('keydown', (event) => {
-    event.stopPropagation();
-    if (event.key === 'Escape') hooks.close();
-  });
+  closeThePanelOnEsc(element, () => hooks.close());
 
-  const field = (pieceId: string, { id, label, text }: FacetView): HTMLElement => {
-    const fieldId = `panel-${pieceId}-${id}`;
-    const wrapper = rootOf(
-      html`<div class="facet">
-        <label for=${fieldId}>${label}</label>
-        <textarea id=${fieldId}></textarea>
-      </div>`,
-      HTMLDivElement,
-    );
-    const input = wrapper.querySelector('textarea')!;
-    input.value = text;
-    input.addEventListener('input', () => void hooks.elaborate(pieceId, id, input.value));
-    fields.set(id, input);
-    return wrapper;
+  const theBlock = (pieceId: string): ChangedFile => {
+    const made = renderChangedFile({
+      choose: (choice) => hooks.choose(pieceId, choice),
+      afterChoosing: () => {
+        if (block === made) focusTheFieldIn(fields);
+      },
+    });
+    block = made;
+    blockOn = pieceId;
+    return made;
+  };
+
+  const blockFor = (pieceId: string): ChangedFile => {
+    if (blockOn === pieceId && block !== undefined) return block;
+    return theBlock(pieceId);
   };
 
   return {
@@ -49,24 +103,22 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
     open: (piece) => {
       openOn = piece.id;
       fields = new Map();
-      const heading = rootOf(
-        html`<div class="heading">
-          <h2 id="panel-name">${piece.name}</h2>
-          <button type="button">${strings.panel.close}</button>
-        </div>`,
-        HTMLDivElement,
+      if (blockOn !== piece.id) {
+        block?.element.remove();
+        block = undefined;
+        blockOn = undefined;
+      }
+      const title = theTitleOf(piece);
+      title.querySelector('button')!.addEventListener('click', () => hooks.close());
+      element.setAttribute('aria-labelledby', title.querySelector('h2')!.id);
+      const wrappers = fieldsFor(piece).map((facet) =>
+        aFieldIn(hooks.elaborate, fields, piece.id, facet),
       );
-      const name = heading.querySelector('h2')!;
-      const close = heading.querySelector('button')!;
-      element.setAttribute('aria-labelledby', name.id);
-      close.addEventListener('click', () => hooks.close());
-      const shown = fieldsFor(piece);
-      const wrappers = shown.map((facet) => field(piece.id, facet));
       wrappers.at(-1)?.classList.add('fills');
-      element.replaceChildren(heading, ...wrappers);
+      element.replaceChildren(title, ...childrenWith(block), ...wrappers);
       element.classList.add('open');
-      const opens = shown.find(({ text }) => text === '') ?? shown.at(-1);
-      if (opens !== undefined) fields.get(opens.id)?.focus();
+      heading = title;
+      focusTheFieldIn(fields);
     },
 
     close: () => {
@@ -80,5 +132,12 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
     },
 
     isOpenOn: (pieceId) => openOn === pieceId,
+
+    showChange: (pieceId, change) => {
+      if (openOn !== pieceId || change === undefined) return;
+      const made = blockFor(pieceId);
+      heading?.after(made.element);
+      made.show(change);
+    },
   };
 };

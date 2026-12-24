@@ -15,15 +15,27 @@ export const projectsFolderWriterOn = (driver: Driver): ProjectsFolderWriter => 
   choosesAFolder: () => driver.click('button', 'Choose a folder…'),
 });
 
+const theTextOf = (node: AriaNode): string | undefined => {
+  const child = node.children.find((child) => child.role === 'text' && child.text !== undefined);
+  if (child?.text !== undefined && child.text !== '') return child.text;
+  return node.text === undefined || node.text === '' ? undefined : node.text;
+};
+
 export const projectsFolderSeesOn = (driver: Driver): ProjectsFolderSees => ({
   tree: (markFocus = false) => driver.tree(markFocus),
   says: async (text) => {
-    const said = nodesIn(await driver.tree()).find((node) => node.role === 'alert')?.text;
-    if (said !== text) {
-      throw new Error(
-        `the app says ${JSON.stringify(said ?? 'nothing')}, not ${JSON.stringify(text)}`,
-      );
+    const live = nodesIn(await driver.tree()).filter(
+      (node) => node.role === 'alert' || node.role === 'status',
+    );
+    const matching = live.find((node) => theTextOf(node) === text);
+    if (matching === undefined) {
+      const said = live
+        .map((node) => theTextOf(node))
+        .filter((held) => held !== undefined)
+        .map((held) => JSON.stringify(held))
+        .join(' and ');
+      throw new Error(`the app says ${said || 'nothing'}, not ${JSON.stringify(text)}`);
     }
-    return reporting({ role: 'alert' });
+    return reporting({ role: matching.role === 'alert' ? 'alert' : 'status' });
   },
 });
