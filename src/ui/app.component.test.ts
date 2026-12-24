@@ -3,7 +3,7 @@ import { commands } from 'vite-plus/test/browser';
 import { settled } from '../test-helpers/drivers/driver';
 import {
   aChosenFolderAt,
-  aPickerGivingAFolderThatRefusesToBeWrittenIn,
+  aPickerGivingAFolderTheBrowserAsksAbout,
   theEntriesIn,
   writingIn,
 } from '../test-helpers/folders/folders';
@@ -33,6 +33,7 @@ import { filesIn } from './app.dsl';
 import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
+import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
 
@@ -314,10 +315,10 @@ describe('the folder the app kept', () => {
     expect(await theStoryFileIn('The Ferryman 2')).toContain(theSummary);
   });
 
-  it('leaves the folder alone where the writer may not write in it again, and opens the project anyway', async () => {
+  it('says the folder isn’t connected where the browser would ask again, and writes nothing into it', async () => {
     const { stage, writer } = theAppWithoutAProject(
       { handles: aHandleStore() },
-      aPickerGivingAFolderThatRefusesToBeWrittenIn(theFoldersThePickerGives),
+      aPickerGivingAFolderTheBrowserAsksAbout(theFoldersThePickerGives),
     );
     await stage.fresh();
     await writer.choosesAFolder();
@@ -329,7 +330,68 @@ describe('the folder the app kept', () => {
     await settleTheWriting();
 
     await expect.element(theCard('The story').card).toBeCurrent();
+    await expect
+      .element(theFolderConnection().line)
+      .toHaveTextContent(
+        'The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it. Reconnect… Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.',
+      );
     expect(await theStoryFileIn('The Ferryman')).not.toContain(theSummary);
+  });
+
+  it('writes what was typed into the folder once the writer reconnects it', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      { handles: aHandleStore() },
+      aPickerGivingAFolderTheBrowserAsksAbout(theFoldersThePickerGives, 'granted'),
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    await stage.reopen();
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
+
+    await writer.clicksReconnect();
+    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+    await settleTheWriting();
+
+    expect(await theStoryFileIn('The Ferryman')).toContain(theSummary);
+  });
+
+  it('says how to reconnect where the writer does not allow the folder', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      { handles: aHandleStore() },
+      aPickerGivingAFolderTheBrowserAsksAbout(theFoldersThePickerGives, 'denied'),
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    await stage.reopen();
+
+    await writer.clicksReconnect();
+
+    await expect
+      .element(theFolderConnection().line)
+      .toHaveTextContent(
+        'You didn’t allow working-title to edit The Ferryman’s folder, so your changes are kept in this browser. Close working-title and open it again to reconnect.',
+      );
+    await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
+  });
+
+  it('sits the line about the folder after the heading and before the main', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      { handles: aHandleStore() },
+      aPickerGivingAFolderTheBrowserAsksAbout(theFoldersThePickerGives),
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+
+    await stage.reopen();
+    await expect.element(theFolderConnection().line).toBeInTheDocument();
+
+    expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
   });
 
   it.each([

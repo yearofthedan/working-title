@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { snowflakeExtended } from '../methods/snowflake-extended';
-import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
+import type { Project } from '../domain/project';
+import { FolderFileNotOurs, type HeldFolder, type PieceDocument } from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
-import { aChosenFolderAt, anEmptyFolderNamed } from '../test-helpers/folders/folders';
-import { fileSystemFolders, type DirectoryPicker } from './file-system-folders';
+import { aChosenFolderAt, anEmptyFolderNamed, theFolderAt } from '../test-helpers/folders/folders';
+import { aHandleStore } from '../test-helpers/folders/handles';
+import { fileSystemFolders, heldProjectFolder, type DirectoryPicker } from './file-system-folders';
 
 const theFolderOnDisk = 'a folder on disk';
 
@@ -620,5 +622,87 @@ describe('the title a chosen folder holds in its own project.md', () => {
     await anEmptyFolderNamed(theFolderOnDisk);
 
     expect(await (await aChosenFolderAt(theFolderOnDisk)).ownTitle()).toBeUndefined();
+  });
+});
+
+describe('the project’s folder the app kept, when the app opens again', () => {
+  const theFerryman: Project = {
+    title: 'The Ferryman',
+    method: snowflakeExtended.name,
+    version: snowflakeExtended.version,
+    folder: 'The Ferryman',
+    pieces: [],
+  };
+
+  const asking = (
+    handle: FileSystemDirectoryHandle,
+    now: PermissionState,
+    answer: PermissionState = now,
+  ): FileSystemDirectoryHandle => {
+    let state = now;
+    Object.defineProperty(handle, 'queryPermission', { value: async () => state });
+    Object.defineProperty(handle, 'requestPermission', {
+      value: async () => {
+        state = answer;
+        return answer;
+      },
+    });
+    return handle;
+  };
+
+  const heldWith = async (
+    now: PermissionState,
+    answer?: PermissionState,
+    project: Project = theFerryman,
+  ): Promise<HeldFolder> => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    const handles = aHandleStore();
+    await handles.put(asking(onDisk, now, answer));
+    return heldProjectFolder(handles, project);
+  };
+
+  const reconnected = async (held: HeldFolder) => {
+    if (held.kind !== 'disconnected') throw new Error(`the folder was ${held.kind}`);
+    return held.reconnect();
+  };
+
+  it('is connected where the browser still lets the app write in it', async () => {
+    expect((await heldWith('granted')).kind).toBe('connected');
+  });
+
+  it('is disconnected where the browser would ask again, and connects once the writer allows it', async () => {
+    const held = await heldWith('prompt', 'granted');
+    expect(held.kind).toBe('disconnected');
+
+    const answer = await reconnected(held);
+    if (answer.kind !== 'connected') throw new Error(`the folder was ${answer.kind}`);
+    await answer.folder.write(aBeat(), []);
+
+    expect(await theBeatFileIn(await theFolderAt([theFolderOnDisk]))).toContain(
+      '## One-sentence summary',
+    );
+  });
+
+  it('is refused where the writer does not allow it', async () => {
+    expect((await reconnected(await heldWith('prompt', 'denied'))).kind).toBe('refused');
+  });
+
+  it('is unanswered where the writer closes the browser’s question', async () => {
+    expect((await reconnected(await heldWith('prompt', 'prompt'))).kind).toBe('unanswered');
+  });
+
+  it('is missing where the writer allows it but the project’s folder holds another project', async () => {
+    const held = await heldWith('prompt', 'granted', { ...theFerryman, title: 'The Ghost' });
+
+    expect((await reconnected(held)).kind).toBe('missing');
+  });
+
+  it('is refused where the browser already refused it', async () => {
+    expect((await heldWith('denied')).kind).toBe('refused');
+  });
+
+  it('is missing where the app kept no folder', async () => {
+    expect((await heldProjectFolder(aHandleStore(), theFerryman)).kind).toBe('missing');
   });
 });

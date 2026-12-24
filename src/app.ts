@@ -11,7 +11,9 @@ import { folderChooser } from './application/projects-folder';
 import { realTimer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
+import type { HeldFolder } from './ports/projects-folder';
 import type { ProjectStore } from './ports/project-store';
+import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
 import { renderYourProjects } from './ui/your-projects/your-projects.dom';
@@ -43,6 +45,41 @@ const keepingTheChosenFolder = (
   };
 };
 
+const folderConnectionFor = (held: HeldFolder, opened: OpenProject): HTMLElement | undefined => {
+  if (held.kind === 'refused') {
+    return renderFolderConnection({
+      title: opened.title,
+      refused: true,
+      reconnect: async () => 'refused',
+    });
+  }
+  if (held.kind !== 'disconnected') return undefined;
+  return renderFolderConnection({
+    title: opened.title,
+    refused: false,
+    reconnect: async () => {
+      const answer = await held.reconnect();
+      if (answer.kind === 'connected') opened.connect(answer.folder);
+      return answer.kind;
+    },
+  });
+};
+
+const openTheStoredProject = async (
+  store: ProjectStore,
+  handles: FolderHandles,
+  timer: Timer,
+): Promise<
+  { readonly opened: OpenProject; readonly connection: HTMLElement | undefined } | undefined
+> => {
+  const stored = await store.load();
+  if (stored === undefined) return undefined;
+  const held = await heldProjectFolder(handles, stored);
+  const folder = held.kind === 'connected' ? held.folder : undefined;
+  const opened = await openProject(snowflakeExtended, store, undefined, folder, timer);
+  return { opened, connection: folderConnectionFor(held, opened) };
+};
+
 export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise<StartedApp> => {
   const {
     newVersion,
@@ -58,10 +95,13 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   const notification = newVersion === undefined ? undefined : renderNotification(newVersion);
 
   let heading: HTMLElement | undefined;
+  let connection: HTMLElement | undefined;
+  const linesBelowTheHeading = (): HTMLElement[] =>
+    [notification, connection].filter((line) => line !== undefined);
   const placeHeading = (next: HTMLElement): void => {
     if (heading === undefined) {
       main.before(next);
-      if (notification !== undefined) next.after(notification);
+      next.after(...linesBelowTheHeading());
     } else {
       heading.replaceWith(next);
     }
@@ -111,12 +151,13 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       main.replaceChildren(screen.element);
     });
 
-  const stored = await store.load();
-  if (stored === undefined) {
+  const opening = await openTheStoredProject(store, handles, timer);
+  if (opening === undefined) {
     await showTheFirstScreen();
   } else {
-    const folder = await heldProjectFolder(handles, stored);
-    await showTheProject(await openProject(snowflakeExtended, store, undefined, folder, timer));
+    connection = opening.connection;
+    await showTheProject(opening.opened);
+    heading?.after(...linesBelowTheHeading());
   }
 
   return {
@@ -126,6 +167,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       app?.stop();
       heading?.remove();
       notification?.remove();
+      connection?.remove();
     },
   };
 };
