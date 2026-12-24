@@ -3,7 +3,8 @@ plugins: { wt: ./warp/dsl-on-the-driver.ts }
 project:
   description: 'working-title: a local-first planning and drafting tool for novelists'
   ruleset:
-    extends: [warp:boundaries, warp:cohesion, warp:coupling, warp:dead-code]
+    extends:
+      [warp:boundaries, warp:cohesion, warp:cohesion:opinionated, warp:coupling, warp:exposure]
     rules: { wt/dsl-on-the-driver: on }
   modules:
     domain:
@@ -33,8 +34,8 @@ project:
       provides: { uiToolkit: [strings, icons, markup, motion] }
       ruleset:
         rules:
-          export-spread: { ignore: [strings, markup] }
-          module-dependencies: { ignore: [strings, icons, markup, motion] }
+          scattered-use: { ignore: [strings, markup] }
+          too-many-dependencies: { ignore: [strings, icons, markup, motion] }
       modules:
         strings: { dir: strings, exposes: { files: [strings.ts] } }
         icons: { dir: icons, dependencies: [markup] }
@@ -43,7 +44,7 @@ project:
             description: Turns lit templates into the elements of the page,
             dir: markup,
             dependencies: [npm:lit-html],
-            ruleset: { rules: { export-consumers: off } },
+            ruleset: { rules: { overshared-export: off } },
           }
         motion: { files: transition.ts }
         everyOtherFolder:
@@ -139,7 +140,7 @@ archetypes:
         dir: '*'
         archetype: component
         dependencies: [application, uiToolkit]
-        ruleset: { rules: { blanket-requires: off } }
+        ruleset: { rules: { requires-too-broad: off } }
         test:
           {
             dependencies:
