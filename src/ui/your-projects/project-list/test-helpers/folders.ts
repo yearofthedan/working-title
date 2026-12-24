@@ -6,6 +6,7 @@ export const aProjectFolder: ProjectFolder = { write: async () => '' };
 
 export const aProjectsFolder = (over: Partial<ProjectsFolder> = {}): ProjectsFolder => ({
   name: theProjectsFolderName,
+  titles: [],
   nameFor: (title) => Promise.resolve(title === '' ? untitledProjectTitle : title),
   start: (title) =>
     Promise.resolve({ name: title === '' ? untitledProjectTitle : title, folder: aProjectFolder }),

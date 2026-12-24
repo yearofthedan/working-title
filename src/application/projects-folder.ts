@@ -15,6 +15,7 @@ export interface StartedProject {
 
 export interface ProjectsFolder {
   readonly name: string;
+  readonly titles: readonly string[];
   nameFor(title: string): Promise<string | undefined>;
   start(title: string): Promise<StartedProject>;
 }
@@ -30,8 +31,12 @@ export interface FolderChooser {
   choose(): Promise<FolderChoice>;
 }
 
-export const folderOf = (folder: PortProjectsFolder): ProjectsFolder => ({
+export const folderOf = (
+  folder: PortProjectsFolder,
+  titles: readonly string[],
+): ProjectsFolder => ({
   name: folder.name,
+  titles,
   nameFor: (title) => folder.freeNameFor(title).catch(() => undefined),
   start: (title) => folder.start(title),
 });
@@ -53,6 +58,12 @@ export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser
       return { kind: 'failed' };
     }
     if (ownTitle !== undefined) return { kind: 'own', title: ownTitle };
-    return { kind: 'chosen', folder: folderOf(chosen) };
+    let titles: readonly string[];
+    try {
+      titles = await chosen.titles();
+    } catch {
+      return { kind: 'failed' };
+    }
+    return { kind: 'chosen', folder: folderOf(chosen, titles) };
   },
 });

@@ -29,28 +29,35 @@ export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolder
   const choose = element.querySelector('button')!;
   const refusal = element.querySelector('p[role="alert"]')!;
 
+  let choosing = false;
   const chooseTheFolder = async (): Promise<void> => {
-    const choice = await hooks.chooser.choose();
-    if (choice.kind === 'unavailable') {
-      refusal.replaceChildren(
-        errorIcon(),
-        document.createTextNode(strings.projectsFolder.noFolderPicker),
-      );
-      return;
+    if (choosing) return;
+    choosing = true;
+    try {
+      const choice = await hooks.chooser.choose();
+      if (choice.kind === 'unavailable') {
+        refusal.replaceChildren(
+          errorIcon(),
+          document.createTextNode(strings.projectsFolder.noFolderPicker),
+        );
+        return;
+      }
+      if (choice.kind === 'failed') {
+        refusal.replaceChildren(
+          errorIcon(),
+          document.createTextNode(strings.projectsFolder.couldNotOpenTheFolder),
+        );
+        return;
+      }
+      if (choice.kind === 'none') return;
+      if (choice.kind === 'own') {
+        refusal.replaceChildren(errorIcon(), document.createTextNode(refusalFor(choice.title)));
+        return;
+      }
+      await hooks.chosen(choice.folder);
+    } finally {
+      choosing = false;
     }
-    if (choice.kind === 'failed') {
-      refusal.replaceChildren(
-        errorIcon(),
-        document.createTextNode(strings.projectsFolder.couldNotOpenTheFolder),
-      );
-      return;
-    }
-    if (choice.kind === 'none') return;
-    if (choice.kind === 'own') {
-      refusal.replaceChildren(errorIcon(), document.createTextNode(refusalFor(choice.title)));
-      return;
-    }
-    await hooks.chosen(choice.folder);
   };
 
   choose.addEventListener('click', () => void chooseTheFolder());

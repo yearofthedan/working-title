@@ -165,7 +165,7 @@ describe('starting a project', () => {
     const started: string[] = [];
     const saving = Promise.withResolvers<void>();
     await anEmptyFolderNamed(theProjectsFolderName);
-    const chosen = folderOf(await aChosenFolderAt(theProjectsFolderName));
+    const chosen = folderOf(await aChosenFolderAt(theProjectsFolderName), []);
     mountStartRow({
       folder: chosen,
       start: async (title) => {
@@ -341,7 +341,7 @@ describe('starting a project', () => {
   it('names the folder it made rather than the next free name', async () => {
     await anEmptyFolderNamed(theProjectsFolderName);
     mountStartRow({
-      folder: folderOf(await aChosenFolderAt(theProjectsFolderName)),
+      folder: folderOf(await aChosenFolderAt(theProjectsFolderName), []),
       start: () => Promise.reject(new Error('the project could not be opened')),
     });
     await writer.typesTheTitle('The Ferryman');

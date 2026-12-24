@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { folderChooser } from '../../../application/projects-folder';
-import { aChooserGivingTheFolder } from '../../../test-helpers/folders/folders';
+import {
+  folderChooser,
+  folderOf,
+  type FolderChoice,
+  type FolderChooser,
+  type ProjectsFolder,
+} from '../../../application/projects-folder';
+import {
+  aChosenFolderAt,
+  aChooserGivingTheFolder,
+  anEmptyFolderNamed,
+} from '../../../test-helpers/folders/folders';
 import {
   aChooserTheWriterCancels,
   aChooserThatFails,
@@ -66,5 +76,63 @@ describe('choosing where the projects are kept', () => {
     await expect
       .element(whereTheProjectsAreKept().refusalIcon)
       .toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('asks for a folder once when the writer clicks again while a choice is under way', async () => {
+    const asking = Promise.withResolvers<FolderChoice>();
+    let times = 0;
+    const chosen: ProjectsFolder[] = [];
+    const chooser: FolderChooser = {
+      choose: () => {
+        times += 1;
+        return asking.promise;
+      },
+    };
+    mountFolderQuestion({
+      chooser,
+      chosen: async (folder) => {
+        chosen.push(folder);
+      },
+    });
+
+    await writer.choosesAFolder();
+    await writer.choosesAFolder();
+
+    expect(times).toBe(1);
+    await anEmptyFolderNamed(theProjectsFolderName);
+    const folder = folderOf(await aChosenFolderAt(theProjectsFolderName), []);
+    asking.resolve({ kind: 'chosen', folder });
+    await expect.poll(() => chosen.length).toBe(1);
+    expect(times).toBe(1);
+  });
+
+  const failedOrCancelled: [string, FolderChoice][] = [
+    ['failed', { kind: 'failed' }],
+    ['cancelled', { kind: 'none' }],
+  ];
+
+  it.each(failedOrCancelled)('chooses again after a choice that was %s', async (_, first) => {
+    await anEmptyFolderNamed(theProjectsFolderName);
+    const folder = folderOf(await aChosenFolderAt(theProjectsFolderName), []);
+    let asked = 0;
+    const chosen: ProjectsFolder[] = [];
+    const chooser: FolderChooser = {
+      choose: async () => {
+        asked += 1;
+        return asked === 1 ? first : { kind: 'chosen', folder };
+      },
+    };
+    mountFolderQuestion({
+      chooser,
+      chosen: async (picked) => {
+        chosen.push(picked);
+      },
+    });
+
+    await writer.choosesAFolder();
+    await writer.choosesAFolder();
+
+    await expect.poll(() => chosen.length).toBe(1);
+    expect(asked).toBe(2);
   });
 });

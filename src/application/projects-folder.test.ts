@@ -14,6 +14,7 @@ const portFolder = (overrides: Partial<ProjectsFolder> = {}): ProjectsFolder => 
   ownTitle: async () => undefined,
   freeNameFor: async (title) => title,
   start: async (title) => ({ name: title, folder: aFolder }),
+  titles: async () => [],
   ...overrides,
 });
 
@@ -83,15 +84,45 @@ describe('choosing a folder', () => {
     if (choice.kind !== 'chosen') return;
     expect(choice.folder.name).toBe('Novels');
   });
+
+  it('gives the chosen folder the titles of the projects in it', async () => {
+    const titles = ['Salt Year', 'The Ferryman'];
+    const chosen = portFolder({ titles: async () => titles });
+
+    const choice = await folderChooser(portChooser({ choose: async () => chosen })).choose();
+
+    expect(choice.kind).toBe('chosen');
+    if (choice.kind !== 'chosen') return;
+    expect(choice.folder.titles).toEqual(titles);
+  });
+
+  it('reports a failure when the chosen folder cannot be listed', async () => {
+    const titles = async (): Promise<readonly string[]> => {
+      throw new Error('the folder went away');
+    };
+
+    const choice = await folderChooser(
+      portChooser({ choose: async () => portFolder({ titles }) }),
+    ).choose();
+
+    expect(choice).toEqual({ kind: 'failed' });
+  });
 });
 
 describe('a folder', () => {
   it('carries the port folder name', () => {
-    expect(folderOf(portFolder({ name: 'Novels' })).name).toBe('Novels');
+    expect(folderOf(portFolder({ name: 'Novels' }), []).name).toBe('Novels');
+  });
+
+  it('carries the titles it was given', () => {
+    expect(folderOf(portFolder(), ['Salt Year', 'The Ferryman']).titles).toEqual([
+      'Salt Year',
+      'The Ferryman',
+    ]);
   });
 
   it("gives the port folder's free name", async () => {
-    const folder = folderOf(portFolder({ freeNameFor: async (title) => `${title}-free` }));
+    const folder = folderOf(portFolder({ freeNameFor: async (title) => `${title}-free` }), []);
 
     expect(await folder.nameFor('Draft')).toBe('Draft-free');
   });
@@ -101,7 +132,7 @@ describe('a folder', () => {
       throw new Error('cannot read the folder');
     };
 
-    expect(await folderOf(portFolder({ freeNameFor })).nameFor('Draft')).toBeUndefined();
+    expect(await folderOf(portFolder({ freeNameFor }), []).nameFor('Draft')).toBeUndefined();
   });
 
   it('gives the name and the folder the port started', async () => {
@@ -110,7 +141,7 @@ describe('a folder', () => {
       folder: aFolder,
     });
 
-    expect(await folderOf(portFolder({ start })).start('Draft')).toEqual({
+    expect(await folderOf(portFolder({ start }), []).start('Draft')).toEqual({
       name: 'Draft!',
       folder: aFolder,
     });

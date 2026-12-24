@@ -336,6 +336,114 @@ describe('a piece’s folder or file the platform holds something else at', () =
   );
 });
 
+describe('the titles of the projects in the chosen folder', () => {
+  it('gives the titles of the two projects started in it', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('The Ferryman');
+    await chosen.start('Salt Year');
+
+    expect([...(await chosen.titles())].sort()).toEqual(['Salt Year', 'The Ferryman']);
+  });
+
+  const passedOver: [string, (folder: FileSystemDirectoryHandle) => Promise<void>][] = [
+    [
+      'a file',
+      async (folder) => {
+        await writingIn(folder, 'Notes.txt', 'the writer’s notes');
+      },
+    ],
+    [
+      'a folder with no project.md',
+      async (folder) => {
+        await folder.getDirectoryHandle('Journal', { create: true });
+      },
+    ],
+    [
+      'a folder where project.md is itself a folder',
+      async (folder) => {
+        const journal = await folder.getDirectoryHandle('Journal', { create: true });
+        await journal.getDirectoryHandle('project.md', { create: true });
+      },
+    ],
+    [
+      'a folder whose project.md has neither title nor method',
+      async (folder) => {
+        const journal = await folder.getDirectoryHandle('Journal', { create: true });
+        await writingIn(journal, 'project.md', '---\nversion: 2\n---\n');
+      },
+    ],
+  ];
+
+  it.each(passedOver)('passes over %s beside a project', async (_, stage) => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('The Ferryman');
+    await stage(onDisk);
+
+    expect(await chosen.titles()).toEqual(['The Ferryman']);
+  });
+
+  it('gives the folder’s name for a project whose project.md cannot be read', async () => {
+    const onDisk = await anEmptyFolderNamed('a folder with an unreadable project');
+    const chosen = await fileSystemFolders(snowflakeExtended, {
+      showDirectoryPicker: async () => onDisk,
+    }).choose();
+    if (chosen === undefined) throw new Error('the picker gave nothing');
+    await chosen.start('The Ferryman');
+    const broken = await onDisk.getDirectoryHandle('Broken', { create: true });
+    await writingIn(
+      broken,
+      'project.md',
+      '---\ntitle: "Broken"\nmethod: snowflake-extended\nversion: 2\n---\n',
+    );
+    const projectFile = await broken.getFileHandle('project.md');
+    Object.defineProperty(projectFile, 'getFile', {
+      value: async () => {
+        throw new Error('the project file could not be read');
+      },
+    });
+    Object.defineProperty(broken, 'getFileHandle', { value: async () => projectFile });
+    const entries = onDisk.values.bind(onDisk);
+    Object.defineProperty(onDisk, 'values', {
+      value: async function* () {
+        for await (const entry of entries()) yield entry.name === 'Broken' ? broken : entry;
+      },
+    });
+
+    expect([...(await chosen.titles())].sort()).toEqual(['Broken', 'The Ferryman']);
+  });
+
+  it('reads a project started with no title as an empty title', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('');
+
+    expect(await chosen.titles()).toEqual(['']);
+  });
+
+  it('gives no titles for a folder with no projects', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+
+    expect(await (await aChosenFolderAt(theFolderOnDisk)).titles()).toEqual([]);
+  });
+
+  it('fails when the folder’s contents cannot be read', async () => {
+    const onDisk = await anEmptyFolderNamed('a folder that cannot be listed');
+    Object.defineProperty(onDisk, 'values', {
+      value: () => {
+        throw new Error('the folder could not be listed');
+      },
+    });
+    const chosen = await fileSystemFolders(snowflakeExtended, {
+      showDirectoryPicker: async () => onDisk,
+    }).choose();
+    if (chosen === undefined) throw new Error('the picker gave nothing');
+
+    await expect(chosen.titles()).rejects.toThrow('the folder could not be listed');
+  });
+});
+
 describe('the title a chosen folder holds in its own project.md', () => {
   it.each([
     [

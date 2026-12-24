@@ -5,6 +5,7 @@ import { theNameReads, thePauseBeforeReading } from './start-a-project';
 
 const aFolderCounting = (asked: string[]): ProjectsFolder => ({
   name: 'Writing',
+  titles: [],
   nameFor: (title) => {
     asked.push(title);
     return Promise.resolve(title === '' ? 'Untitled project' : title);

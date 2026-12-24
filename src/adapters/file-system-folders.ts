@@ -54,21 +54,66 @@ const parsed = (json: string): unknown => {
   }
 };
 
+const fieldsOf = (
+  text: string,
+): {
+  readonly title: string;
+  readonly method: string;
+  readonly hasTitle: boolean;
+  readonly hasMethod: boolean;
+} => {
+  const titleLine = /^title: ([^\n]*)$/m.exec(text);
+  const methodLine = /^method: ([^\n]*)$/m.exec(text);
+  const written = (titleLine?.[1] ?? '').trim();
+  const title = parsed(written);
+  return {
+    title: typeof title === 'string' ? title : written,
+    method: (methodLine?.[1] ?? '').trim(),
+    hasTitle: titleLine !== null,
+    hasMethod: methodLine !== null,
+  };
+};
+
 const ownFileOf = async (
   folder: FileSystemDirectoryHandle,
 ): Promise<{ readonly title: string; readonly method: string } | undefined> => {
   try {
     const file = await folder.getFileHandle(projectFileName);
-    const text = await (await file.getFile()).text();
-    const written = (/^title: ([^\n]*)$/m.exec(text)?.[1] ?? '').trim();
-    const title = parsed(written);
-    return {
-      title: typeof title === 'string' ? title : written,
-      method: (/^method: ([^\n]*)$/m.exec(text)?.[1] ?? '').trim(),
-    };
+    const { title, method } = fieldsOf(await (await file.getFile()).text());
+    return { title, method };
   } catch {
     return undefined;
   }
+};
+
+const projectFileOf = async (
+  folder: FileSystemDirectoryHandle,
+): Promise<
+  | { readonly kind: 'project'; readonly title: string }
+  | { readonly kind: 'skip' }
+  | { readonly kind: 'unreadable' }
+> => {
+  let file: FileSystemFileHandle;
+  try {
+    file = await folder.getFileHandle(projectFileName);
+  } catch (error) {
+    if (
+      error instanceof DOMException &&
+      (error.name === 'NotFoundError' || error.name === 'TypeMismatchError')
+    ) {
+      return { kind: 'skip' };
+    }
+    return { kind: 'unreadable' };
+  }
+  let text: string;
+  try {
+    text = await (await file.getFile()).text();
+  } catch {
+    return { kind: 'unreadable' };
+  }
+  const { title, hasTitle, hasMethod } = fieldsOf(text);
+  if (!hasTitle && !hasMethod) return { kind: 'skip' };
+  return { kind: 'project', title };
 };
 
 const heldIn = async (
@@ -153,6 +198,20 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
       name,
       folder: { write: (piece, ours) => writePiece(made, piece, ours) },
     };
+  },
+
+  titles: async () => {
+    const projects: FileSystemDirectoryHandle[] = [];
+    for await (const entry of folder.values()) if (entry.kind === 'directory') projects.push(entry);
+    const found = await Promise.all(
+      projects.map(async (project) => {
+        const own = await projectFileOf(project);
+        if (own.kind === 'skip') return undefined;
+        if (own.kind === 'unreadable') return project.name;
+        return own.title;
+      }),
+    );
+    return found.filter((title): title is string => title !== undefined);
   },
 });
 

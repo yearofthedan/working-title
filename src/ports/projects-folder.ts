@@ -26,6 +26,7 @@ export interface ProjectsFolder {
   ownTitle(): Promise<string | undefined>;
   freeNameFor(title: string): Promise<string>;
   start(title: string): Promise<StartedProject>;
+  titles(): Promise<readonly string[]>;
 }
 
 export interface ProjectsFolderChooser {
