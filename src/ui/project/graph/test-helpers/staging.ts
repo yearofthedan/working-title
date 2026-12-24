@@ -60,6 +60,12 @@ export const holdNewMovesAtTheirStart = (): number => {
   return started.length;
 };
 
+export const bringMovesToTheirLastMoment = (): void => {
+  for (const move of moving()) {
+    move.currentTime = Number(move.effect?.getComputedTiming().endTime ?? 0) - 1;
+  }
+};
+
 export const finishMoves = (): void => {
   for (const move of moving()) move.finish();
 };

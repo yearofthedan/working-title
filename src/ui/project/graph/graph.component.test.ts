@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
 import { printing } from '../../../test-helpers/drivers/aria-tree';
 import { settled } from '../../../test-helpers/drivers/driver';
-import { easesOut } from '../test-helpers/frames';
+import { easesOut, stepInto } from '../test-helpers/frames';
 import {
   boxes,
   centreOf,
@@ -12,9 +12,10 @@ import {
   offScreenFocus,
   showsAllItsText,
 } from './test-helpers/measures';
-import { arrivalStep, movedBy } from './test-helpers/frames';
+import { movedBy } from './test-helpers/frames';
 import { laidOut } from '../../../test-helpers/staging/graph-page';
 import {
+  bringMovesToTheirLastMoment,
   finishMoves,
   frameNow,
   holdMoves,
@@ -1064,17 +1065,21 @@ describe('the motion of a move', () => {
   it('keeps a move made during a move running, and comes to rest without a jump', async () => {
     const { stage, writer } = graphWith(aProject(story(beat(), beat())));
     await stage.fresh();
+    setStyleOn(graph.pane, '--move', '2s');
+    await writer.clicks('Beat 1');
+    await partWay();
 
-    const frames = await recorded(async () => {
-      await writer.clicks('Beat 1');
-      await partWay();
-      await writer.presses('ArrowRight');
-      await settled();
-    });
+    await writer.presses('ArrowRight');
+    await laidOut();
+    expect(moving().length).toBeGreaterThan(0);
 
-    const first = frames.find((frame) => frame.running > 0)!;
-    expect(frames.some((frame) => frame.at > first.at + 270 && frame.running > 0)).toBe(true);
-    expect(arrivalStep(frames)).toBeLessThan(10);
+    bringMovesToTheirLastMoment();
+    const arriving = frameNow();
+    await settled();
+    await laidOut();
+    await settled();
+
+    expect(stepInto(arriving, frameNow())).toBeLessThan(1);
   });
 
   it('starts a second move from where the first has got to, without jumping a card', async () => {
