@@ -85,7 +85,7 @@ export const projectOverAFolder = (
   const seeded = seededOverAFolder(project, folder.folder, timer);
   const stage: Opening = {
     fresh: () => mountTheProject(seeded.open, width),
-    // shortcut: the reads on opening are awaited before the screen subscribes, so this stage covers a change already held; a change found while the screen is open is covered by the panel cases.
+    // shortcut: reopen waits for the reads on opening before the screen subscribes, so it covers only a change the app already holds; upgrade when a case needs those reads to finish after the screen subscribes.
     reopen: () => mountTheProject(seeded.open, width, (opened) => opened.settled()),
   };
   const driver = vitestBrowserDriver(undefined, 'page');

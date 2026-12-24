@@ -46,20 +46,24 @@ const twoScenesUnderDifferentBeats = async (): Promise<{
 
 type CopyingStore = ProjectStore & {
   saved: () => Project | undefined;
+  saveCount: () => number;
   refuse(): void;
 };
 
 const copyingStore = (): CopyingStore => {
   let kept: Project | undefined;
   let refuses = false;
+  let saves = 0;
   return {
     saved: () => structuredClone(kept),
+    saveCount: () => saves,
     refuse: () => {
       refuses = true;
     },
     load: async () => structuredClone(kept),
     save: async (project) => {
       if (refuses) throw new Error('the store would not save');
+      saves += 1;
       kept = structuredClone(project);
     },
   };
@@ -558,6 +562,70 @@ describe('a piece’s file changed outside the app', () => {
     return bytes;
   };
 
+  const aStoreHoldingItsNextSave = (): {
+    readonly store: CopyingStore;
+    readonly hold: () => void;
+    readonly saving: Promise<void>;
+    readonly release: () => void;
+    readonly failTheNextSave: () => void;
+  } => {
+    const inner = copyingStore();
+    let holding = false;
+    let failsOnce = false;
+    const atTheSave = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<void>();
+    return {
+      store: {
+        ...inner,
+        save: async (project) => {
+          if (failsOnce) {
+            failsOnce = false;
+            throw new Error('the store went away');
+          }
+          if (holding) {
+            holding = false;
+            atTheSave.resolve();
+            await held.promise;
+          }
+          await inner.save(project);
+        },
+      },
+      hold: () => {
+        holding = true;
+      },
+      saving: atTheSave.promise,
+      release: () => held.resolve(),
+      failTheNextSave: () => {
+        failsOnce = true;
+      },
+    };
+  };
+
+  const aHeldRead = (
+    timer: FakeTimer,
+  ): {
+    readonly folder: FakeFolder;
+    readonly reading: Promise<void>;
+    readonly hold: () => void;
+    readonly release: () => void;
+  } => {
+    const held = Promise.withResolvers<void>();
+    const atTheRead = Promise.withResolvers<void>();
+    let holding = false;
+    return {
+      folder: aFakeFolder(timer, undefined, () => {
+        if (!holding) return undefined;
+        atTheRead.resolve();
+        return held.promise;
+      }),
+      reading: atTheRead.promise,
+      hold: () => {
+        holding = true;
+      },
+      release: () => held.resolve(),
+    };
+  };
+
   const aChangedFileFoundOnOpen = async (
     options: {
       readonly folder?: FakeFolder;
@@ -731,7 +799,10 @@ describe('a piece’s file changed outside the app', () => {
     },
   );
 
-  it('changes nothing where the copy cannot be saved', async () => {
+  it.each([
+    ['keeping mine', keepMine],
+    ['using the file’s', useTheFile],
+  ])('writes nothing and changes nothing where the copy cannot be saved, %s', async (_, choose) => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer, undefined, undefined, () => {
       throw new Error('the disk went away');
@@ -739,13 +810,17 @@ describe('a piece’s file changed outside the app', () => {
     const { store, opened } = await aChangedFileFoundOnOpen({ folder, timer });
     const before = theFileOf(folder);
     const saved = store.saved();
+    const saves = store.saveCount();
+    const inTheBrowser = opened.read('id-2').facets.find(({ id }) => id === 'title')?.text;
 
-    await expect(keepMine(opened)).rejects.toThrow('the disk went away');
+    await expect(choose(opened)).rejects.toThrow('the disk went away');
 
     expect(folder.files.get(theFileKey)).toBe(before);
     expect(folder.copies).toEqual([]);
     expect(store.saved()).toEqual(saved);
-    expect(opened.changes()).toHaveLength(1);
+    expect(store.saveCount()).toBe(saves);
+    expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(inTheBrowser);
+    expect(opened.stateOf('id-2')).toBe('changed');
   });
 
   it.each([
@@ -783,7 +858,7 @@ describe('a piece’s file changed outside the app', () => {
     expect(opened.changes()[0]?.text).toContain('the file says that');
   });
 
-  it('makes a second copy holding the text typed while the first was being saved', async () => {
+  it('shows the file’s new text and asks again where the file changed again as the copy is made, on using the file’s', async () => {
     const timer = aFakeTimer();
     const release = Promise.withResolvers<void>();
     let copies = 0;
@@ -794,16 +869,188 @@ describe('a piece’s file changed outside the app', () => {
     const { opened } = await aChangedFileFoundOnOpen({ folder, timer });
 
     const choosing = useTheFile(opened);
-    await opened.elaborate('id-2', 'title', 'typed during the copy');
+    folder.files.set(
+      theFileKey,
+      theFileOf(folder).replace('the file says this', 'the file says that'),
+    );
     release.resolve();
     await choosing;
 
+    expect(folder.files.get(theFileKey)).toContain('the file says that');
+    expect(opened.stateOf('id-2')).toBe('changed');
+    expect(opened.changes()[0]?.text).toContain('the file says that');
+  });
+
+  it('copies the text typed while the browser saves the choice, on using the file’s', async () => {
+    const timer = aFakeTimer();
+    const { store, hold, saving, release } = aStoreHoldingItsNextSave();
+    const { folder, opened } = await aChangedFileFoundOnOpen({ store, timer });
+    hold();
+
+    const choosing = useTheFile(opened);
+    await saving;
+    await opened.elaborate('id-2', 'title', 'typed during the save');
+    release();
+    const copy = await choosing;
+    timer.advance(2000);
+    await opened.settled();
+
+    expect(folder.files.get(theWorkingTitleCopy)).toContain('the app wrote this');
+    expect(folder.files.get('item/Item 1 (from working-title) 2.md')).toContain(
+      'typed during the save',
+    );
+    expect(copy).toBe('Item 1 (from working-title) 2.md');
+    expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(
+      'the file says this',
+    );
+    expect(opened.changes()).toEqual([]);
+  });
+
+  it('keeps the writer’s own where the text typed while the browser saves the choice cannot be copied', async () => {
+    const timer = aFakeTimer();
+    const { store, hold, saving, release } = aStoreHoldingItsNextSave();
+    let copies = 0;
+    const folder = aFakeFolder(timer, undefined, undefined, () => {
+      copies += 1;
+      if (copies === 2) throw new Error('the disk went away');
+    });
+    const { opened } = await aChangedFileFoundOnOpen({ store, folder, timer });
+    hold();
+
+    const choosing = useTheFile(opened);
+    await saving;
+    await opened.elaborate('id-2', 'title', 'typed during the save');
+    release();
+
+    await expect(choosing).rejects.toThrow('the disk went away');
+
+    expect(folder.files.get(theWorkingTitleCopy)).toContain('the app wrote this');
+    expect(folder.files.get(theFileKey)).toContain('the file says this');
+    expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(
+      'typed during the save',
+    );
+    expect(store.saved()?.pieces.find(({ id }) => id === 'id-2')?.facets['title']).toBe(
+      'typed during the save',
+    );
+    expect(opened.stateOf('id-2')).toBe('changed');
+  });
+
+  it('keeps the writer’s own where the browser will not save the choice a second time', async () => {
+    const timer = aFakeTimer();
+    const { store, hold, saving, release, failTheNextSave } = aStoreHoldingItsNextSave();
+    const { folder, opened } = await aChangedFileFoundOnOpen({ store, timer });
+    hold();
+
+    const choosing = useTheFile(opened);
+    await saving;
+    await opened.elaborate('id-2', 'title', 'typed during the save');
+    failTheNextSave();
+    release();
+
+    await expect(choosing).rejects.toThrow('the store went away');
+
+    expect(folder.files.get('item/Item 1 (from working-title) 2.md')).toContain(
+      'typed during the save',
+    );
+    expect(folder.files.get(theFileKey)).toContain('the file says this');
+    expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(
+      'typed during the save',
+    );
+    expect(store.saved()?.pieces.find(({ id }) => id === 'id-2')?.facets['title']).toBe(
+      'typed during the save',
+    );
+    expect(opened.stateOf('id-2')).toBe('changed');
+  });
+
+  it('puts the writer’s own back in the browser where the file changes again after the choice is saved', async () => {
+    const timer = aFakeTimer();
+    const { store, hold, saving, release } = aStoreHoldingItsNextSave();
+    const { folder, opened } = await aChangedFileFoundOnOpen({ store, timer });
+    hold();
+
+    const choosing = useTheFile(opened);
+    await saving;
+    await opened.elaborate('id-2', 'title', 'typed during the save');
+    folder.files.set(
+      theFileKey,
+      theFileOf(folder).replace('the file says this', 'the file says that'),
+    );
+    release();
+
+    await expect(choosing).resolves.toBeUndefined();
+
+    expect(store.saved()?.pieces.find(({ id }) => id === 'id-2')?.facets['title']).toBe(
+      'typed during the save',
+    );
+    expect(opened.stateOf('id-2')).toBe('changed');
+    expect(opened.changes()[0]?.text).toContain('the file says that');
+  });
+
+  it('makes a second copy holding the text typed while the first was being saved', async () => {
+    const timer = aFakeTimer();
+    const release = Promise.withResolvers<void>();
+    let copies = 0;
+    const folder = aFakeFolder(timer, undefined, undefined, () => {
+      copies += 1;
+      if (copies === 1) return release.promise;
+    });
+    const { store, opened } = await aChangedFileFoundOnOpen({ folder, timer });
+
+    const choosing = useTheFile(opened);
+    await opened.elaborate('id-2', 'title', 'typed during the copy');
+    const saves = store.saveCount();
+    release.resolve();
+    await choosing;
+
+    expect(store.saveCount()).toBe(saves + 1);
     expect(folder.files.get(theWorkingTitleCopy)).toContain('the app wrote this');
     expect(folder.files.get('item/Item 1 (from working-title) 2.md')).toContain(
       'typed during the copy',
     );
     expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(
       'the file says this',
+    );
+  });
+
+  it('copies the text typed while the file is read again, on using the file’s', async () => {
+    const timer = aFakeTimer();
+    const { folder, reading, hold, release } = aHeldRead(timer);
+    const { opened } = await aChangedFileFoundOnOpen({ folder, timer });
+    hold();
+
+    const choosing = useTheFile(opened);
+    await reading;
+    await opened.elaborate('id-2', 'title', 'typed during the re-read');
+    release();
+    await choosing;
+
+    expect(folder.files.get(theWorkingTitleCopy)).toContain('the app wrote this');
+    expect(folder.files.get('item/Item 1 (from working-title) 2.md')).toContain(
+      'typed during the re-read',
+    );
+    expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(
+      'the file says this',
+    );
+  });
+
+  it('writes the text typed while the file is read again, on keeping mine, with the file’s in a copy', async () => {
+    const timer = aFakeTimer();
+    const { folder, reading, hold, release } = aHeldRead(timer);
+    const { opened } = await aChangedFileFoundOnOpen({ folder, timer });
+    hold();
+
+    const choosing = keepMine(opened);
+    await reading;
+    await opened.elaborate('id-2', 'title', 'typed during the re-read');
+    release();
+    await choosing;
+    timer.advance(2000);
+    await opened.settled();
+
+    expect(folder.files.get(theFolderCopy)).toContain('the file says this');
+    expect(folder.files.get(theFileKey)).toContain('typed during the re-read');
+    expect(opened.read('id-2').facets.find(({ id }) => id === 'title')?.text).toBe(
+      'typed during the re-read',
     );
   });
 
@@ -843,7 +1090,7 @@ describe('a piece’s file changed outside the app', () => {
   });
 
   it('tells a listener when the changed piece settles, and stops when it is asked to', async () => {
-    const { store, folder, timer, opened } = await aChangedFileFoundOnOpen();
+    const { folder, timer, opened } = await aChangedFileFoundOnOpen();
     let told = 0;
     const stop = opened.watchChanges(() => {
       told += 1;
@@ -851,15 +1098,19 @@ describe('a piece’s file changed outside the app', () => {
 
     await keepMine(opened);
     expect(told).toBe(1);
+    timer.advance(2000);
+    await opened.settled();
 
     stop();
     folder.files.set(
       theFileKey,
       theFileOf(folder).replace('the app wrote this', 'the file says that'),
     );
-    const reloaded = await openProject(toyMethod, store, ids(), folder.folder, timer);
-    await reloaded.settled();
+    await opened.elaborate('id-2', 'title', 'typed after the stop');
+    timer.advance(2000);
+    await opened.settled();
 
+    expect(opened.stateOf('id-2')).toBe('changed');
     expect(told).toBe(1);
   });
 

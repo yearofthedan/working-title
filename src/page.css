@@ -622,7 +622,7 @@ svg {
 
   .changed-file-text {
     box-sizing: border-box;
-    max-height: calc(6lh + var(--field-box));
+    max-height: calc(12lh + var(--field-box));
     overflow: auto;
     white-space: pre-wrap;
     padding: var(--space-1) var(--space-2);

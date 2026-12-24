@@ -83,9 +83,33 @@ describe('the file changed outside the app, beside the piece', () => {
       expect(chosenThe).toEqual([choice]);
       expect(block.actions.keepMine.elements()).toHaveLength(0);
       expect(block.actions.useTheFiles.elements()).toHaveLength(0);
+      expect(block.heading.elements()).toHaveLength(0);
+      expect(block.fileText.elements()).toHaveLength(0);
       expect(back).toHaveBeenCalledOnce();
     },
   );
+
+  it('keeps the line it speaks in where the choice is made', async () => {
+    mountTheChangedFile(aChangedFile, {
+      choose: () => Promise.resolve('Beat 2 (from the folder).md'),
+    });
+    const block = theChangedFile();
+    const message = block.message.element();
+    const takenOut: Node[] = [];
+    const watcher = new MutationObserver((records) => {
+      for (const record of records) takenOut.push(...record.removedNodes);
+    });
+    watcher.observe(block.block.element(), { childList: true, subtree: true });
+
+    await writer.choosesToKeepMine();
+    await expect
+      .element(block.message)
+      .toHaveTextContent('The other version is saved as “Beat 2 (from the folder).md”.');
+    watcher.disconnect();
+
+    expect(block.message.element()).toBe(message);
+    expect(takenOut).not.toContain(message);
+  });
 
   it('says nothing changed where the copy could not be saved, leaving the choice on screen', async () => {
     const back = vi.fn();

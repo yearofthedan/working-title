@@ -122,8 +122,10 @@ const documentFor = (opened: Opened, pieceId: string): PieceDocument => {
   return documentOf(definitionsOf(opened.method).get(piece.definition)!, piece);
 };
 
-const usableOf = (document: PieceDocument, content: FileContent): boolean =>
-  content.strict && facetsIn(content.text, document) !== undefined;
+const facetsOfTheFile = (
+  document: PieceDocument,
+  content: FileContent,
+): readonly string[] | undefined => (content.strict ? facetsIn(content.text, document) : undefined);
 
 const changedPieces = (opened: Opened): readonly ChangedPiece[] => {
   const writing = opened.writing;
@@ -140,7 +142,7 @@ const changedPieces = (opened: Opened): readonly ChangedPiece[] => {
         id: piece.id,
         name: pieceIn(tree, piece.id)?.name ?? '',
         text: content.text,
-        usable: usableOf(document, content),
+        usable: facetsOfTheFile(document, content) !== undefined,
       },
     ];
   });
@@ -158,47 +160,77 @@ const putFacets = (
   return next;
 };
 
-const copyEveryVersionOfThePiece = async (
-  opened: Opened,
-  pieceId: string,
-  document: PieceDocument,
-  label: string,
-): Promise<string> => {
-  const folder = opened.folder!;
-  let copied = pieceFileText(document);
-  let name = await folder.keepCopy(document.directory, document.stem, label, copied);
-  for (;;) {
-    const ours = pieceFileText(documentFor(opened, pieceId));
-    if (ours === copied) break;
-    name = await folder.keepCopy(document.directory, document.stem, label, ours);
-    copied = ours;
-  }
-  return name;
-};
+// shortcut: a file that is gone is recorded as pending alone, so the write path recreates it; upgrade when the folder writer can record that a file is gone.
+const theDigestFound = (shown: FileContent, found: FileContent | undefined): PieceWrite =>
+  found === undefined
+    ? { pending: shown.digest }
+    : { written: found.digest, pending: found.digest };
 
 const recordTheChoice = async (
   opened: Opened,
   pieceId: string,
-  document: PieceDocument,
   shown: FileContent,
   found: FileContent | undefined,
-  facets: readonly string[] | undefined,
 ): Promise<void> => {
-  const definition = definitionsOf(opened.method).get(document.definition)!;
-  // shortcut: a file that is gone is recorded as pending alone, so the write path recreates it; upgrade when the writer can hold that a file is gone.
-  const change: PieceWrite =
-    found === undefined
-      ? { pending: shown.digest }
-      : { written: found.digest, pending: found.digest };
-  const taken = (project: Project): Project =>
-    recorded(
-      facets === undefined ? project : putFacets(project, pieceId, definition, facets),
-      pieceId,
-      change,
-    );
-  await opened.store.save(taken(opened.project));
-  opened.project = taken(opened.project);
+  const taken = (): Project => recorded(opened.project, pieceId, theDigestFound(shown, found));
+  await opened.store.save(taken());
+  opened.project = taken();
   opened.writing!.changed(pieceId);
+};
+
+const settlingWithTheFiles = async (
+  opened: Opened,
+  writing: FolderWriter,
+  folder: ProjectFolder,
+  pieceId: string,
+  document: PieceDocument,
+  label: string,
+  shown: FileContent,
+  facets: readonly string[],
+): Promise<string | undefined> => {
+  const definition = definitionsOf(opened.method).get(document.definition)!;
+  const taken = (found: FileContent | undefined): Project =>
+    recorded(
+      putFacets(opened.project, pieceId, definition, facets),
+      pieceId,
+      theDigestFound(shown, found),
+    );
+  const thePiecesText = (): string => pieceFileText(documentFor(opened, pieceId));
+
+  let copied = thePiecesText();
+  let theChoiceIsRecorded = false;
+  const putTheChoiceBack = async (): Promise<void> => {
+    if (theChoiceIsRecorded) await opened.store.save(opened.project);
+  };
+
+  try {
+    for (;;) {
+      const copy = await folder.keepCopy(document.directory, document.stem, label, copied);
+      const found = await writing.reread(pieceId);
+      if (found !== undefined && found.digest !== shown.digest) break;
+      const ours = thePiecesText();
+      if (ours !== copied) {
+        copied = ours;
+        continue;
+      }
+      await opened.store.save(taken(found));
+      theChoiceIsRecorded = true;
+      const afterTheSave = thePiecesText();
+      if (afterTheSave !== copied) {
+        copied = afterTheSave;
+        continue;
+      }
+      opened.project = taken(found);
+      writing.changed(pieceId);
+      return copy;
+    }
+  } catch (error) {
+    await putTheChoiceBack();
+    throw error;
+  }
+
+  await putTheChoiceBack();
+  return undefined;
 };
 
 const settlingOf = async (
@@ -213,22 +245,18 @@ const settlingOf = async (
   const shown = writing.changeOf(pieceId);
   if (shown === undefined) return undefined;
   const document = documentFor(opened, pieceId);
-  if (choice === 'file' && !usableOf(document, shown)) return undefined;
 
-  const copy =
-    choice === 'mine'
-      ? await folder.keepCopy(document.directory, document.stem, label, shown.blob)
-      : await copyEveryVersionOfThePiece(opened, pieceId, document, label);
+  if (choice === 'mine') {
+    const copy = await folder.keepCopy(document.directory, document.stem, label, shown.blob);
+    const found = await writing.reread(pieceId);
+    if (found !== undefined && found.digest !== shown.digest) return undefined;
+    await recordTheChoice(opened, pieceId, shown, found);
+    return copy;
+  }
 
-  const found = await writing.reread(pieceId);
-  if (found !== undefined && found.digest !== shown.digest) return undefined;
-
-  const source = found ?? shown;
-  const facets = choice === 'file' ? facetsIn(source.text, document) : undefined;
-  if (choice === 'file' && facets === undefined) return undefined;
-
-  await recordTheChoice(opened, pieceId, document, shown, found, facets);
-  return copy;
+  const facets = facetsOfTheFile(document, shown);
+  if (facets === undefined) return undefined;
+  return settlingWithTheFiles(opened, writing, folder, pieceId, document, label, shown, facets);
 };
 
 const settle = (

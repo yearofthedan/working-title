@@ -466,6 +466,54 @@ describe('a piece’s file changed outside the app', () => {
       .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
   });
 
+  it('shows only the copy the other version was saved as, once the panel is opened again', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    await writer.choosesToKeepMine();
+    await settle();
+    await writer.closesThePanel();
+    await settled();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    const block = thePanelOn('Beat 1').changedFile;
+    await expect
+      .element(block.message)
+      .toHaveTextContent('The other version is saved as “Beat 1 (from the folder).md”.');
+    expect(block.heading.elements()).toHaveLength(0);
+    expect(block.fileText.elements()).toHaveLength(0);
+    expect(block.actions.keepMine.elements()).toHaveLength(0);
+  });
+
+  it('shows the file’s text again where the piece’s file changes once more after a choice', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats();
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    await writer.choosesToKeepMine();
+    await settle();
+
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the oars');
+    await writer.types('Maren hides the oars', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.fileText)
+      .toMatchTextContent('Maren burns the oars');
+  });
+
   it.each(theChoices)(
     'leaves the other piece’s text and focus alone while $what is carried out',
     async ({ chosen }) => {
@@ -500,6 +548,73 @@ describe('a piece’s file changed outside the app', () => {
       expect(folder.files.get('beat/Beat 2.md')).toContain('BURNS TWO');
     },
   );
+
+  it('leaves the file text and its focus and scroll alone when another piece is settled', async () => {
+    const copy = aHeldCopy();
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats(copy.gate);
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'BURNS ONE');
+    aChangedText(folder, 'beat/Beat 2.md', 'One-sentence summary', 'BURNS TWO');
+    aChangedText(
+      folder,
+      'beat/Beat 2.md',
+      'Paragraph',
+      Array.from({ length: 20 }, (_, line) => `Hollis rows out, line ${line}`).join('\n'),
+    );
+    await aPieceTyped(writer, 'Beat 1', 'MINE ONE');
+    await aPieceTyped(writer, 'Beat 2', 'MINE TWO');
+    await settle();
+
+    await writer.clicks('Beat 1');
+    await settled();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+    await writer.choosesToKeepMine();
+    await writer.clicks('Beat 2');
+    await settled();
+    await writer.clicksOpenBesideOn('Beat 2');
+    await settled();
+    await writer.putsTheFocusOnTheFileText();
+    const fileText = thePanelOn('Beat 2').changedFile.fileText.element();
+    fileText.scrollTop = fileText.scrollHeight;
+    const scrolledTo = fileText.scrollTop;
+    expect(scrolledTo).toBeGreaterThan(0);
+
+    copy.release();
+    await settle();
+
+    await expect.element(thePanelOn('Beat 2').changedFile.fileText).toHaveFocus();
+    expect(thePanelOn('Beat 2').changedFile.fileText.element().scrollTop).toBe(scrolledTo);
+  });
+
+  it('leaves the message alone when another piece’s file changes', async () => {
+    const { stage, writer, folder, settle } = aProjectWithTwoBeats(() =>
+      Promise.reject(new Error('the disk went away')),
+    );
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'beat/Beat 1.md', 'One-sentence summary', 'Maren burns the log');
+    await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
+    await settle();
+    await writer.clicksOpenBesideOn('Beat 1');
+    await settled();
+
+    await writer.choosesToKeepMine();
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.failure)
+      .toHaveTextContent('working-title couldn’t save a copy, so nothing changed. Try again.');
+
+    aChangedText(folder, 'beat/Beat 2.md', 'One-sentence summary', 'Hollis burns the log');
+    await writer.clicks('Beat 2');
+    await settle();
+    await writer.types('Hollis hides the log', { piece: 'Beat 2', facet: 'One-sentence summary' });
+    await settle();
+
+    await expect
+      .element(thePanelOn('Beat 1').changedFile.failure)
+      .toHaveTextContent('working-title couldn’t save a copy, so nothing changed. Try again.');
+  });
 
   it('keeps the choice’s outcome on the panel the writer opened again during it', async () => {
     const copy = aHeldCopy();

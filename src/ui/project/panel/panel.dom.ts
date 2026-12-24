@@ -136,6 +136,7 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
     showChange: (pieceId, change) => {
       if (openOn !== pieceId || change === undefined) return;
       const made = blockFor(pieceId);
+      if (made.alreadyShows(change)) return;
       heading?.after(made.element);
       made.show(change);
     },
