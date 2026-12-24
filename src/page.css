@@ -444,7 +444,7 @@ svg {
     color: var(--color-text-muted);
   }
 
-  .project-list > p {
+  .project-list > p:not([role='alert']) {
     padding: var(--space-6) 0;
     border-top: 1px solid var(--color-line);
     border-bottom: 1px solid var(--color-line);
@@ -465,6 +465,20 @@ svg {
   .project-list li + li {
     font-family: var(--font-prose);
     overflow-wrap: anywhere;
+  }
+
+  .project-list > [role='alert']:not(:empty) {
+    padding-bottom: var(--space-4);
+  }
+
+  .project-list li + li button {
+    justify-self: stretch;
+    width: 100%;
+    padding: 0;
+    border: none;
+    font-family: inherit;
+    font-weight: inherit;
+    text-align: start;
   }
 
   .project-list li:last-child {

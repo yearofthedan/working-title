@@ -68,7 +68,7 @@ const longestStem = 255;
 
 const stemBytes = (name: string): number => new TextEncoder().encode(name).length;
 
-const isStem = (stem: string): boolean =>
+export const isStem = (stem: string): boolean =>
   stem === folderNameFor(stem) && stemBytes(stem) <= longestStem;
 
 const normalised = (name: string): string => name.normalize('NFC').toLowerCase();

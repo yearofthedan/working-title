@@ -7,8 +7,9 @@ import { aFakeTimer, type FakeTimer } from '../test-helpers/folders/fake-timer';
 import { ids } from '../test-helpers/seed/ids';
 import { aProject, beat, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
-import { openProject, startProject, type OpenProject } from './project';
-import type { ProjectFolder, StartedProject } from './projects-folder';
+import { pieceFileText } from '../ports/piece-file';
+import { openFromItsFolder, openProject, startProject, type OpenProject } from './project';
+import type { HeldProject, ProjectFolder, StartedProject } from './projects-folder';
 
 const aFolder: ProjectFolder = {
   write: async () => '',
@@ -1276,5 +1277,147 @@ describe('a piece’s file changed outside the app', () => {
     await keepMine(opened);
 
     expect(await keepMine(opened)).toBeUndefined();
+  });
+});
+
+describe('opening a project from its folder', () => {
+  const theStoryFile = (summary: string): string =>
+    pieceFileText({
+      directory: 'story',
+      stem: 'The story',
+      id: 'the story',
+      definition: 'story',
+      parent: null,
+      order: 0,
+      facets: [{ label: 'One-sentence summary', text: summary }],
+    });
+
+  const theBeatFile = (summary: string): string =>
+    pieceFileText({
+      directory: 'beat',
+      stem: 'Beat 2',
+      id: 'beat 2',
+      definition: 'beat',
+      parent: 'the story',
+      order: 0,
+      facets: [
+        { label: 'One-sentence summary', text: summary },
+        { label: 'Paragraph', text: '' },
+        { label: 'Page', text: '' },
+      ],
+    });
+
+  const heldFrom = (folder: FakeFolder): HeldProject => ({
+    name: 'The Ferryman',
+    title: 'The Ferryman',
+    method: snowflakeExtended.name,
+    version: snowflakeExtended.version,
+    files: [...folder.files].map(([key, text]) => {
+      const at = key.indexOf('/');
+      return { directory: key.slice(0, at), name: key.slice(at + 1), blob: new Blob([text]) };
+    }),
+    folder: folder.folder,
+  });
+
+  const savingStore = (): ProjectStore & { saved(): Project | undefined } => {
+    let saved: Project | undefined;
+    return {
+      load: async () => saved,
+      save: async (project) => {
+        saved = project;
+      },
+      saved: () => saved,
+    };
+  };
+
+  const labels = ['from the folder', 'from working-title'];
+
+  it('opens the project its files hold, kept in the browser, writing nothing back', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    folder.files.set('story/The story.md', theStoryFile('A ferryman learns the truth'));
+    folder.files.set('beat/Beat 2.md', theBeatFile('Maren rows out'));
+    const store = savingStore();
+
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      store,
+      heldFrom(folder),
+      labels,
+      ids(),
+      timer,
+    );
+    timer.advance(10000);
+    await result?.opened.settled();
+
+    expect(result?.opened.title).toBe('The Ferryman');
+    expect(result?.opened.root.facets[0]?.text).toBe('A ferryman learns the truth');
+    expect(result?.opened.root.children[0]?.facets[0]?.text).toBe('Maren rows out');
+    expect(store.saved()?.folder).toBe('The Ferryman');
+    expect(folder.writes).toEqual([]);
+    expect(result?.opened.changes()).toEqual([]);
+  });
+
+  it('shows a file it could not read as laid out as a changed file, and writes nothing over it', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const edited = `${theBeatFile('Maren rows out')}## My own notes\n`;
+    folder.files.set('story/The story.md', theStoryFile(''));
+    folder.files.set('beat/Beat 2.md', edited);
+
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      savingStore(),
+      heldFrom(folder),
+      labels,
+      ids(),
+      timer,
+    );
+    await vi.waitFor(() => expect(result?.opened.changes()).toHaveLength(1));
+    timer.advance(10000);
+    await result?.opened.settled();
+
+    expect(result?.opened.changes()[0]).toMatchObject({
+      id: 'beat 2',
+      text: edited,
+      usable: false,
+    });
+    expect(folder.files.get('beat/Beat 2.md')).toBe(edited);
+  });
+
+  it('gives the files it left out and the new pieces it made', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    folder.files.set('story/The story.md', theStoryFile(''));
+    folder.files.set('beat/Beat 4.md', 'not a piece');
+
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      savingStore(),
+      heldFrom(folder),
+      labels,
+      ids(),
+      timer,
+    );
+
+    expect(result?.unopened).toEqual(['beat/Beat 4.md']);
+    expect(result?.rehomed).toEqual([]);
+  });
+
+  it('opens nothing from a folder kept by another method, and keeps nothing in the browser', async () => {
+    const timer = aFakeTimer();
+    const store = savingStore();
+
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      store,
+      { ...heldFrom(aFakeFolder(timer)), method: 'save-the-cat' },
+      labels,
+      ids(),
+      timer,
+    );
+
+    expect(result).toBeUndefined();
+    expect(store.saved()).toBeUndefined();
   });
 });

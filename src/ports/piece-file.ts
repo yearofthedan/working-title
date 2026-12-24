@@ -54,6 +54,72 @@ export const facetsIn = (text: string, document: PieceDocument): string[] | unde
     : undefined;
 };
 
+export interface PieceHeader {
+  readonly id: string;
+  readonly definition: string;
+  readonly parent: string | null;
+  readonly order: number;
+}
+
+const aHeader = /^---\nid: ([^\n]*)\ndefinition: ([^\n]*)\nparent: ([^\n]*)\norder: (\d+)\n---\n/;
+
+const jsonIn = (written: string): unknown => {
+  try {
+    return JSON.parse(written);
+  } catch {
+    return undefined;
+  }
+};
+
+export const headerIn = (text: string): PieceHeader | undefined => {
+  const found = aHeader.exec(normalised(text));
+  if (found === null) return undefined;
+  const [, id, definition, parent, order] = found;
+  const theId = jsonIn(id!);
+  const theDefinition = jsonIn(definition!);
+  const theParent = jsonIn(parent!);
+  if (typeof theId !== 'string' || theId === '' || typeof theDefinition !== 'string')
+    return undefined;
+  if (theParent !== null && typeof theParent !== 'string') return undefined;
+  return { id: theId, definition: theDefinition, parent: theParent, order: Number(order) };
+};
+
+export interface PieceRead {
+  readonly header: PieceHeader;
+  readonly facets: readonly string[] | undefined;
+  readonly digest: string;
+}
+
+const decoded = (bytes: Uint8Array): { readonly text: string; readonly strict: boolean } => {
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), strict: true };
+  } catch {
+    return { text: new TextDecoder().decode(bytes), strict: false };
+  }
+};
+
+export const pieceRead = async (
+  blob: Blob,
+  directory: string,
+  stem: string,
+  labels: readonly string[],
+): Promise<PieceRead | undefined> => {
+  const { text, strict } = decoded(new Uint8Array(await blob.arrayBuffer()));
+  const header = headerIn(text);
+  if (header === undefined) return undefined;
+  const document = {
+    directory,
+    stem,
+    ...header,
+    facets: labels.map((label) => ({ label, text: '' })),
+  };
+  return {
+    header,
+    facets: strict ? facetsIn(text, document) : undefined,
+    digest: await digestOf(text),
+  };
+};
+
 export const digestOf = async (text: string): Promise<string> => {
   const hashed = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(hashed), (byte) => byte.toString(16).padStart(2, '0')).join('');

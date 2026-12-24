@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { shownTitles } from './project-list';
+import { shownProjects } from './project-list';
 
-describe('the titles the project list shows', () => {
-  it('shows a project with no title as "Untitled project"', () => {
-    expect(shownTitles([''])).toEqual(['Untitled project']);
+const listed = (...titles: readonly string[]) =>
+  titles.map((title) => ({ title, name: `${title} folder` }));
+
+describe('the projects the project list shows', () => {
+  it('shows a project with no title as "Untitled project", keeping its folder', () => {
+    expect(shownProjects([{ title: '', name: 'Untitled project 2' }])).toEqual([
+      { title: 'Untitled project', name: 'Untitled project 2' },
+    ]);
   });
 
-  it('sorts the titles alphabetically, whatever their case', () => {
-    expect(shownTitles(['Salt Year', 'The Ferryman', 'a', 'B'])).toEqual([
-      'a',
-      'B',
-      'Salt Year',
-      'The Ferryman',
-    ]);
+  it('sorts the projects by title alphabetically, whatever their case', () => {
+    expect(shownProjects(listed('Salt Year', 'The Ferryman', 'a', 'B'))).toEqual(
+      listed('a', 'B', 'Salt Year', 'The Ferryman'),
+    );
   });
 });

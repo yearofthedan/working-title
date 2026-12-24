@@ -18,7 +18,19 @@ project:
       description: What the writer can do with a project, such as starting, opening and changing it
       dir: src/application
       dependencies: [domain, ports]
-      test: { modules: { tests: { dependencies: [methods] } } }
+      test:
+        dependencies: { methods: methods }
+        modules: { tests: { of: [workflows], dependencies: [methods] } }
+      modules:
+        workflows:
+          description: Starting, opening and changing a project, and keeping its folder up to date
+          files: '*.ts'
+          dependencies: [domain, ports, restore]
+        restore:
+          description: Rebuilds a project from the files in its folder, and says what it left out
+          dir: restore
+          dependencies: [domain, ports]
+          test: { modules: { tests: { dependencies: [methods] } } }
     adapters:
       description: Keeping projects in the browser and in the writer's folder
       dir: src/adapters

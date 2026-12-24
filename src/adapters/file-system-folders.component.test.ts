@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { snowflakeExtended } from '../methods/snowflake-extended';
 import type { Project } from '../domain/project';
-import { FolderFileNotOurs, type HeldFolder, type PieceDocument } from '../ports/projects-folder';
+import {
+  FolderFileNotOurs,
+  type HeldFolder,
+  type PieceDocument,
+  type ProjectsFolder,
+} from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
 import { aChosenFolderAt, anEmptyFolderNamed, theFolderAt } from '../test-helpers/folders/folders';
 import { aHandleStore } from '../test-helpers/folders/handles';
 import { fileSystemFolders, heldProjectFolder, type DirectoryPicker } from './file-system-folders';
 
 const theFolderOnDisk = 'a folder on disk';
+
+const titlesOf = async (folder: ProjectsFolder): Promise<readonly string[]> =>
+  (await folder.projects()).map(({ title }) => title);
 
 const aBeat = (over: Partial<PieceDocument> = {}): PieceDocument => ({
   directory: 'beat',
@@ -451,7 +459,7 @@ describe('the titles of the projects in the chosen folder', () => {
     await chosen.start('The Ferryman');
     await chosen.start('Salt Year');
 
-    expect([...(await chosen.titles())].sort()).toEqual(['Salt Year', 'The Ferryman']);
+    expect([...(await titlesOf(chosen))].sort()).toEqual(['Salt Year', 'The Ferryman']);
   });
 
   const passedOver: [string, (folder: FileSystemDirectoryHandle) => Promise<void>][] = [
@@ -489,7 +497,7 @@ describe('the titles of the projects in the chosen folder', () => {
     await chosen.start('The Ferryman');
     await stage(onDisk);
 
-    expect(await chosen.titles()).toEqual(['The Ferryman']);
+    expect(await titlesOf(chosen)).toEqual(['The Ferryman']);
   });
 
   it('gives the title of a project whose project.md has lost its method', async () => {
@@ -497,7 +505,7 @@ describe('the titles of the projects in the chosen folder', () => {
     const project = await onDisk.getDirectoryHandle('Ferry', { create: true });
     await writingIn(project, 'project.md', '---\ntitle: "The Ferryman"\n---\n');
 
-    expect(await (await aChosenFolderAt(theFolderOnDisk)).titles()).toEqual(['The Ferryman']);
+    expect(await titlesOf(await aChosenFolderAt(theFolderOnDisk))).toEqual(['The Ferryman']);
   });
 
   const unreadable: [string, (project: FileSystemDirectoryHandle) => Promise<void>][] = [
@@ -544,7 +552,7 @@ describe('the titles of the projects in the chosen folder', () => {
         },
       });
 
-      expect([...(await chosen.titles())].sort()).toEqual(['Broken', 'The Ferryman']);
+      expect([...(await titlesOf(chosen))].sort()).toEqual(['Broken', 'The Ferryman']);
     },
   );
 
@@ -553,13 +561,13 @@ describe('the titles of the projects in the chosen folder', () => {
     const chosen = await aChosenFolderAt(theFolderOnDisk);
     await chosen.start('');
 
-    expect(await chosen.titles()).toEqual(['']);
+    expect(await titlesOf(chosen)).toEqual(['']);
   });
 
   it('gives no titles for a folder with no projects', async () => {
     await anEmptyFolderNamed(theFolderOnDisk);
 
-    expect(await (await aChosenFolderAt(theFolderOnDisk)).titles()).toEqual([]);
+    expect(await titlesOf(await aChosenFolderAt(theFolderOnDisk))).toEqual([]);
   });
 
   it('fails when the folder’s contents cannot be read', async () => {
@@ -574,7 +582,91 @@ describe('the titles of the projects in the chosen folder', () => {
     }).choose();
     if (chosen === undefined) throw new Error('the picker gave nothing');
 
-    await expect(chosen.titles()).rejects.toThrow('the folder could not be listed');
+    await expect(titlesOf(chosen)).rejects.toThrow('the folder could not be listed');
+  });
+});
+
+describe('a project listed in the chosen folder', () => {
+  it('names the folder each title sits in', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('The Ferryman');
+    await chosen.start('The Ferryman');
+
+    expect(
+      [...(await chosen.projects())].sort((one, other) => one.name.localeCompare(other.name)),
+    ).toEqual([
+      { title: 'The Ferryman', name: 'The Ferryman' },
+      { title: 'The Ferryman', name: 'The Ferryman 2' },
+    ]);
+  });
+});
+
+describe('a project opened from its folder', () => {
+  const textOf = async (blob: Blob): Promise<string> => await blob.text();
+
+  it('gives its project file’s fields and every file in the folders beside it', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    const started = await chosen.start('The Ferryman');
+    await started.folder.write(aBeat(), []);
+    const project = await onDisk.getDirectoryHandle('The Ferryman');
+    await writingIn(project, 'Notes.txt', 'the writer’s notes');
+    const nested = await (
+      await project.getDirectoryHandle('beat')
+    ).getDirectoryHandle('old', {
+      create: true,
+    });
+    await writingIn(nested, 'Beat 9.md', 'an old beat');
+
+    const held = await chosen.open('The Ferryman');
+
+    expect(held).toMatchObject({
+      name: 'The Ferryman',
+      title: 'The Ferryman',
+      method: 'snowflake-extended',
+      version: snowflakeExtended.version,
+    });
+    expect(held?.files.map(({ directory, name }) => `${directory}/${name}`)).toEqual([
+      'beat/Beat 2.md',
+    ]);
+    expect(await textOf(held!.files[0]!.blob)).toBe(pieceFileText(aBeat()));
+  });
+
+  it('writes to the folder it opened', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('The Ferryman');
+
+    const held = await chosen.open('The Ferryman');
+    await held!.folder.write(aBeat(), []);
+
+    expect(await theBeatFileIn(onDisk)).toBe(pieceFileText(aBeat()));
+  });
+
+  it('gives nothing for a folder that is not there', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+
+    expect(await (await aChosenFolderAt(theFolderOnDisk)).open('The Ferryman')).toBeUndefined();
+  });
+
+  it('gives nothing for a folder with no project.md', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    await onDisk.getDirectoryHandle('Journal', { create: true });
+
+    expect(await (await aChosenFolderAt(theFolderOnDisk)).open('Journal')).toBeUndefined();
+  });
+
+  it('gives no version for a project.md that has lost it', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const project = await onDisk.getDirectoryHandle('Ferry', { create: true });
+    await writingIn(
+      project,
+      'project.md',
+      '---\ntitle: "The Ferryman"\nmethod: snowflake-extended\n---\n',
+    );
+
+    expect((await (await aChosenFolderAt(theFolderOnDisk)).open('Ferry'))?.version).toBeUndefined();
   });
 });
 

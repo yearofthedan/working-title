@@ -15,9 +15,14 @@ export const projectsFolderWriterOn = (driver: Driver): ProjectsFolderWriter => 
   choosesAFolder: () => driver.click('button', 'Choose a folder…'),
 });
 
+const unquoted = (text: string): string =>
+  text.length > 1 && text.startsWith('"') && text.endsWith('"') ? String(JSON.parse(text)) : text;
+
 const theTextOf = (node: AriaNode): string | undefined => {
-  const child = node.children.find((child) => child.role === 'text' && child.text !== undefined);
-  if (child?.text !== undefined && child.text !== '') return child.text;
+  const child = node.children.find(
+    (child) => (child.role === 'text' || child.role === 'paragraph') && child.text !== undefined,
+  );
+  if (child?.text !== undefined && child.text !== '') return unquoted(child.text);
   return node.text === undefined || node.text === '' ? undefined : node.text;
 };
 

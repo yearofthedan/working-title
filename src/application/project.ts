@@ -23,7 +23,8 @@ import {
   type Timer,
   type WriteChange,
 } from './folder-writer';
-import type { ProjectFolder, StartedProject } from './projects-folder';
+import type { HeldProject, ProjectFolder, StartedProject } from './projects-folder';
+import { restoredFrom, type Rehomed } from './restore/restore';
 import { realTimer } from './timer';
 
 export interface FacetView {
@@ -374,4 +375,26 @@ export const startProject = async (
 ): Promise<OpenProject> => {
   await store.save({ ...newProject(method, newId, title), folder: started.name });
   return openProject(method, store, newId, started.folder, timer);
+};
+
+export interface OpenedFromItsFolder {
+  readonly opened: OpenProject;
+  readonly folder: string;
+  readonly unopened: readonly string[];
+  readonly rehomed: readonly Rehomed[];
+}
+
+export const openFromItsFolder = async (
+  method: Method,
+  store: ProjectStore,
+  held: HeldProject,
+  copyLabels: readonly string[],
+  newId: () => string = () => crypto.randomUUID(),
+  timer: Timer = realTimer,
+): Promise<OpenedFromItsFolder | undefined> => {
+  const restored = await restoredFrom(method, held, copyLabels, newId);
+  if (restored === undefined) return undefined;
+  await store.save(restored.project);
+  const opened = await openProject(method, store, newId, held.folder, timer);
+  return { opened, folder: held.name, unopened: restored.unopened, rehomed: restored.rehomed };
 };

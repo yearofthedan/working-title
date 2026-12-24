@@ -1,6 +1,9 @@
+import type { ListedProject } from '../../../application/projects-folder';
 import { strings } from '../../strings/strings';
 
-export const shownTitles = (titles: readonly string[]): readonly string[] =>
-  titles
-    .map((title) => (title === '' ? strings.project.untitledTitle : title))
-    .sort((one, other) => one.localeCompare(other));
+export const shownProjects = (projects: readonly ListedProject[]): readonly ListedProject[] =>
+  projects
+    .map((project) =>
+      project.title === '' ? { ...project, title: strings.project.untitledTitle } : project,
+    )
+    .sort((one, other) => one.title.localeCompare(other.title));

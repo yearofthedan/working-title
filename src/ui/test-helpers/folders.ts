@@ -50,6 +50,13 @@ export const thePieceFileChangedToRead = async (
     );
   });
 
+export const thePieceFileReplacedWith = async (
+  project: string,
+  directory: string,
+  stem: string,
+  text: string,
+): Promise<void> => await rewritingThePieceFile(project, directory, stem, () => `${text}\n`);
+
 export const aHeadingAddedToThePieceFile = async (
   project: string,
   directory: string,

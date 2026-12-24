@@ -1,7 +1,10 @@
 import type { Method, Project } from '../domain/project';
 import {
   FolderFileNotOurs,
+  type FolderFile,
   type HeldFolder,
+  type HeldProject,
+  type ListedProject,
   type PieceDocument,
   type ProjectFolder,
   type ProjectsFolder,
@@ -69,16 +72,19 @@ const fieldsOf = (
 ): {
   readonly title: string;
   readonly method: string;
+  readonly version: number | undefined;
   readonly hasTitle: boolean;
   readonly hasMethod: boolean;
 } => {
   const titleLine = /^title: ([^\n]*)$/m.exec(text);
   const methodLine = /^method: ([^\n]*)$/m.exec(text);
+  const versionLine = /^version: (\d+)$/m.exec(text);
   const written = (titleLine?.[1] ?? '').trim();
   const title = parsed(written);
   return {
     title: typeof title === 'string' ? title : written,
     method: (methodLine?.[1] ?? '').trim(),
+    version: versionLine === null ? undefined : Number(versionLine[1]),
     hasTitle: titleLine !== null,
     hasMethod: methodLine !== null,
   };
@@ -86,11 +92,14 @@ const fieldsOf = (
 
 const ownFileOf = async (
   folder: FileSystemDirectoryHandle,
-): Promise<{ readonly title: string; readonly method: string } | undefined> => {
+): Promise<
+  | { readonly title: string; readonly method: string; readonly version: number | undefined }
+  | undefined
+> => {
   try {
     const file = await folder.getFileHandle(projectFileName);
-    const { title, method } = fieldsOf(await (await file.getFile()).text());
-    return { title, method };
+    const { title, method, version } = fieldsOf(await (await file.getFile()).text());
+    return { title, method, version };
   } catch {
     return undefined;
   }
@@ -193,6 +202,35 @@ const folderIn = (made: FileSystemDirectoryHandle): ProjectFolder => ({
   keepCopy: (directory, stem, label, content) => keepCopy(made, directory, stem, label, content),
 });
 
+const filesIn = async (made: FileSystemDirectoryHandle): Promise<readonly FolderFile[]> => {
+  const files: FolderFile[] = [];
+  for await (const directory of made.values()) {
+    if (directory.kind !== 'directory') continue;
+    for await (const file of directory.values()) {
+      if (file.kind !== 'file') continue;
+      const blob = new Blob([await (await file.getFile()).arrayBuffer()]);
+      files.push({ directory: directory.name, name: file.name, blob });
+    }
+  }
+  return files;
+};
+
+const heldProjectIn = async (
+  projects: FileSystemDirectoryHandle,
+  name: string,
+): Promise<HeldProject | undefined> => {
+  let made: FileSystemDirectoryHandle;
+  try {
+    made = await projects.getDirectoryHandle(name);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return undefined;
+    throw error;
+  }
+  const own = await ownFileOf(made);
+  if (own === undefined) return undefined;
+  return { name, ...own, files: await filesIn(made), folder: folderIn(made) };
+};
+
 const permissionIn = async (
   ask: () => Promise<PermissionState> | undefined,
 ): Promise<PermissionState | undefined> => {
@@ -269,12 +307,16 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
     return { name, folder: folderIn(made) };
   },
 
-  titles: async () => {
+  projects: async () => {
     const projects: FileSystemDirectoryHandle[] = [];
     for await (const entry of folder.values()) if (entry.kind === 'directory') projects.push(entry);
-    const found = await Promise.all(projects.map((project) => titleOf(project)));
-    return found.filter((title): title is string => title !== undefined);
+    const found = await Promise.all(
+      projects.map(async (project) => ({ name: project.name, title: await titleOf(project) })),
+    );
+    return found.filter((listed): listed is ListedProject => listed.title !== undefined);
   },
+
+  open: (name) => heldProjectIn(folder, name),
 });
 
 export const fileSystemFolders = (

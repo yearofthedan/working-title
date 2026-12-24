@@ -30,8 +30,10 @@ Then Your projects, in "Writing", lists "The Ferryman" and "Salt Year"
     - list:
       - listitem:
         - button "Start a project"
-      - listitem: Salt Year
-      - listitem: The Ferryman
+      - listitem:
+        - button "Salt Year"
+      - listitem:
+        - button "The Ferryman"
 ```
 
 ### Scenario: starting a project opens it under its title

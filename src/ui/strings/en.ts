@@ -44,6 +44,18 @@ export const en = {
     inFolder: (folder: string) => `In ${folder}`,
     none: 'No projects yet.',
     startAProject: 'Start a project',
+    couldNotOpen: (title: string) =>
+      `working-title couldn’t open ${title}. Check that its folder is still in this one.`,
+  },
+
+  openedFromTheFolder: {
+    name: 'Opened from your folder',
+    leftOut: (title: string, paths: readonly string[]) =>
+      paths.length === 1
+        ? `working-title couldn’t open 1 file in ${title}’s folder: ${paths[0]}. It’s left as it is.`
+        : `working-title couldn’t open ${paths.length} files in ${title}’s folder: ${paths.join(', ')}. They’re left as they are.`,
+    rehomed: (name: string, children: number, child: string, lost: string) =>
+      `${name} holds ${children} ${child.toLowerCase()} whose ${lost.toLowerCase()}’s file wasn’t in the folder.`,
   },
 
   startAProject: {

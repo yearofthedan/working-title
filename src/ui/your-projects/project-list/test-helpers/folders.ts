@@ -10,9 +10,10 @@ export const aProjectFolder: ProjectFolder = {
 
 export const aProjectsFolder = (over: Partial<ProjectsFolder> = {}): ProjectsFolder => ({
   name: theProjectsFolderName,
-  titles: [],
+  projects: [],
   nameFor: (title) => Promise.resolve(title === '' ? untitledProjectTitle : title),
   start: (title) =>
     Promise.resolve({ name: title === '' ? untitledProjectTitle : title, folder: aProjectFolder }),
+  open: () => Promise.resolve(undefined),
   ...over,
 });
