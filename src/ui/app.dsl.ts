@@ -12,6 +12,7 @@ import {
 import {
   aHeadingAddedToThePieceFile,
   thePieceFileChangedToRead,
+  thePieceFileReplacedWith,
   theProjectsFolder,
 } from './test-helpers/folders';
 import { settleTheWriting } from './test-helpers/settling';
@@ -58,6 +59,7 @@ export interface Staged {
   hasStartedAProjectTitled(title: string): Promise<void>;
   hasStartedAProjectTitledWithTwoBeats(title: string): Promise<void>;
   hasReloadedTheApp(): Promise<void>;
+  hasClearedTheBrowsersData(): Promise<void>;
 }
 
 const theFerryman = 'The Ferryman';
@@ -84,6 +86,7 @@ const nothingStaged: Staged = {
   hasStartedAProjectTitled: refuses,
   hasStartedAProjectTitledWithTwoBeats: refuses,
   hasReloadedTheApp: refuses,
+  hasClearedTheBrowsersData: refuses,
 };
 
 export const appWriterOn = (
@@ -109,11 +112,11 @@ export const appSeesOn = (driver: Driver): AppSees => ({
     const nodes = nodesIn(await driver.tree());
     const region = nodes.find((node) => node.role === 'region' && node.name === `In ${folder}`);
     if (region === undefined) throw new Error(`the page holds no region "In ${folder}"`);
-    const items = nodesIn(region.children).filter((node) => node.role === 'listitem');
+    const rows = nodesIn(region.children).filter((node) => node.role === 'button');
     for (const title of titles) {
-      if (!items.some((item) => item.text === title)) {
+      if (!rows.some((row) => row.name === title)) {
         throw new Error(
-          `the region "In ${folder}" does not list ${JSON.stringify(title)}; it lists ${items.map((item) => JSON.stringify(item.text ?? '')).join(', ')}`,
+          `the region "In ${folder}" does not list ${JSON.stringify(title)}; it lists ${rows.map((row) => JSON.stringify(row.name ?? '')).join(', ')}`,
         );
       }
     }
@@ -260,6 +263,14 @@ export const appSteps = (
     'the writer chooses "{choice}"': ({ choice }) => choosing(choice),
     'then "{choice}"': ({ choice }) => choosing(choice),
     'the writer reloads the app': () => staged.hasReloadedTheApp(),
+    "the browser's data has since been cleared": () => staged.hasClearedTheBrowsersData(),
+    'the writer opens "{title}" from Your projects': async ({ title }) => {
+      await writer.opensTheProject(title);
+      await settleTheWriting();
+    },
+    'beat 2\'s file has since been replaced outside the app with "{text}"': async ({ text }) => {
+      await thePieceFileReplacedWith(theFerryman, theBeatDirectory, theSecondBeat, text);
+    },
     'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
     'Your projects, in "{folder}", lists "{first}" and "{second}"': ({ folder, first, second }) =>
       sees.yourProjectsList(folder, [first, second]),

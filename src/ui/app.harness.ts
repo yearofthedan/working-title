@@ -7,7 +7,7 @@ import { aHandleStore } from '../test-helpers/folders/handles';
 import { thePage } from '../test-helpers/staging/staging';
 import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
-import { onADrivenClock } from './test-helpers/settling';
+import { onADrivenClock, settleTheWriting } from './test-helpers/settling';
 import { type NewVersion } from './notification/notification.dom';
 import {
   appSeesOn,
@@ -65,6 +65,10 @@ const settlingOnTheProject = (writer: AppWriter): AppWriter => ({
     await writer.startsAProjectWithNoTitle();
     await theProjectIsDrawn('Untitled project');
   },
+  opensTheProject: async (title) => {
+    await writer.opensTheProject(title);
+    await theProjectIsDrawn(title);
+  },
 });
 
 const stagedTheWritersMachine = (
@@ -74,6 +78,7 @@ const stagedTheWritersMachine = (
     readonly at: (...segments: readonly string[]) => void;
     readonly stage: (width: number, on: Staging) => Promise<void>;
     readonly reload: () => Promise<void>;
+    readonly clear: () => Promise<void>;
   },
 ): Staged => {
   const stage = async (on: Staging): Promise<void> => {
@@ -107,6 +112,10 @@ const stagedTheWritersMachine = (
       await writer.addsUnder('the story', 'beat');
     },
     hasReloadedTheApp: () => stages.reload(),
+    hasClearedTheBrowsersData: async () => {
+      await settleTheWriting();
+      await stages.clear();
+    },
     choosesTheFolderNamed: async (name) => {
       stages.at(name);
       await writer.choosesAFolder();
@@ -127,7 +136,7 @@ const stagedTheWritersMachine = (
 
 export const appScenarioHarness = (driver: Driver) => {
   const path: string[] = [theProjectsFolderName];
-  const handles = aHandleStore();
+  let handles = aHandleStore();
   const where = (): readonly string[] => path;
   const at = (...segments: readonly string[]): void => {
     path.splice(0, path.length, ...segments);
@@ -136,6 +145,13 @@ export const appScenarioHarness = (driver: Driver) => {
     stagingTheAppAt(where, width, { ...on, handles });
   const reopen = (): Promise<void> =>
     reopenTheApp(aPickerGivingWhatIsStaged(where), onADrivenClock({ handles }));
+  const clear = (): Promise<void> => {
+    handles = aHandleStore();
+    return reopenTheApp(
+      aPickerGivingWhatIsStaged(where),
+      onADrivenClock({ handles, store: inMemory() }),
+    );
+  };
   const writer = appWriterOn(
     driver,
     {
@@ -158,7 +174,7 @@ export const appScenarioHarness = (driver: Driver) => {
     reopen,
     writer: settling,
     sees: appSeesOn(driver),
-    staged: stagedTheWritersMachine(driver, settling, { at, stage, reload: reopen }),
+    staged: stagedTheWritersMachine(driver, settling, { at, stage, reload: reopen, clear }),
   };
 };
 

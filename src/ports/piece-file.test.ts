@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { PieceDocument } from './projects-folder';
-import { digestOf, facetsIn, pieceFileText } from './piece-file';
+import { digestOf, facetsIn, headerIn, pieceFileText } from './piece-file';
 
 const theFrontmatter =
   '---\nid: "a beat"\ndefinition: "beat"\nparent: "the story"\norder: 2\n---\n';
@@ -167,5 +167,38 @@ describe('the digest of a piece’s text', () => {
     expect(await digestOf('Maren rows out')).toBe(
       'c059ac452e9fcd2ba73a74075fd9921092c116e90232d69ac851dc438f2182d3',
     );
+  });
+});
+
+describe('the header read back from a piece file', () => {
+  it('reads the frontmatter the app writes', () => {
+    expect(headerIn(pieceFileText(aPiece()))).toEqual({
+      id: 'a beat',
+      definition: 'beat',
+      parent: 'the story',
+      order: 2,
+    });
+  });
+
+  it('reads the root, which has no parent', () => {
+    expect(headerIn(pieceFileText(aPiece({ parent: null })))?.parent).toBeNull();
+  });
+
+  it('reads a file saved with Windows line endings', () => {
+    expect(headerIn(pieceFileText(aPiece()).replace(/\n/g, '\r\n'))?.id).toBe('a beat');
+  });
+
+  it.each([
+    ['no frontmatter', '## One-sentence summary\nMaren rows out\n'],
+    ['an ID that is not quoted', theFrontmatter.replace('"a beat"', 'a beat')],
+    ['an empty ID', theFrontmatter.replace('"a beat"', '""')],
+    ['a parent that is a number', theFrontmatter.replace('"the story"', '3')],
+    ['an order that is not a number', theFrontmatter.replace('order: 2', 'order: two')],
+    [
+      'a line out of place',
+      theFrontmatter.replace('definition: "beat"\n', '') + 'definition: "beat"\n',
+    ],
+  ])('reads nothing from a file with %s', (_, text) => {
+    expect(headerIn(text)).toBeUndefined();
   });
 });

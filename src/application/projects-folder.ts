@@ -3,6 +3,7 @@ import type {
   ProjectsFolder as PortProjectsFolder,
   ProjectsFolderChooser as PortProjectsFolderChooser,
 } from '../ports/projects-folder';
+import type { FolderContents } from './restore/restore';
 
 export interface ProjectFolder {
   write(piece: PieceDocument, ours: readonly string[]): Promise<string>;
@@ -15,11 +16,21 @@ export interface StartedProject {
   readonly folder: ProjectFolder;
 }
 
+export interface ListedProject {
+  readonly title: string;
+  readonly name: string;
+}
+
+export interface HeldProject extends FolderContents {
+  readonly folder: ProjectFolder;
+}
+
 export interface ProjectsFolder {
   readonly name: string;
-  readonly titles: readonly string[];
+  readonly projects: readonly ListedProject[];
   nameFor(title: string): Promise<string | undefined>;
   start(title: string): Promise<StartedProject>;
+  open(name: string): Promise<HeldProject | undefined>;
 }
 
 export type FolderChoice =
@@ -35,12 +46,13 @@ export interface FolderChooser {
 
 export const folderOf = (
   folder: PortProjectsFolder,
-  titles: readonly string[],
+  projects: readonly ListedProject[],
 ): ProjectsFolder => ({
   name: folder.name,
-  titles,
+  projects,
   nameFor: (title) => folder.freeNameFor(title).catch(() => undefined),
   start: (title) => folder.start(title),
+  open: (name) => folder.open(name).catch(() => undefined),
 });
 
 export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser => ({
@@ -60,12 +72,12 @@ export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser
       return { kind: 'failed' };
     }
     if (ownTitle !== undefined) return { kind: 'own', title: ownTitle };
-    let titles: readonly string[];
+    let projects: readonly ListedProject[];
     try {
-      titles = await chosen.titles();
+      projects = await chosen.projects();
     } catch {
       return { kind: 'failed' };
     }
-    return { kind: 'chosen', folder: folderOf(chosen, titles) };
+    return { kind: 'chosen', folder: folderOf(chosen, projects) };
   },
 });

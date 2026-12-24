@@ -6,7 +6,12 @@ import {
 import { folderHandles } from './adapters/folder-handles';
 import { projectStore } from './adapters/local-storage-project-store';
 import type { Timer } from './application/folder-writer';
-import { openProject, startProject, type OpenProject } from './application/project';
+import {
+  openFromItsFolder,
+  openProject,
+  startProject,
+  type OpenProject,
+} from './application/project';
 import { folderChooser } from './application/projects-folder';
 import { realTimer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
@@ -15,7 +20,9 @@ import type { HeldFolder } from './ports/projects-folder';
 import type { ProjectStore } from './ports/project-store';
 import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
+import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
+import { strings } from './ui/strings/strings';
 import { renderYourProjects } from './ui/your-projects/your-projects.dom';
 
 export interface StartUp {
@@ -141,6 +148,28 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     start: async (title, started) => {
       const opened = await startProject(snowflakeExtended, store, title, started, undefined, timer);
       await showTheProject(opened, true);
+    },
+    open: async (folder, listed) => {
+      const held = await folder.open(listed.name);
+      if (held === undefined) return false;
+      const restored = await openFromItsFolder(
+        snowflakeExtended,
+        store,
+        held,
+        Object.values(strings.changedFile.labels),
+        undefined,
+        timer,
+      );
+      if (restored === undefined) return false;
+      connection = renderOpenedFromTheFolder(
+        restored.opened.title,
+        restored.folder,
+        restored.unopened,
+        restored.rehomed,
+      );
+      await showTheProject(restored.opened);
+      heading?.after(...linesBelowTheHeading());
+      return true;
     },
   });
 

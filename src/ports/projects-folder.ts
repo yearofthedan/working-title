@@ -23,12 +23,33 @@ export interface StartedProject {
   readonly folder: ProjectFolder;
 }
 
+export interface ListedProject {
+  readonly title: string;
+  readonly name: string;
+}
+
+export interface FolderFile {
+  readonly directory: string;
+  readonly name: string;
+  readonly blob: Blob;
+}
+
+export interface HeldProject {
+  readonly name: string;
+  readonly title: string;
+  readonly method: string;
+  readonly version: number | undefined;
+  readonly files: readonly FolderFile[];
+  readonly folder: ProjectFolder;
+}
+
 export interface ProjectsFolder {
   readonly name: string;
   ownTitle(): Promise<string | undefined>;
   freeNameFor(title: string): Promise<string>;
   start(title: string): Promise<StartedProject>;
-  titles(): Promise<readonly string[]>;
+  projects(): Promise<readonly ListedProject[]>;
+  open(name: string): Promise<HeldProject | undefined>;
 }
 
 export interface ProjectsFolderChooser {

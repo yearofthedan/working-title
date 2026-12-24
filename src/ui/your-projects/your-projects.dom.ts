@@ -1,5 +1,6 @@
 import type {
   FolderChooser,
+  ListedProject,
   ProjectsFolder,
   StartedProject,
 } from '../../application/projects-folder';
@@ -13,6 +14,7 @@ export interface YourProjectsHooks {
   readonly chooser: FolderChooser;
   readonly showingYourProjects: (draw: () => void) => Promise<void>;
   readonly start: (title: string, started: StartedProject) => Promise<void>;
+  readonly open: (folder: ProjectsFolder, project: ListedProject) => Promise<boolean>;
 }
 
 export interface YourProjects {
@@ -29,7 +31,13 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
   const name = heading.querySelector('h1')!;
 
   const showTheList = (folder: ProjectsFolder): void => {
-    element.replaceChildren(renderProjectList({ folder, start: hooks.start }).element);
+    element.replaceChildren(
+      renderProjectList({
+        folder,
+        start: hooks.start,
+        open: (project) => hooks.open(folder, project),
+      }).element,
+    );
   };
 
   element.replaceChildren(

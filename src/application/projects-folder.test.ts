@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type {
+  ListedProject,
   ProjectFolder,
   ProjectsFolder,
   ProjectsFolderChooser,
@@ -18,7 +19,8 @@ const portFolder = (overrides: Partial<ProjectsFolder> = {}): ProjectsFolder => 
   ownTitle: async () => undefined,
   freeNameFor: async (title) => title,
   start: async (title) => ({ name: title, folder: aFolder }),
-  titles: async () => [],
+  projects: async () => [],
+  open: async () => undefined,
   ...overrides,
 });
 
@@ -89,24 +91,27 @@ describe('choosing a folder', () => {
     expect(choice.folder.name).toBe('Novels');
   });
 
-  it('gives the chosen folder the titles of the projects in it', async () => {
-    const titles = ['Salt Year', 'The Ferryman'];
-    const chosen = portFolder({ titles: async () => titles });
+  it('gives the chosen folder the projects in it', async () => {
+    const listed = [
+      { title: 'Salt Year', name: 'Salt Year' },
+      { title: 'The Ferryman', name: 'Ferry' },
+    ];
+    const chosen = portFolder({ projects: async () => listed });
 
     const choice = await folderChooser(portChooser({ choose: async () => chosen })).choose();
 
     expect(choice.kind).toBe('chosen');
     if (choice.kind !== 'chosen') return;
-    expect(choice.folder.titles).toEqual(titles);
+    expect(choice.folder.projects).toEqual(listed);
   });
 
   it('reports a failure when the chosen folder cannot be listed', async () => {
-    const titles = async (): Promise<readonly string[]> => {
+    const projects = async (): Promise<readonly ListedProject[]> => {
       throw new Error('the folder went away');
     };
 
     const choice = await folderChooser(
-      portChooser({ choose: async () => portFolder({ titles }) }),
+      portChooser({ choose: async () => portFolder({ projects }) }),
     ).choose();
 
     expect(choice).toEqual({ kind: 'failed' });
@@ -118,11 +123,32 @@ describe('a folder', () => {
     expect(folderOf(portFolder({ name: 'Novels' }), []).name).toBe('Novels');
   });
 
-  it('carries the titles it was given', () => {
-    expect(folderOf(portFolder(), ['Salt Year', 'The Ferryman']).titles).toEqual([
-      'Salt Year',
-      'The Ferryman',
-    ]);
+  it('carries the projects it was given', () => {
+    const listed = [{ title: 'The Ferryman', name: 'Ferry' }];
+
+    expect(folderOf(portFolder(), listed).projects).toEqual(listed);
+  });
+
+  it('opens a project through the port folder', async () => {
+    const held = {
+      name: 'Ferry',
+      title: 'The Ferryman',
+      method: 'snowflake-extended',
+      version: 2,
+      files: [],
+      folder: aFolder,
+    };
+    const folder = folderOf(portFolder({ open: async (name) => ({ ...held, name }) }), []);
+
+    expect(await folder.open('Ferry')).toEqual(held);
+  });
+
+  it('gives nothing when opening rejects', async () => {
+    const open = async (): Promise<undefined> => {
+      throw new Error('the folder went away');
+    };
+
+    expect(await folderOf(portFolder({ open }), []).open('Ferry')).toBeUndefined();
   });
 
   it("gives the port folder's free name", async () => {

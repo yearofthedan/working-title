@@ -5,12 +5,13 @@ import { theNameReads, thePauseBeforeReading } from './start-a-project';
 
 const aFolderCounting = (asked: string[]): ProjectsFolder => ({
   name: 'Writing',
-  titles: [],
+  projects: [],
   nameFor: (title) => {
     asked.push(title);
     return Promise.resolve(title === '' ? 'Untitled project' : title);
   },
   start: (title) => Promise.resolve({ name: title, folder: aProjectFolder }),
+  open: () => Promise.resolve(undefined),
 });
 
 afterEach(() => {
