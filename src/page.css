@@ -65,6 +65,14 @@ body > [role='status'] {
   color: var(--color-text-muted);
 }
 
+body > [role='status'] p {
+  margin: 0;
+}
+
+body > [role='status'] p + p {
+  margin-top: var(--space-1);
+}
+
 body > header [role='status'] {
   margin: 0;
   font-size: var(--text-small);

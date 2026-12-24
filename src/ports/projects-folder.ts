@@ -35,3 +35,15 @@ export interface ProjectsFolderChooser {
   readonly canChoose: boolean;
   choose(): Promise<ProjectsFolder | undefined>;
 }
+
+export type Reconnected =
+  | { readonly kind: 'connected'; readonly folder: ProjectFolder }
+  | { readonly kind: 'refused' }
+  | { readonly kind: 'unanswered' }
+  | { readonly kind: 'missing' };
+
+export type HeldFolder =
+  | { readonly kind: 'connected'; readonly folder: ProjectFolder }
+  | { readonly kind: 'disconnected'; reconnect(): Promise<Reconnected> }
+  | { readonly kind: 'refused' }
+  | { readonly kind: 'missing' };

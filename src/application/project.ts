@@ -64,14 +64,17 @@ export interface OpenProject {
   readonly watchChanges: (listener: () => void) => () => void;
   readonly keepMine: (pieceId: string, label: string) => Promise<string | undefined>;
   readonly useTheFiles: (pieceId: string, label: string) => Promise<string | undefined>;
+  readonly connect: (folder: ProjectFolder) => void;
 }
 
 interface Opened {
   readonly method: Method;
   readonly store: ProjectStore;
-  readonly folder?: ProjectFolder;
+  folder?: ProjectFolder;
   readonly newId: () => string;
+  readonly timer: Timer;
   readonly settling: Map<string, Promise<string | undefined>>;
+  readonly watching: Map<() => void, () => void>;
   writing?: FolderWriter;
   project: Project;
 }
@@ -272,10 +275,37 @@ const settle = (
   return one.finally(() => opened.settling.delete(pieceId));
 };
 
+const watchingTheWriter = (opened: Opened, listener: () => void): void => {
+  opened.watching.set(listener, opened.writing?.watchChanges(listener) ?? (() => undefined));
+};
+
+const connecting = (opened: Opened, folder: ProjectFolder): void => {
+  if (opened.writing !== undefined) return;
+  opened.folder = folder;
+  const writing = folderWriter({
+    method: opened.method,
+    folder,
+    project: () => opened.project,
+    record: async (change: WriteChange) => {
+      opened.project = recorded(opened.project, change.pieceId, change);
+      await opened.store.save(opened.project);
+    },
+    timer: opened.timer,
+  });
+  opened.writing = writing;
+  for (const listener of opened.watching.keys()) watchingTheWriter(opened, listener);
+  for (const piece of opened.project.pieces) {
+    writing.changed(piece.id);
+    writing.observe(piece.id);
+  }
+};
+
 const projectOf = (opened: Opened): OpenProject => ({
   title: opened.project.title,
   root: listed(opened.project, opened.method),
-  folder: opened.folder,
+  get folder() {
+    return opened.folder;
+  },
   stateOf: (pieceId) => opened.writing?.stateOf(pieceId) ?? 'written',
   settled: () => opened.writing?.settled() ?? Promise.resolve(),
 
@@ -302,9 +332,16 @@ const projectOf = (opened: Opened): OpenProject => ({
   },
 
   changes: () => changedPieces(opened),
-  watchChanges: (listener) => opened.writing?.watchChanges(listener) ?? (() => undefined),
+  watchChanges: (listener) => {
+    watchingTheWriter(opened, listener);
+    return () => {
+      opened.watching.get(listener)?.();
+      opened.watching.delete(listener);
+    };
+  },
   keepMine: (pieceId, label) => settle(opened, pieceId, 'mine', label),
   useTheFiles: (pieceId, label) => settle(opened, pieceId, 'file', label),
+  connect: (folder) => connecting(opened, folder),
 });
 
 export const openProject = async (
@@ -317,31 +354,14 @@ export const openProject = async (
   const opened: Opened = {
     method,
     store,
-    folder,
     newId,
+    timer,
     settling: new Map(),
+    watching: new Map(),
     project: (await store.load()) ?? newProject(method, newId),
   };
-  if (folder !== undefined) {
-    opened.writing = folderWriter({
-      method,
-      folder,
-      project: () => opened.project,
-      record: async (change: WriteChange) => {
-        opened.project = recorded(opened.project, change.pieceId, change);
-        await store.save(opened.project);
-      },
-      timer,
-    });
-  }
-  const project = projectOf(opened);
-  if (opened.writing !== undefined) {
-    for (const piece of opened.project.pieces) {
-      opened.writing.changed(piece.id);
-      opened.writing.observe(piece.id);
-    }
-  }
-  return project;
+  if (folder !== undefined) connecting(opened, folder);
+  return projectOf(opened);
 };
 
 export const startProject = async (

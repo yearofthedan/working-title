@@ -59,12 +59,20 @@ export const aPickerGivingWhatIsStaged = (path: () => readonly string[]): Direct
   showDirectoryPicker: () => theFolderAt(path()),
 });
 
-export const aPickerGivingAFolderThatRefusesToBeWrittenIn = (
+export const aPickerGivingAFolderTheBrowserAsksAbout = (
   path: () => readonly string[],
+  answer: PermissionState = 'prompt',
 ): DirectoryPicker => ({
   showDirectoryPicker: async () => {
     const projects = await theFolderAt(path());
-    Object.defineProperty(projects, 'queryPermission', { value: async () => 'prompt' });
+    let state: PermissionState = 'prompt';
+    Object.defineProperty(projects, 'queryPermission', { value: async () => state });
+    Object.defineProperty(projects, 'requestPermission', {
+      value: async () => {
+        state = answer;
+        return answer;
+      },
+    });
     return projects;
   },
 });

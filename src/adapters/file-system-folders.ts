@@ -1,10 +1,12 @@
 import type { Method, Project } from '../domain/project';
 import {
   FolderFileNotOurs,
+  type HeldFolder,
   type PieceDocument,
   type ProjectFolder,
   type ProjectsFolder,
   type ProjectsFolderChooser,
+  type Reconnected,
 } from '../ports/projects-folder';
 import { folderNameFor } from '../domain/folder-name';
 import type { FolderHandles } from '../ports/folder-handles';
@@ -19,6 +21,10 @@ declare global {
   interface FileSystemHandle {
     // workaround: typescript 7.0.2's lib.dom has no FileSystemHandle.queryPermission, though Chromium implements it; remove when lib.dom declares it.
     queryPermission?(descriptor?: {
+      readonly mode?: 'read' | 'readwrite';
+    }): Promise<PermissionState>;
+    // workaround: as for queryPermission, lib.dom has no FileSystemHandle.requestPermission; remove when lib.dom declares it.
+    requestPermission?(descriptor?: {
       readonly mode?: 'read' | 'readwrite';
     }): Promise<PermissionState>;
   }
@@ -187,24 +193,24 @@ const folderIn = (made: FileSystemDirectoryHandle): ProjectFolder => ({
   keepCopy: (directory, stem, label, content) => keepCopy(made, directory, stem, label, content),
 });
 
-const mayWriteIn = async (folder: FileSystemDirectoryHandle): Promise<boolean> => {
+const permissionIn = async (
+  ask: () => Promise<PermissionState> | undefined,
+): Promise<PermissionState | undefined> => {
   try {
-    return (await folder.queryPermission?.({ mode: 'readwrite' })) === 'granted';
+    return await ask();
   } catch {
-    return false;
+    return 'denied';
   }
 };
 
-export const heldProjectFolder = async (
-  handles: FolderHandles,
+const theProjectIn = async (
+  projects: FileSystemDirectoryHandle,
   project: Project,
+  folder: string,
 ): Promise<ProjectFolder | undefined> => {
-  if (project.folder === undefined) return undefined;
-  const projects = await handles.get();
-  if (projects === undefined || !(await mayWriteIn(projects))) return undefined;
   let made: FileSystemDirectoryHandle;
   try {
-    made = await projects.getDirectoryHandle(project.folder);
+    made = await projects.getDirectoryHandle(folder);
   } catch {
     return undefined;
   }
@@ -213,6 +219,36 @@ export const heldProjectFolder = async (
     return undefined;
   }
   return folderIn(made);
+};
+
+const reconnecting = async (
+  projects: FileSystemDirectoryHandle,
+  project: Project,
+  folder: string,
+): Promise<Reconnected> => {
+  const answer = await permissionIn(() => projects.requestPermission?.({ mode: 'readwrite' }));
+  if (answer === 'prompt') return { kind: 'unanswered' };
+  if (answer !== 'granted') return { kind: 'refused' };
+  const found = await theProjectIn(projects, project, folder);
+  return found === undefined ? { kind: 'missing' } : { kind: 'connected', folder: found };
+};
+
+export const heldProjectFolder = async (
+  handles: FolderHandles,
+  project: Project,
+): Promise<HeldFolder> => {
+  const folder = project.folder;
+  if (folder === undefined) return { kind: 'missing' };
+  const projects = await handles.get();
+  if (projects === undefined) return { kind: 'missing' };
+  const permission = await permissionIn(() => projects.queryPermission?.({ mode: 'readwrite' }));
+  if (permission === 'prompt') {
+    return { kind: 'disconnected', reconnect: () => reconnecting(projects, project, folder) };
+  }
+  if (permission === 'denied') return { kind: 'refused' };
+  if (permission === undefined) return { kind: 'missing' };
+  const found = await theProjectIn(projects, project, folder);
+  return found === undefined ? { kind: 'missing' } : { kind: 'connected', folder: found };
 };
 
 const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): ProjectsFolder => ({

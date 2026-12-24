@@ -9,6 +9,17 @@ export const en = {
     reload: 'Reload',
   },
 
+  folderConnection: {
+    name: 'Your folder',
+    notConnected: (title: string) =>
+      `${title}’s folder isn’t connected. Your changes are kept in this browser until you reconnect it.`,
+    reconnect: 'Reconnect…',
+    browserWillAsk:
+      'Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.',
+    refused: (title: string) =>
+      `You didn’t allow working-title to edit ${title}’s folder, so your changes are kept in this browser. Close working-title and open it again to reconnect.`,
+  },
+
   project: {
     untitledTitle: 'Untitled project',
     whereYouAre: 'Where you are',

@@ -16,6 +16,10 @@ import {
 } from './test-helpers/folders';
 import { settleTheWriting } from './test-helpers/settling';
 import {
+  folderConnectionWriterOn,
+  type FolderConnectionWriter,
+} from './folder-connection/folder-connection.dsl';
+import {
   projectSeesOn,
   projectSteps,
   projectWriterOn,
@@ -30,7 +34,7 @@ import {
   type YourProjectsWriter,
 } from './your-projects/your-projects.dsl';
 
-export interface AppWriter extends ProjectWriter, YourProjectsWriter {}
+export interface AppWriter extends ProjectWriter, YourProjectsWriter, FolderConnectionWriter {}
 
 export interface AppSees extends ProjectSees, YourProjectsSees {
   yourProjectsIn(folder: string): Promise<Evidence>;
@@ -89,6 +93,7 @@ export const appWriterOn = (
 ): AppWriter => ({
   ...projectWriterOn(driver, opening, startFrom),
   ...yourProjectsWriterOn(driver),
+  ...folderConnectionWriterOn(driver),
 });
 
 export const appSeesOn = (driver: Driver): AppSees => ({

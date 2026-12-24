@@ -522,6 +522,36 @@ describe('writing the pieces as the writer works', () => {
   });
 });
 
+describe('connecting a folder to an open project', () => {
+  it('writes every piece into it, holding what was typed before it was connected', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), undefined, timer);
+    await opened.elaborate('id-2', 'title', 'typed while the folder was away');
+
+    opened.connect(folder.folder);
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+
+    expect(folder.files.get('item/Item 1.md')).toContain('typed while the folder was away');
+    expect(opened.folder).toBe(folder.folder);
+  });
+
+  it('keeps writing into the first folder where a second is connected', async () => {
+    const timer = aFakeTimer();
+    const first = aFakeFolder(timer);
+    const second = aFakeFolder(timer);
+    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), first.folder, timer);
+
+    opened.connect(second.folder);
+    timer.advance(2000);
+    await vi.waitFor(() => expect(first.writes).toHaveLength(3));
+
+    expect(second.writes).toEqual([]);
+    expect(opened.folder).toBe(first.folder);
+  });
+});
+
 describe('a piece’s file changed outside the app', () => {
   const theFileKey = 'item/Item 1.md';
   const theFolderCopy = 'item/Item 1 (from the folder).md';
@@ -1087,6 +1117,51 @@ describe('a piece’s file changed outside the app', () => {
 
     expect(opened.changes()).toMatchObject([{ id: 'id-2', name: 'Item 1', usable: true }]);
     expect(opened.changes()[0]?.text).toContain('the file says this');
+  });
+
+  it('tells a listener that watched before the folder was connected of a file changed outside the app', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = copyingStore();
+    await writtenByTheApp(folder, timer, store);
+    folder.files.set(
+      theFileKey,
+      theFileOf(folder).replace('the app wrote this', 'the file says this'),
+    );
+    const opened = await openProject(toyMethod, store, ids(), undefined, timer);
+    let told = 0;
+    opened.watchChanges(() => {
+      told += 1;
+    });
+
+    opened.connect(folder.folder);
+    await opened.settled();
+
+    expect(opened.changes().map(({ id }) => id)).toEqual(['id-2']);
+    expect(told).toBeGreaterThan(0);
+  });
+
+  it('stops telling a listener that stopped before the folder was connected', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = copyingStore();
+    await writtenByTheApp(folder, timer, store);
+    folder.files.set(
+      theFileKey,
+      theFileOf(folder).replace('the app wrote this', 'the file says this'),
+    );
+    const opened = await openProject(toyMethod, store, ids(), undefined, timer);
+    let told = 0;
+    const stop = opened.watchChanges(() => {
+      told += 1;
+    });
+
+    stop();
+    opened.connect(folder.folder);
+    await opened.settled();
+
+    expect(opened.changes().map(({ id }) => id)).toEqual(['id-2']);
+    expect(told).toBe(0);
   });
 
   it('tells a listener when the changed piece settles, and stops when it is asked to', async () => {
