@@ -48,7 +48,7 @@ describe('choosing where the projects are kept', () => {
 
     await expect
       .element(whereTheProjectsAreKept().refusal)
-      .toHaveTextContent("working-title couldn't open that folder. Try another one.");
+      .toHaveTextContent('Couldn’t open that folder. Try another one.');
     await expect.element(whereTheProjectsAreKept().chooseAFolder).toBeInTheDocument();
   });
 
@@ -146,7 +146,7 @@ describe('choosing the projects folder again', () => {
 
     await expect
       .element(choosingAgain().refusal)
-      .toHaveTextContent("working-title couldn't open that folder. Try another one.");
+      .toHaveTextContent('Couldn’t open that folder. Try another one.');
     await expect.element(choosingAgain().chooseAFolder).toBeInTheDocument();
   });
 });

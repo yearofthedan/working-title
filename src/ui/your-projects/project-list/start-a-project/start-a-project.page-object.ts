@@ -4,7 +4,7 @@ export const theStartRow = () => {
   const row = browser.page.getByElement('form');
   return {
     row,
-    said: row.getByText(/(will make|made) a folder named/),
+    said: row.getByText(/(will be|was) made in/),
     title: row.getByLabelText('Title', { exact: true }),
     startProject: row.getByRole('button', {
       name: 'Start project',

@@ -12,7 +12,7 @@ const notConnected = (title: string): string =>
   'Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.';
 
 const refused =
-  'You didn’t allow working-title to edit The Ferryman’s folder, so your changes are kept in this browser. Close working-title and open it again to reconnect.';
+  'Editing The Ferryman’s folder wasn’t allowed, so your changes are kept in this browser. Close the app and open it again to reconnect.';
 
 const answering = (
   ...answers: Reconnecting[]

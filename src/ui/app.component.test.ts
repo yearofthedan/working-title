@@ -376,7 +376,7 @@ describe('the folder the app kept', () => {
     await expect
       .element(theFolderConnection().line)
       .toHaveTextContent(
-        'You didn’t allow working-title to edit The Ferryman’s folder, so your changes are kept in this browser. Close working-title and open it again to reconnect.',
+        'Editing The Ferryman’s folder wasn’t allowed, so your changes are kept in this browser. Close the app and open it again to reconnect.',
       );
     await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
   });
@@ -553,9 +553,7 @@ describe('going back to Your projects', () => {
 
     await expect
       .element(yourProjects().connection.line)
-      .toHaveTextContent(
-        'working-title has no projects folder, so only the projects kept in this browser are listed.',
-      );
+      .toHaveTextContent('No projects folder. Only the projects kept in this browser are listed.');
     await expect.element(theBrowsersProjects().project('The Ferryman')).toBeInTheDocument();
   });
 

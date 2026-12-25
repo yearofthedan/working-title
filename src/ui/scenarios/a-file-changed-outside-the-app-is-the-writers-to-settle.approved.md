@@ -128,13 +128,13 @@ When the writer chooses "Compare"
 Then the app shows the file's text, with "## Ideas", under "In your folder"
 - complementary "Beat 2":
   - group "In your folder": "--- id: \"placeholder_id_1\" definition: \"beat\" parent: \"placeholder_id_2\" order: 1 --- ## One-sentence summary ## Paragraph ## Page ## Ideas"
-And the app says "working-title can’t use this file as it’s laid out. Copy what you need into the piece."
+And the app says "This file’s layout can’t be used. Copy what you need into the piece."
 - banner:
   - status:
     - text: Beat 2’s file in your folder has changed.
     - button "Compare"
 - complementary "Beat 2":
-  - status: working-title can’t use this file as it’s laid out. Copy what you need into the piece.
+  - status: This file’s layout can’t be used. Copy what you need into the piece.
 And the app offers "Keep mine" and no "Use the file’s"
 - complementary "Beat 2":
   - heading "Beat 2" [level=2]
@@ -142,7 +142,7 @@ And the app offers "Keep mine" and no "Use the file’s"
   - heading "In your folder" [level=3]
   - group "In your folder": "--- id: \"placeholder_id_1\" definition: \"beat\" parent: \"placeholder_id_2\" order: 1 --- ## One-sentence summary ## Paragraph ## Page ## Ideas"
   - button "Keep mine"
-  - status: working-title can’t use this file as it’s laid out. Copy what you need into the piece.
+  - status: This file’s layout can’t be used. Copy what you need into the piece.
   - text: One-sentence summary
   - textbox "One-sentence summary": Maren hides the log
   - text: Paragraph
