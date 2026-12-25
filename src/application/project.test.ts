@@ -5,7 +5,7 @@ import type { ProjectStore } from '../ports/project-store';
 import { aFakeFolder, type FakeFolder } from '../test-helpers/folders/fake-folder';
 import { aFakeTimer, type FakeTimer } from '../test-helpers/folders/fake-timer';
 import { ids } from '../test-helpers/seed/ids';
-import { aProject, beat, story } from '../test-helpers/seed/seed';
+import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
 import { pieceFileText } from '../ports/piece-file';
 import { openFromItsFolder, openProject, startProject, type OpenProject } from './project';
@@ -23,6 +23,7 @@ const names = ['Item 1', 'Item 2'];
 const typed = 'a title with "quotes" and a line\nbreak';
 
 const storeOf = (project?: Project): ProjectStore => ({
+  ...inMemory(),
   load: async () => project,
   save: async () => undefined,
 });
@@ -56,6 +57,7 @@ const copyingStore = (): CopyingStore => {
   let refuses = false;
   let saves = 0;
   return {
+    ...inMemory(),
     saved: () => structuredClone(kept),
     saveCount: () => saves,
     refuse: () => {
@@ -189,6 +191,7 @@ describe('opening a project', () => {
 
   it('refuses to open where the store cannot read what it holds', async () => {
     const store: ProjectStore = {
+      ...inMemory(),
       load: async () => {
         throw new Error('holds something that is not a project');
       },
@@ -352,6 +355,19 @@ describe('starting a project', () => {
     );
 
     expect(store.saved()?.folder).toBe('The Ferryman 2');
+  });
+
+  it('is on screen in the browser, over the project started before it', async () => {
+    const store = inMemory();
+    await startProject(toyMethod, store, 'The Ferryman', aStartedProject, ids());
+
+    await startProject(toyMethod, store, 'Salt Road', { name: 'Salt Road', folder: aFolder });
+
+    expect((await store.load())?.title).toBe('Salt Road');
+    expect(await store.copies()).toEqual([
+      { title: 'The Ferryman', name: 'The Ferryman' },
+      { title: 'Salt Road', name: 'Salt Road' },
+    ]);
   });
 
   it('mints the story’s id when it is started with no id maker', async () => {
@@ -1322,6 +1338,7 @@ describe('opening a project from its folder', () => {
   const savingStore = (): ProjectStore & { saved(): Project | undefined } => {
     let saved: Project | undefined;
     return {
+      ...inMemory(),
       load: async () => saved,
       save: async (project) => {
         saved = project;
@@ -1356,6 +1373,17 @@ describe('opening a project from its folder', () => {
     expect(store.saved()?.folder).toBe('The Ferryman');
     expect(folder.writes).toEqual([]);
     expect(result?.opened.changes()).toEqual([]);
+  });
+
+  it('is on screen in the browser, under the folder it was opened from', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    folder.files.set('story/The story.md', theStoryFile('A ferryman learns the truth'));
+    const store = inMemory();
+
+    await openFromItsFolder(snowflakeExtended, store, heldFrom(folder), labels, ids(), timer);
+
+    expect((await store.load())?.folder).toBe('The Ferryman');
   });
 
   it('shows a file it could not read as laid out as a changed file, and writes nothing over it', async () => {

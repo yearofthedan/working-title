@@ -62,7 +62,7 @@ describe('starting the app', () => {
     const page = await thePage(1440);
     const loading = Promise.withResolvers<undefined>();
     const started = startApp(page, {
-      store: { load: () => loading.promise, save: async () => undefined },
+      store: { ...inMemory(), load: () => loading.promise },
     });
 
     await expect.element(yourProjects().heading).toHaveTextContent('working-title');

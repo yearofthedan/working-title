@@ -7,7 +7,7 @@ import { nodesIn, printing } from '../src/test-helpers/drivers/aria-tree';
 import {
   openingANewProjectOn,
   playwrightDriver,
-  projectStorageKey,
+  theFirstScreenOn,
 } from '../src/test-helpers/drivers/playwright.driver';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import { appSeesOn, type AppSees } from '../src/ui/app.dsl';
@@ -32,25 +32,37 @@ const openingOn = (page: Page): Opening => ({
   fresh: () => openingANewProjectOn(page),
   reopen: async () => {
     await page.goto('/');
+    await theFirstScreenOn(page);
   },
 });
+
+const theKeyOlderVersionsKeptTheProjectUnder = 'working-title:project';
 
 const startingFrom =
   (page: Page) =>
   async (project: SeededProject): Promise<void> => {
     await page.goto('/');
     await page.evaluate((stored) => localStorage.setItem(stored.key, stored.project), {
-      key: projectStorageKey,
-      project: JSON.stringify(project),
+      key: theKeyOlderVersionsKeptTheProjectUnder,
+      project: JSON.stringify({ ...project, folder: 'The Ferryman' }),
     });
     await page.goto('/');
+    await theFirstScreenOn(page);
   };
 
 const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
   const driver = playwrightDriver(page, treeRoot);
+  const journey = journeyOn(driver, openingOn(page), startingFrom(page));
 
   return {
-    ...journeyOn(driver, openingOn(page), startingFrom(page)),
+    ...journey,
+    addsUnder: async (piece, child) => {
+      await journey.addsUnder(piece, child);
+      await expect(async () => {
+        const current = nodesIn(await driver.tree()).find(({ current: marked }) => marked);
+        expect(current?.name?.toLowerCase()).toContain(child);
+      }).toPass();
+    },
     sees: appSeesOn(driver),
 
     contrastViolations: async () => {

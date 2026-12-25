@@ -13,11 +13,21 @@ import {
 } from './driver';
 import type { Role } from './narrowing';
 
-export const projectStorageKey = 'working-title:project';
-
 export interface PlaywrightDriver extends ReloadingDriver {
   readonly theHeading: Locator;
 }
+
+const whatOpensFirstOn = (
+  page: Page,
+): { readonly project: Locator; readonly choosing: Locator } => ({
+  project: page.getByRole('main').getByRole('group').first(),
+  choosing: page.getByRole('button', { name: 'Choose a folder…', exact: true }),
+});
+
+export const theFirstScreenOn = async (page: Page): Promise<void> => {
+  const { project, choosing } = whatOpensFirstOn(page);
+  await project.or(choosing).waitFor();
+};
 
 export const openingANewProjectOn = async (page: Page): Promise<void> => {
   await page.addInitScript(() => {
@@ -27,12 +37,10 @@ export const openingANewProjectOn = async (page: Page): Promise<void> => {
     };
   });
   await page.goto('/');
-  const project = page.getByRole('navigation', { name: 'Where you are' });
-  if ((await page.evaluate((key) => localStorage.getItem(key), projectStorageKey)) !== null) {
-    await project.waitFor();
-    return;
-  }
-  await page.getByRole('button', { name: 'Choose a folder…', exact: true }).click();
+  await theFirstScreenOn(page);
+  const { project, choosing } = whatOpensFirstOn(page);
+  if (await project.isVisible()) return;
+  await choosing.click();
   await page.getByRole('button', { name: 'Start a project', exact: true }).click();
   await page.keyboard.press('Enter');
   await project.waitFor();
@@ -58,6 +66,7 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
   return {
     reload: async () => {
       await page.reload();
+      await theFirstScreenOn(page);
     },
     press: async (key) => {
       await page.keyboard.press(key);
