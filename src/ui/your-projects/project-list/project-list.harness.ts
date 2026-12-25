@@ -14,9 +14,10 @@ export interface Staged {
 }
 
 export const mountProjectList = (staged: Staged = {}): void => {
+  const folder = staged.folder ?? aProjectsFolder();
   const mounted = renderProjectList({
-    folder: staged.folder ?? aProjectsFolder(),
-    start: staged.start ?? (() => Promise.resolve()),
+    folder,
+    starting: { folder, start: staged.start ?? (() => Promise.resolve()) },
     open: staged.open ?? (() => Promise.resolve(true)),
   });
   root('main').append(mounted.element);

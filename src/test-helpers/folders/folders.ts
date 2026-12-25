@@ -59,20 +59,29 @@ export const aPickerGivingWhatIsStaged = (path: () => readonly string[]): Direct
   showDirectoryPicker: () => theFolderAt(path()),
 });
 
-export const aPickerGivingAFolderTheBrowserAsksAbout = (
+export interface FolderPermission {
+  now: PermissionState;
+  answer: PermissionState;
+}
+
+export const aPickerGivingAFolderWithPermission = (
   path: () => readonly string[],
-  answer: PermissionState = 'prompt',
+  permission: FolderPermission,
 ): DirectoryPicker => ({
   showDirectoryPicker: async () => {
     const projects = await theFolderAt(path());
-    let state: PermissionState = 'prompt';
-    Object.defineProperty(projects, 'queryPermission', { value: async () => state });
+    Object.defineProperty(projects, 'queryPermission', { value: async () => permission.now });
     Object.defineProperty(projects, 'requestPermission', {
       value: async () => {
-        state = answer;
-        return answer;
+        permission.now = permission.answer;
+        return permission.answer;
       },
     });
     return projects;
   },
 });
+
+export const aPickerGivingAFolderTheBrowserAsksAbout = (
+  path: () => readonly string[],
+  answer: PermissionState = 'prompt',
+): DirectoryPicker => aPickerGivingAFolderWithPermission(path, { now: 'prompt', answer });

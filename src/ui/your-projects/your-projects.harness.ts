@@ -1,6 +1,7 @@
 import {
   folderChooser,
   type FolderChooser,
+  type KeptProjectsFolder,
   type ListedProject,
   type ProjectsFolder,
   type StartedProject,
@@ -11,11 +12,11 @@ import { renderYourProjects } from './your-projects.dom';
 import { theProjectsFolderName } from '../test-helpers/folders';
 
 export interface Staged {
-  readonly folder?: ProjectsFolder;
+  readonly kept?: KeptProjectsFolder;
   readonly chooser?: FolderChooser;
   readonly showingYourProjects?: (draw: () => void) => Promise<void>;
   readonly start?: (title: string, started: StartedProject) => Promise<void>;
-  readonly open?: (folder: ProjectsFolder, project: ListedProject) => Promise<boolean>;
+  readonly open?: (folder: ProjectsFolder | undefined, project: ListedProject) => Promise<boolean>;
 }
 
 const theAppShowsTheScreenRightAway = (draw: () => void): Promise<void> => {
@@ -25,7 +26,7 @@ const theAppShowsTheScreenRightAway = (draw: () => void): Promise<void> => {
 
 export const mountYourProjects = (staged: Staged = {}): void => {
   const mounted = renderYourProjects({
-    folder: staged.folder,
+    kept: staged.kept ?? { kind: 'missing' },
     chooser: staged.chooser ?? folderChooser(aChooserGivingTheFolder(theProjectsFolderName)),
     showingYourProjects: staged.showingYourProjects ?? theAppShowsTheScreenRightAway,
     start: staged.start ?? (() => Promise.resolve()),

@@ -64,6 +64,10 @@ export interface Staged {
   hasStartedAProjectTitledWithTwoBeats(title: string): Promise<void>;
   hasReloadedTheApp(): Promise<void>;
   hasClearedTheBrowsersData(): Promise<void>;
+  hasABrowserThatAsksAgain(): Promise<void>;
+  hasClosedAndOpenedTheApp(): Promise<void>;
+  reconnectsTheProjectsFolder(answer: 'granted' | 'denied'): Promise<void>;
+  reconnectsTheProject(answer: 'granted' | 'denied'): Promise<void>;
 }
 
 const theFerryman = 'The Ferryman';
@@ -105,6 +109,10 @@ const nothingStaged: Staged = {
   hasStartedAProjectTitledWithTwoBeats: refuses,
   hasReloadedTheApp: refuses,
   hasClearedTheBrowsersData: refuses,
+  hasABrowserThatAsksAgain: refuses,
+  hasClosedAndOpenedTheApp: refuses,
+  reconnectsTheProjectsFolder: refuses,
+  reconnectsTheProject: refuses,
 };
 
 export const appWriterOn = (
@@ -283,6 +291,16 @@ export const appSteps = (
     'the writer chooses "{choice}"': ({ choice }) => choosing(choice),
     'then "{choice}"': ({ choice }) => choosing(choice),
     'the writer reloads the app': () => staged.hasReloadedTheApp(),
+    'the browser asks about the projects folder again each time the app is closed and opened': () =>
+      staged.hasABrowserThatAsksAgain(),
+    'the writer closes the app and opens it again': () => staged.hasClosedAndOpenedTheApp(),
+    'closes the app and opens it again': () => staged.hasClosedAndOpenedTheApp(),
+    'reconnects the projects folder': () => staged.reconnectsTheProjectsFolder('granted'),
+    'reconnects the projects folder, but does not allow working-title to edit it': () =>
+      staged.reconnectsTheProjectsFolder('denied'),
+    'reconnects the project, but does not allow working-title to edit its folder': () =>
+      staged.reconnectsTheProject('denied'),
+    'reloads the app': () => staged.hasReloadedTheApp(),
     "the browser's data has since been cleared": () => staged.hasClearedTheBrowsersData(),
     'the writer opens "{title}" from Your projects': async ({ title }) => {
       await writer.opensTheProject(title);

@@ -140,3 +140,149 @@ Then the heading reads "Your projects", then "The Ferryman"
   - button "Your projects"
   - heading "The Ferryman" [level=1]
 ```
+
+### Scenario: after the app is closed and opened again, Your projects lists what this browser keeps
+
+```
+Given the writer keeps their projects in a folder that holds a project's folder named "Salt Road"
+And the browser asks about the projects folder again each time the app is closed and opened
+When the writer starts a project titled "The Ferryman"
+And goes back to Your projects
+And closes the app and opens it again
+Then the app says "Writing isn’t connected, so only the projects kept in this browser are listed."
+- main:
+  - status "Your projects folder":
+    - paragraph:
+      - text: Writing isn’t connected, so only the projects kept in this browser are listed.
+      - button "Reconnect…"
+    - paragraph: Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.
+And Your projects lists "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "The Ferryman"
+```
+
+### Scenario: reconnecting the projects folder lists every project in it
+
+```
+Given the writer keeps their projects in a folder that holds a project's folder named "Salt Road"
+And the browser asks about the projects folder again each time the app is closed and opened
+When the writer starts a project titled "The Ferryman"
+And goes back to Your projects
+And closes the app and opens it again
+And reconnects the projects folder
+Then Your projects, in "Writing", lists "Salt Road" and "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "Start a project"
+      - listitem:
+        - button "Salt Road"
+      - listitem:
+        - button "The Ferryman"
+```
+
+### Scenario: a project opened while the projects folder isn't connected is as the writer left it
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the writer has typed "A ferryman learns the river took his brother on purpose" as the story's one-sentence summary
+And the writer has gone back to Your projects
+And the browser asks about the projects folder again each time the app is closed and opened
+When the writer closes the app and opens it again
+And the writer opens "The Ferryman" from Your projects
+Then the app says "The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it."
+- banner:
+  - status
+- status "Your folder":
+  - paragraph:
+    - text: The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it.
+    - button "Reconnect…"
+  - paragraph: Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.
+And the story's one-sentence summary on its card reads "A ferryman learns the river took his brother on purpose"
+- main:
+  - toolbar "The story":
+    - group "The story" [current]:
+      - textbox "One-sentence summary": A ferryman learns the river took his brother on purpose
+```
+
+### Scenario: going back from a project that isn't connected says the projects folder isn't either
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the browser asks about the projects folder again each time the app is closed and opened
+When the writer closes the app and opens it again
+And goes back to Your projects
+Then the app says "Writing isn’t connected, so only the projects kept in this browser are listed."
+- main:
+  - status "Your projects folder":
+    - paragraph:
+      - text: Writing isn’t connected, so only the projects kept in this browser are listed.
+      - button "Reconnect…"
+    - paragraph: Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.
+And Your projects lists "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "The Ferryman"
+```
+
+### Scenario: a writer who didn't allow the projects folder is told how to reconnect after a reload
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the writer has gone back to Your projects
+And the browser asks about the projects folder again each time the app is closed and opened
+When the writer closes the app and opens it again
+And reconnects the projects folder, but does not allow working-title to edit it
+And reloads the app
+Then the app says "You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect."
+- main:
+  - status "Your projects folder":
+    - paragraph: You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.
+And Your projects lists "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "The Ferryman"
+```
+
+### Scenario: a writer who didn't allow a project's folder is told how to reconnect on going back
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the browser asks about the projects folder again each time the app is closed and opened
+When the writer closes the app and opens it again
+And reconnects the project, but does not allow working-title to edit its folder
+And goes back to Your projects
+Then the app says "You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect."
+- main:
+  - status "Your projects folder":
+    - paragraph: You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.
+And Your projects lists "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "The Ferryman"
+```

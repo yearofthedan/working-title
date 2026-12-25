@@ -42,6 +42,17 @@ export const en = {
       "This browser can't keep your projects in a folder. Open working-title in Chrome or Edge on a computer.",
   },
 
+  projectsConnection: {
+    name: 'Your projects folder',
+    notConnected: (folder: string) =>
+      `${folder} isn’t connected, so only the projects kept in this browser are listed.`,
+    reconnect: 'Reconnect…',
+    browserWillAsk:
+      'Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.',
+    refused: (folder: string) =>
+      `You didn’t allow working-title to edit ${folder}, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.`,
+  },
+
   projectList: {
     inFolder: (folder: string) => `In ${folder}`,
     none: 'No projects yet.',

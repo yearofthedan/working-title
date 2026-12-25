@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type {
+  HeldProjectsFolder,
   ListedProject,
   ProjectFolder,
   ProjectsFolder,
   ProjectsFolderChooser,
   StartedProject,
 } from '../ports/projects-folder';
-import { folderChooser, folderOf } from './projects-folder';
+import { folderChooser, folderOf, keptProjectsFolder } from './projects-folder';
 
 const aFolder: ProjectFolder = {
   write: async () => '',
@@ -176,4 +177,88 @@ describe('a folder', () => {
       folder: aFolder,
     });
   });
+});
+
+describe('the projects folder the app kept', () => {
+  const theCopies: readonly ListedProject[] = [{ title: 'The Ferryman', name: 'Ferry' }];
+  const copies = async (): Promise<readonly ListedProject[]> => theCopies;
+  const inTheFolder: readonly ListedProject[] = [
+    { title: 'Salt Road', name: 'Salt Road' },
+    { title: 'The Ferryman', name: 'Ferry' },
+  ];
+  const aListedFolder = portFolder({ projects: async () => inTheFolder });
+  const aFolderThatCannotBeListed = portFolder({
+    projects: async () => {
+      throw new Error('the folder went away');
+    },
+  });
+
+  const disconnected = (
+    answer: Awaited<ReturnType<Extract<HeldProjectsFolder, { kind: 'disconnected' }>['reconnect']>>,
+  ): HeldProjectsFolder => ({
+    kind: 'disconnected',
+    projectsFolder: 'Writing',
+    reconnect: async () => answer,
+  });
+
+  const reconnected = async (held: HeldProjectsFolder) => {
+    const kept = await keptProjectsFolder(held, copies);
+    if (kept.kind !== 'disconnected') throw new Error(`the folder was ${kept.kind}`);
+    return kept.reconnect();
+  };
+
+  it('lists the projects in it where it is connected', async () => {
+    const kept = await keptProjectsFolder({ kind: 'connected', folder: aListedFolder }, copies);
+
+    if (kept.kind !== 'connected') throw new Error(`the folder was ${kept.kind}`);
+    expect(kept.folder.projects).toEqual(inTheFolder);
+  });
+
+  it('is missing where it is connected but cannot be listed', async () => {
+    expect(
+      await keptProjectsFolder({ kind: 'connected', folder: aFolderThatCannotBeListed }, copies),
+    ).toEqual({ kind: 'missing' });
+  });
+
+  it('is missing where the app kept none', async () => {
+    expect(await keptProjectsFolder({ kind: 'missing' }, copies)).toEqual({ kind: 'missing' });
+  });
+
+  it('gives its name and the projects the browser keeps where it is not connected', async () => {
+    expect(await keptProjectsFolder(disconnected({ kind: 'unanswered' }), copies)).toMatchObject({
+      kind: 'disconnected',
+      name: 'Writing',
+      projects: [{ title: 'The Ferryman', name: 'Ferry' }],
+    });
+  });
+
+  it('gives its name and the projects the browser keeps where the writer has not allowed it', async () => {
+    expect(
+      await keptProjectsFolder({ kind: 'refused', projectsFolder: 'Writing' }, copies),
+    ).toEqual({
+      kind: 'refused',
+      name: 'Writing',
+      projects: [{ title: 'The Ferryman', name: 'Ferry' }],
+    });
+  });
+
+  it('lists the projects in it once it is reconnected', async () => {
+    const answer = await reconnected(disconnected({ kind: 'connected', folder: aListedFolder }));
+
+    if (answer.kind !== 'connected') throw new Error(`the folder was ${answer.kind}`);
+    expect(answer.folder.projects).toEqual(inTheFolder);
+  });
+
+  it('is missing where it is reconnected but cannot be listed', async () => {
+    expect(
+      await reconnected(disconnected({ kind: 'connected', folder: aFolderThatCannotBeListed })),
+    ).toEqual({ kind: 'missing' });
+  });
+
+  it.each(['refused', 'unanswered', 'missing'] as const)(
+    'passes on that reconnecting was %s',
+    async (kind) => {
+      expect(await reconnected(disconnected({ kind }))).toEqual({ kind });
+    },
+  );
 });
