@@ -57,14 +57,16 @@ export interface ProjectsFolderChooser {
   choose(): Promise<ProjectsFolder | undefined>;
 }
 
-export type Reconnected =
-  | { readonly kind: 'connected'; readonly folder: ProjectFolder }
+export type Reconnected<Folder = ProjectFolder> =
+  | { readonly kind: 'connected'; readonly folder: Folder }
   | { readonly kind: 'refused' }
   | { readonly kind: 'unanswered' }
   | { readonly kind: 'missing' };
 
-export type HeldFolder =
-  | { readonly kind: 'connected'; readonly folder: ProjectFolder }
-  | { readonly kind: 'disconnected'; reconnect(): Promise<Reconnected> }
+export type HeldFolder<Folder = ProjectFolder> =
+  | { readonly kind: 'connected'; readonly folder: Folder }
+  | { readonly kind: 'disconnected'; reconnect(): Promise<Reconnected<Folder>> }
   | { readonly kind: 'refused' }
   | { readonly kind: 'missing' };
+
+export type HeldProjectsFolder = HeldFolder<ProjectsFolder>;

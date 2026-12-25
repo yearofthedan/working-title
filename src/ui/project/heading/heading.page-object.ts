@@ -7,6 +7,7 @@ const theNotice = theBanner.getByRole('status', { includeHidden: true });
 export const theHeading = () => ({
   banner: theBanner,
   heading: theBanner.getByRole('heading', { includeHidden: true }),
+  yourProjects: theBanner.getByRole('button', { name: 'Your projects', includeHidden: true }),
   change: theNotice,
   compare: theNotice.getByRole('button', { name: 'Compare', includeHidden: true }),
   path: thePath,

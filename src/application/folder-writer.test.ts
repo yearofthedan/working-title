@@ -703,3 +703,102 @@ describe('a piece’s file changed outside the app', () => {
     expect(writer.changeOf('id-2')?.text).toBe('the writer’s own text, changed');
   });
 });
+
+describe('leaving the folder', () => {
+  it('writes every waiting piece at once, without the pause', async () => {
+    const { writer, folder } = aWriter();
+    writer.changed('id-2');
+    writer.changed('id-3');
+
+    writer.writeNow();
+    await writer.settled();
+
+    expect(folder.finished.toSorted()).toEqual(['id-2', 'id-3']);
+    expect(folder.writes.map(({ at }) => at)).toEqual([0, 0]);
+  });
+
+  it('writes a piece still being read as soon as its read ends', async () => {
+    const timer = aFakeTimer();
+    const reading = Promise.withResolvers<void>();
+    const folder = aFakeFolder(timer, undefined, () => reading.promise);
+    const { writer } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    writer.observe('id-2');
+
+    writer.writeNow();
+    reading.resolve();
+    await writer.settled();
+
+    expect(folder.finished).toEqual(['id-2']);
+  });
+
+  it('tries a write that fails once, and settles', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, () => {
+      throw new Error('the disk went away');
+    });
+    const { writer } = aWriter({ folder, timer });
+    writer.changed('id-2');
+
+    writer.writeNow();
+    await writer.settled();
+
+    expect(folder.writes).toHaveLength(1);
+    expect(writer.stateOf('id-2')).toBe('waiting');
+  });
+
+  it('writes and records nothing once stopped, however long after', async () => {
+    const timer = aFakeTimer();
+    let refusing = true;
+    const folder = aFakeFolder(timer, () => {
+      if (refusing) throw new Error('the disk went away');
+    });
+    const { writer, changes } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    writer.writeNow();
+    await writer.settled();
+    const recordedBefore = changes.length;
+    refusing = false;
+
+    writer.stop();
+    writer.changed('id-3');
+    writer.observe('id-3');
+    timer.advance(20000);
+    await writer.settled();
+
+    expect(folder.writes).toHaveLength(1);
+    expect(changes).toHaveLength(recordedBefore);
+  });
+
+  it('starts no write it was only preparing when it is stopped', async () => {
+    const { writer, folder, changes } = aWriter();
+    writer.changed('id-2');
+
+    writer.writeNow();
+    writer.stop();
+    await writer.settled();
+
+    expect(folder.writes).toEqual([]);
+    expect(changes).toEqual([]);
+  });
+
+  it('starts no write whose digest was still being recorded when it is stopped', async () => {
+    const recording = Promise.withResolvers<void>();
+    const asked = Promise.withResolvers<void>();
+    const { writer, folder } = aWriter({
+      record: () => {
+        asked.resolve();
+        return recording.promise;
+      },
+    });
+    writer.changed('id-2');
+    writer.writeNow();
+    await asked.promise;
+
+    writer.stop();
+    recording.resolve();
+    await writer.settled();
+
+    expect(folder.writes).toEqual([]);
+  });
+});

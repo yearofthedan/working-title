@@ -7,6 +7,7 @@ import { renderPanel, type Panel } from './panel/panel.dom';
 export interface ProjectHooks {
   readonly enterTheCurrentPiece?: boolean;
   readonly showHeading: (element: HTMLElement) => void;
+  readonly leave: () => void;
 }
 
 export interface ProjectScreen {
@@ -80,7 +81,7 @@ export const renderProject = async (
   project: OpenProject,
   hooks: ProjectHooks,
 ): Promise<ProjectScreen> => {
-  const heading = renderHeading();
+  const heading = renderHeading(() => hooks.leave());
   heading.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
   hooks.showHeading(heading.element);
 

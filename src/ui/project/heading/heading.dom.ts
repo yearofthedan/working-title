@@ -10,9 +10,11 @@ export interface Heading {
   setChange(change: ChangedPiece | undefined, onCompare: (pieceId: string) => void): void;
 }
 
-export const renderHeading = (): Heading => {
+export const renderHeading = (leave: () => void): Heading => {
   const element = rootOf(
     html`<header>
+      <button type="button">${strings.project.yourProjects}</button>
+      <span aria-hidden="true">${strings.project.holds}</span>
       <h1></h1>
       <p role="status"></p>
     </header>`,
@@ -21,6 +23,8 @@ export const renderHeading = (): Heading => {
   const name = element.querySelector('h1')!;
   const notice = element.querySelector('p')!;
   let showing: string | undefined;
+
+  element.querySelector('button')!.addEventListener('click', () => leave());
 
   return {
     element,

@@ -91,6 +91,7 @@ Given beat 1 is open beside the graph
 When the writer closes the panel
 Then nothing is open beside the graph
 - banner:
+  - button "Your projects"
   - heading "Untitled project" [level=1]
   - status
   - navigation "Where you are":
@@ -121,6 +122,7 @@ Given beat 1 is open beside the graph
 When the writer presses Esc
 Then nothing is open beside the graph
 - banner:
+  - button "Your projects"
   - heading "Untitled project" [level=1]
   - status
   - navigation "Where you are":

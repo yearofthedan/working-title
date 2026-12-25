@@ -11,6 +11,7 @@ import { renderYourProjects } from './your-projects.dom';
 import { theProjectsFolderName } from '../test-helpers/folders';
 
 export interface Staged {
+  readonly folder?: ProjectsFolder;
   readonly chooser?: FolderChooser;
   readonly showingYourProjects?: (draw: () => void) => Promise<void>;
   readonly start?: (title: string, started: StartedProject) => Promise<void>;
@@ -24,6 +25,7 @@ const theAppShowsTheScreenRightAway = (draw: () => void): Promise<void> => {
 
 export const mountYourProjects = (staged: Staged = {}): void => {
   const mounted = renderYourProjects({
+    folder: staged.folder,
     chooser: staged.chooser ?? folderChooser(aChooserGivingTheFolder(theProjectsFolderName)),
     showingYourProjects: staged.showingYourProjects ?? theAppShowsTheScreenRightAway,
     start: staged.start ?? (() => Promise.resolve()),

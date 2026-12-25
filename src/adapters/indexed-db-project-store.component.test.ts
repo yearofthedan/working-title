@@ -267,12 +267,15 @@ describe('the one copy older versions kept in localStorage', () => {
     expect(sentenceOf(shown)).toBe('Maren rows back');
   });
 
-  it('gives way to a copy already kept under its folder', async () => {
+  it('stays in localStorage where a copy is already kept under its folder, and changes nothing', async () => {
+    const stored = JSON.stringify(aProjectIn('The Ferryman', 'Maren rows out'));
     await projectStore().save(aProjectIn('The Ferryman', 'Maren rows back'));
-    localStorage.setItem(oldKey, JSON.stringify(aProjectIn('The Ferryman', 'Maren rows out')));
+    localStorage.setItem(oldKey, stored);
+    const store = projectStore();
 
-    expect(sentenceOf(await projectStore().load())).toBe('Maren rows back');
-    expect(localStorage.getItem(oldKey)).toBeNull();
+    expect(sentenceOf(await store.copyOf('The Ferryman'))).toBe('Maren rows back');
+    expect(await store.load()).toBeUndefined();
+    expect(localStorage.getItem(oldKey)).toBe(stored);
   });
 
   it('takes the place of a copy under its folder that is not a project', async () => {

@@ -55,6 +55,14 @@ export const folderOf = (
   open: (name) => folder.open(name).catch(() => undefined),
 });
 
+export const listedIn = async (folder: PortProjectsFolder): Promise<ProjectsFolder | undefined> => {
+  try {
+    return folderOf(folder, await folder.projects());
+  } catch {
+    return undefined;
+  }
+};
+
 export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser => ({
   choose: async () => {
     if (!chooser.canChoose) return { kind: 'unavailable' };
@@ -72,12 +80,7 @@ export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser
       return { kind: 'failed' };
     }
     if (ownTitle !== undefined) return { kind: 'own', title: ownTitle };
-    let projects: readonly ListedProject[];
-    try {
-      projects = await chosen.projects();
-    } catch {
-      return { kind: 'failed' };
-    }
-    return { kind: 'chosen', folder: folderOf(chosen, projects) };
+    const folder = await listedIn(chosen);
+    return folder === undefined ? { kind: 'failed' } : { kind: 'chosen', folder };
   },
 });

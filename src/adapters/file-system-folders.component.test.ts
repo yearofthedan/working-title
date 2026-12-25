@@ -4,13 +4,24 @@ import type { Project } from '../domain/project';
 import {
   FolderFileNotOurs,
   type HeldFolder,
+  type HeldProjectsFolder,
   type PieceDocument,
   type ProjectsFolder,
 } from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
-import { aChosenFolderAt, anEmptyFolderNamed, theFolderAt } from '../test-helpers/folders/folders';
+import {
+  aChosenFolderAt,
+  anEmptyFolderNamed,
+  aPickerGivingWhatIsStaged,
+  theFolderAt,
+} from '../test-helpers/folders/folders';
 import { aHandleStore } from '../test-helpers/folders/handles';
-import { fileSystemFolders, heldProjectFolder, type DirectoryPicker } from './file-system-folders';
+import {
+  fileSystemFolders,
+  heldProjectFolder,
+  heldProjectsFolder,
+  type DirectoryPicker,
+} from './file-system-folders';
 
 const theFolderOnDisk = 'a folder on disk';
 
@@ -175,6 +186,33 @@ describe('a free name for a project in the projects folder', () => {
     expect(await chosen.freeNameFor('The Ferryman')).toBe('The Ferryman 2');
     await chosen.start('The Ferryman');
     expect(await entryNamesIn(onDisk)).toEqual(['The Ferryman', 'The Ferryman 2']);
+  });
+});
+
+describe('a folder name the browser keeps a project under', () => {
+  const chosenBesideKept = async (...kept: readonly string[]): Promise<ProjectsFolder> => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await fileSystemFolders(
+      snowflakeExtended,
+      aPickerGivingWhatIsStaged(() => [theFolderOnDisk]),
+      async () => kept,
+    ).choose();
+    if (chosen === undefined) throw new Error('the picker gave nothing');
+    return chosen;
+  };
+
+  it('is not given to a new project, though no folder holds it', async () => {
+    const chosen = await chosenBesideKept('The Ferryman');
+
+    expect(await chosen.freeNameFor('The Ferryman')).toBe('The Ferryman 2');
+    expect((await chosen.start('The Ferryman')).name).toBe('The Ferryman 2');
+    expect(await entryNamesIn(await theFolderAt([theFolderOnDisk]))).toEqual(['The Ferryman 2']);
+  });
+
+  it('counts as taken though it differs in case', async () => {
+    const chosen = await chosenBesideKept('the ferryman');
+
+    expect(await chosen.freeNameFor('The Ferryman')).toBe('The Ferryman 2');
   });
 });
 
@@ -717,6 +755,22 @@ describe('the title a chosen folder holds in its own project.md', () => {
   });
 });
 
+const asking = (
+  handle: FileSystemDirectoryHandle,
+  now: PermissionState,
+  answer: PermissionState = now,
+): FileSystemDirectoryHandle => {
+  let state = now;
+  Object.defineProperty(handle, 'queryPermission', { value: async () => state });
+  Object.defineProperty(handle, 'requestPermission', {
+    value: async () => {
+      state = answer;
+      return answer;
+    },
+  });
+  return handle;
+};
+
 describe('the project’s folder the app kept, when the app opens again', () => {
   const theFerryman: Project = {
     title: 'The Ferryman',
@@ -724,22 +778,6 @@ describe('the project’s folder the app kept, when the app opens again', () => 
     version: snowflakeExtended.version,
     folder: 'The Ferryman',
     pieces: [],
-  };
-
-  const asking = (
-    handle: FileSystemDirectoryHandle,
-    now: PermissionState,
-    answer: PermissionState = now,
-  ): FileSystemDirectoryHandle => {
-    let state = now;
-    Object.defineProperty(handle, 'queryPermission', { value: async () => state });
-    Object.defineProperty(handle, 'requestPermission', {
-      value: async () => {
-        state = answer;
-        return answer;
-      },
-    });
-    return handle;
   };
 
   const heldWith = async (
@@ -796,5 +834,74 @@ describe('the project’s folder the app kept, when the app opens again', () => 
 
   it('is missing where the app kept no folder', async () => {
     expect((await heldProjectFolder(aHandleStore(), theFerryman)).kind).toBe('missing');
+  });
+});
+
+describe('the projects folder the app kept', () => {
+  const heldWith = async (
+    now: PermissionState,
+    answer?: PermissionState,
+    taken: readonly string[] = [],
+  ): Promise<HeldProjectsFolder> => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    await (await aChosenFolderAt(theFolderOnDisk)).start('The Ferryman');
+    const handles = aHandleStore();
+    await handles.put(asking(onDisk, now, answer));
+    return heldProjectsFolder(snowflakeExtended, handles, async () => taken);
+  };
+
+  const folderOf = (held: { readonly kind: string; readonly folder?: ProjectsFolder }) => {
+    if (held.folder === undefined) throw new Error(`the folder was ${held.kind}`);
+    return held.folder;
+  };
+
+  const reconnected = async (held: HeldProjectsFolder) => {
+    if (held.kind !== 'disconnected') throw new Error(`the folder was ${held.kind}`);
+    return held.reconnect();
+  };
+
+  it('is connected where the browser still lets the app write in it, and lists its projects', async () => {
+    const folder = folderOf(await heldWith('granted'));
+
+    expect(folder.name).toBe(theFolderOnDisk);
+    expect(await titlesOf(folder)).toEqual(['The Ferryman']);
+  });
+
+  it('gives no new project a name the browser keeps a project under', async () => {
+    const folder = folderOf(await heldWith('granted', 'granted', ['Salt Road']));
+
+    expect(await folder.freeNameFor('Salt Road')).toBe('Salt Road 2');
+  });
+
+  it('is disconnected where the browser would ask again, and connects once the writer allows it', async () => {
+    const held = await heldWith('prompt', 'granted');
+    expect(held.kind).toBe('disconnected');
+
+    expect(await titlesOf(folderOf(await reconnected(held)))).toEqual(['The Ferryman']);
+  });
+
+  it('is refused where the writer does not allow it', async () => {
+    expect((await reconnected(await heldWith('prompt', 'denied'))).kind).toBe('refused');
+  });
+
+  it('is unanswered where the writer closes the browser’s question', async () => {
+    expect((await reconnected(await heldWith('prompt', 'prompt'))).kind).toBe('unanswered');
+  });
+
+  it('is refused where the browser already refused it', async () => {
+    expect((await heldWith('denied')).kind).toBe('refused');
+  });
+
+  it('is missing where the app kept no folder', async () => {
+    expect((await heldProjectsFolder(snowflakeExtended, aHandleStore())).kind).toBe('missing');
+  });
+
+  it('is missing where the browser cannot say if the app may write in it', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    Object.defineProperty(onDisk, 'queryPermission', { value: undefined });
+    const handles = aHandleStore();
+    await handles.put(onDisk);
+
+    expect((await heldProjectsFolder(snowflakeExtended, handles)).kind).toBe('missing');
   });
 });

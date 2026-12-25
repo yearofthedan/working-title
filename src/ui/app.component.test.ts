@@ -5,6 +5,7 @@ import {
   aChosenFolderAt,
   aPickerGivingAFolderTheBrowserAsksAbout,
   theEntriesIn,
+  theFolderAt,
   writingIn,
 } from '../test-helpers/folders/folders';
 import { aHandleStore } from '../test-helpers/folders/handles';
@@ -30,6 +31,7 @@ import {
   theAppWithoutAProject,
 } from './app.harness';
 import { filesIn } from './app.dsl';
+import { headingWriterOn } from './project/heading/heading.dsl';
 import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
@@ -456,6 +458,69 @@ describe('the folder the app kept', () => {
       .element(theCard('The story').field('One-sentence summary'))
       .toHaveValue(theSummary);
     expect(await theEntriesIn(await theProjectsFolder())).toEqual(held);
+  });
+});
+
+describe('going back to Your projects', () => {
+  const theFerrymanStarted = async (on: Parameters<typeof theAppWithoutAProject>[0] = {}) => {
+    const { stage, writer } = theAppWithoutAProject(on);
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    return { stage, writer };
+  };
+
+  it('leaves nothing of the project on the page', async () => {
+    const { writer } = await theFerrymanStarted();
+    await writer.addsUnder('the story', 'beat');
+    await writer.opensBeside('beat 1');
+
+    await writer.goesBackToYourProjects();
+
+    await expect
+      .element(yourProjects().list(theProjectsFolderName).project('The Ferryman'))
+      .toBeInTheDocument();
+    expect(thePageHolds()).toEqual(['header', 'main']);
+  });
+
+  it('takes away the line about files the app couldn’t open', async () => {
+    const { writer } = await theFerrymanStarted();
+    await writer.goesBackToYourProjects();
+    const story = await theFolderAt([theProjectsFolderName, 'The Ferryman', 'story']);
+    await writingIn(story, 'Another story.md', 'not a piece');
+    await writer.opensTheProject('The Ferryman');
+    await settleTheWriting();
+    expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
+
+    await writer.goesBackToYourProjects();
+
+    expect(thePageHolds()).toEqual(['header', 'main']);
+  });
+
+  it('asks where the projects are kept where the app kept no folder', async () => {
+    const store = inMemory();
+    await store.save({ ...aProject(story()), title: 'The Ferryman', folder: 'The Ferryman' });
+    await store.show('The Ferryman');
+    await theAppWithoutAProject({ store }).stage.fresh();
+
+    await headingWriterOn(vitestBrowserDriver()).goesBackToYourProjects();
+
+    await expect.element(yourProjects().question.chooseAFolder).toBeInTheDocument();
+    await expect.element(yourProjects().heading).toHaveTextContent('working-title');
+  });
+
+  it('starts a project beside one the browser keeps, though its folder was deleted outside the app', async () => {
+    const store = inMemory();
+    const { writer } = await theFerrymanStarted({ store });
+    await writer.goesBackToYourProjects();
+    await (await theProjectsFolder()).removeEntry('The Ferryman', { recursive: true });
+
+    await writer.startsAProjectTitled('The Ferryman');
+
+    expect(await store.copies()).toEqual([
+      { title: 'The Ferryman', name: 'The Ferryman' },
+      { title: 'The Ferryman', name: 'The Ferryman 2' },
+    ]);
   });
 });
 

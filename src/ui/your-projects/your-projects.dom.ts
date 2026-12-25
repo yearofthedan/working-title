@@ -11,6 +11,7 @@ import { renderProjectsFolder } from './projects-folder/projects-folder.dom';
 import { renderProjectList } from './project-list/project-list.dom';
 
 export interface YourProjectsHooks {
+  readonly folder?: ProjectsFolder;
   readonly chooser: FolderChooser;
   readonly showingYourProjects: (draw: () => void) => Promise<void>;
   readonly start: (title: string, started: StartedProject) => Promise<void>;
@@ -31,6 +32,7 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
   const name = heading.querySelector('h1')!;
 
   const showTheList = (folder: ProjectsFolder): void => {
+    name.textContent = strings.yourProjects.yourProjectsTitle;
     element.replaceChildren(
       renderProjectList({
         folder,
@@ -40,16 +42,16 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
     );
   };
 
-  element.replaceChildren(
-    renderProjectsFolder({
-      chooser: hooks.chooser,
-      chosen: (folder) =>
-        hooks.showingYourProjects(() => {
-          name.textContent = strings.yourProjects.yourProjectsTitle;
-          showTheList(folder);
-        }),
-    }).element,
-  );
+  if (hooks.folder === undefined) {
+    element.replaceChildren(
+      renderProjectsFolder({
+        chooser: hooks.chooser,
+        chosen: (folder) => hooks.showingYourProjects(() => showTheList(folder)),
+      }).element,
+    );
+  } else {
+    showTheList(hooks.folder);
+  }
 
   return { element, heading };
 };

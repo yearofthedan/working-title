@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { snowflakeExtended } from '../../methods/snowflake-extended';
 import { digestOf, pieceFileText } from '../../ports/piece-file';
 import type { PieceDocument } from '../../ports/projects-folder';
-import { restoredFrom, type FolderContents, type FolderFile } from './restore';
+import { restoredFrom, unheldIn, type FolderContents, type FolderFile } from './restore';
 
 const copyLabels = ['from the folder', 'from working-title'];
 
@@ -257,5 +257,52 @@ describe('a project restored from its folder', () => {
 
   it('opens nothing from a folder kept by another method', async () => {
     expect(await restoring([fileOf(theStory)], { method: 'save-the-cat' })).toBeUndefined();
+  });
+});
+
+describe('the files a project the browser holds has no piece for', () => {
+  const unheldWith = async (...files: readonly FolderFile[]): Promise<readonly string[]> => {
+    const project = (await restoring([fileOf(theStory), fileOf(aBeat(1))]))!.project;
+    return unheldIn(snowflakeExtended, project, held([fileOf(theStory), ...files]), copyLabels);
+  };
+
+  it('are none where every file is a piece’s own, whatever text it holds now', async () => {
+    expect(await unheldWith(fileOf(aBeat(1, 'changed outside the app')))).toEqual([]);
+  });
+
+  it('are named in order, each a piece the project does not hold', async () => {
+    expect(
+      await unheldWith(fileOf(aScene('beat 1', 0)), fileOf(aBeat(3)), fileOf(aBeat(1))),
+    ).toEqual(['beat/Beat 4.md', 'scene/Scene 1.md']);
+  });
+
+  it('are named where another piece’s file took the place of one the project holds', async () => {
+    const another = pieceFileText(aBeat(1, '', { id: 'a beat from elsewhere' }));
+
+    expect(await unheldWith(aFile('beat/Beat 2.md', another))).toEqual(['beat/Beat 2.md']);
+  });
+
+  it('are named where they are no piece at all, or a second file for one', async () => {
+    expect(
+      await unheldWith(
+        aFile('beat/Beat 9.md', 'not a piece'),
+        fileOf(aBeat(1)),
+        aFile('beat/Beat 2 copy.md', pieceFileText(aBeat(1))),
+      ),
+    ).toEqual(['beat/Beat 2 copy.md', 'beat/Beat 9.md']);
+  });
+
+  it('leave out a piece’s own file that no longer reads as a piece, which the piece itself reports', async () => {
+    expect(await unheldWith(aFile('beat/Beat 2.md', 'Notes for later'))).toEqual([]);
+  });
+
+  it('leave out the copies kept when the writer settled a changed file, and files that are not pieces', async () => {
+    expect(
+      await unheldWith(
+        aFile('beat/Beat 2 (from the folder).md', pieceFileText(aBeat(1, 'old'))),
+        aFile('beat/.DS_Store', 'x'),
+        aFile('notes/Ideas.md', 'the writer’s ideas'),
+      ),
+    ).toEqual([]);
   });
 });

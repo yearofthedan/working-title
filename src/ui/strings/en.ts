@@ -22,6 +22,8 @@ export const en = {
 
   project: {
     untitledTitle: 'Untitled project',
+    yourProjects: 'Your projects',
+    holds: '›',
     whereYouAre: 'Where you are',
   },
 

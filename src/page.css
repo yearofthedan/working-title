@@ -33,6 +33,17 @@ body > header {
     margin: 0;
   }
 
+  :scope > button {
+    flex-shrink: 0;
+    font-size: var(--text-small);
+  }
+
+  :scope > span {
+    margin: 0 calc(var(--space-2) - var(--space-4));
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
   nav {
     font-size: var(--text-small);
   }
@@ -79,6 +90,7 @@ body > header [role='status'] {
   color: var(--color-text-muted);
 }
 
+body > header > button,
 body > header nav button,
 body > header [role='status'] button,
 body > [role='status'] button {
@@ -91,6 +103,7 @@ body > [role='status'] button {
   cursor: pointer;
 }
 
+body > header > button:focus-visible,
 body > header nav button:focus-visible,
 body > header [role='status'] button:focus-visible,
 body > [role='status'] button:focus-visible {

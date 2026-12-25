@@ -102,13 +102,13 @@ const copyIn = async (copies: IDBObjectStore, folder: string): Promise<Project |
 const carryOver = async (storage: Storage, connected: Connection): Promise<void> => {
   const project = olderVersionsCopy(storage);
   if (project === undefined) return;
-  await inOneTransaction(connected, 'readwrite', async (copies) => {
-    if ((await copyIn(copies, project.folder)) === undefined) {
-      await asked(copies.put(project, project.folder));
-    }
+  const carried = await inOneTransaction(connected, 'readwrite', async (copies) => {
+    if ((await copyIn(copies, project.folder)) !== undefined) return false;
+    await asked(copies.put(project, project.folder));
     await asked(copies.put(project.folder, onScreenKey));
+    return true;
   });
-  storage.removeItem(olderVersionsKey);
+  if (carried) storage.removeItem(olderVersionsKey);
 };
 
 export const projectStore = (

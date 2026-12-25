@@ -1,6 +1,7 @@
 import {
   fileSystemFolders,
   heldProjectFolder,
+  heldProjectsFolder,
   type DirectoryPicker,
 } from './adapters/file-system-folders';
 import { folderHandles } from './adapters/folder-handles';
@@ -9,10 +10,12 @@ import type { Timer } from './application/folder-writer';
 import {
   openFromItsFolder,
   openProject,
+  openTheBrowsersCopy,
   startProject,
   type OpenProject,
+  type TheBrowsersCopy,
 } from './application/project';
-import { folderChooser } from './application/projects-folder';
+import { folderChooser, listedIn, type ProjectsFolder } from './application/projects-folder';
 import { realTimer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
@@ -23,7 +26,7 @@ import { renderNotification, type NewVersion } from './ui/notification/notificat
 import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
 import { strings } from './ui/strings/strings';
-import { renderYourProjects } from './ui/your-projects/your-projects.dom';
+import { renderYourProjects, type YourProjects } from './ui/your-projects/your-projects.dom';
 
 export interface StartUp {
   readonly newVersion?: NewVersion;
@@ -83,8 +86,102 @@ const openTheStoredProject = async (
   if (stored === undefined) return undefined;
   const held = await heldProjectFolder(handles, stored);
   const folder = held.kind === 'connected' ? held.folder : undefined;
-  const opened = await openProject(snowflakeExtended, store, undefined, folder, timer);
+  const opened = await openProject(snowflakeExtended, store, stored, undefined, folder, timer);
   return { opened, connection: folderConnectionFor(held, opened) };
+};
+
+interface Frame {
+  placeHeading(next: HTMLElement): void;
+  showBelowTheHeading(line: HTMLElement | undefined): void;
+  remove(): void;
+}
+
+const frameAround = (main: HTMLElement, notification: HTMLElement | undefined): Frame => {
+  let heading: HTMLElement | undefined;
+  let below: HTMLElement | undefined;
+
+  return {
+    placeHeading: (next) => {
+      if (heading === undefined) {
+        main.before(next, ...(notification === undefined ? [] : [notification]));
+      } else {
+        heading.replaceWith(next);
+      }
+      heading = next;
+    },
+    showBelowTheHeading: (line) => {
+      below?.remove();
+      below = line;
+      if (line !== undefined) main.before(line);
+    },
+    remove: () => {
+      heading?.remove();
+      notification?.remove();
+      below?.remove();
+    },
+  };
+};
+
+type ChangeOfScreen = (update: () => void | Promise<void>) => Promise<void>;
+
+// shortcut: a change of screen fades only after the first one, and only its DOM swap is inside the transition; upgrade when a screen's own work belongs inside its fade.
+const fadingAfterTheFirst = (): ChangeOfScreen => {
+  let shown = false;
+  return async (update) => {
+    if (!shown || document.startViewTransition === undefined) {
+      shown = true;
+      await update();
+      return;
+    }
+    await document.startViewTransition(update).updateCallbackDone;
+  };
+};
+
+interface OpenedFromTheList {
+  readonly opened: OpenProject;
+  readonly lineOnceShown: () => Promise<HTMLElement | undefined>;
+}
+
+const copyLabels = Object.values(strings.changedFile.labels);
+
+const connectingItsFolder = async (
+  copy: TheBrowsersCopy,
+  folder: ProjectsFolder,
+  name: string,
+): Promise<HTMLElement | undefined> => {
+  const held = await folder.open(name);
+  if (held === undefined) return undefined;
+  const unopened = await copy.connect(held, copyLabels);
+  return renderOpenedFromTheFolder(copy.opened.title, name, unopened, []);
+};
+
+const openFromTheList = async (
+  store: ProjectStore,
+  timer: Timer,
+  folder: ProjectsFolder,
+  name: string,
+): Promise<OpenedFromTheList | undefined> => {
+  const copy = await openTheBrowsersCopy(snowflakeExtended, store, name, undefined, timer);
+  if (copy !== undefined) {
+    return { opened: copy.opened, lineOnceShown: () => connectingItsFolder(copy, folder, name) };
+  }
+  const held = await folder.open(name);
+  if (held === undefined) return undefined;
+  const restored = await openFromItsFolder(
+    snowflakeExtended,
+    store,
+    held,
+    copyLabels,
+    undefined,
+    timer,
+  );
+  if (restored === undefined) return undefined;
+  const { opened, unopened, rehomed } = restored;
+  return {
+    opened,
+    lineOnceShown: async () =>
+      renderOpenedFromTheFolder(opened.title, restored.folder, unopened, rehomed),
+  };
 };
 
 export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise<StartedApp> => {
@@ -100,103 +197,108 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   if (main === null) throw new Error('the page has no <main>');
 
   const notification = newVersion === undefined ? undefined : renderNotification(newVersion);
-
-  let heading: HTMLElement | undefined;
-  let connection: HTMLElement | undefined;
-  const linesBelowTheHeading = (): HTMLElement[] =>
-    [notification, connection].filter((line) => line !== undefined);
-  const placeHeading = (next: HTMLElement): void => {
-    if (heading === undefined) {
-      main.before(next);
-      next.after(...linesBelowTheHeading());
-    } else {
-      heading.replaceWith(next);
-    }
-    heading = next;
-  };
+  const frame = frameAround(main, notification);
+  const show = fadingAfterTheFirst();
 
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => app?.keys(event), { signal: keys.signal });
 
   let app: ProjectScreen | undefined;
-  let shown = false;
-
-  // shortcut: a change of screen fades only after the first one, and only its DOM swap is inside the transition; upgrade when a screen's own work belongs inside its fade.
-  const show = async (update: () => void | Promise<void>): Promise<void> => {
-    if (!shown || document.startViewTransition === undefined) {
-      shown = true;
-      await update();
-      return;
-    }
-    await document.startViewTransition(update).updateCallbackDone;
-  };
+  let connecting = Promise.resolve();
 
   const showTheProject = async (opened: OpenProject, entered = false): Promise<void> => {
+    let leaving = false;
     await show(async () => {
       app = await renderProject(main, opened, {
         enterTheCurrentPiece: entered,
-        showHeading: placeHeading,
+        showHeading: frame.placeHeading,
+        leave: () => {
+          if (leaving) return;
+          leaving = true;
+          void goBackToYourProjects(opened);
+        },
       });
     });
   };
 
-  const screen = renderYourProjects({
-    chooser: folderChooser(
-      fileSystemFolders(snowflakeExtended, keepingTheChosenFolder(picker, handles)),
-    ),
-    showingYourProjects: (draw) => show(draw),
-    start: async (title, started) => {
-      const opened = await startProject(snowflakeExtended, store, title, started, undefined, timer);
-      await showTheProject(opened, true);
-    },
-    open: async (folder, listed) => {
-      const held = await folder.open(listed.name);
-      if (held === undefined) return false;
-      const restored = await openFromItsFolder(
-        snowflakeExtended,
-        store,
-        held,
-        Object.values(strings.changedFile.labels),
-        undefined,
-        timer,
-      );
-      if (restored === undefined) return false;
-      connection = renderOpenedFromTheFolder(
-        restored.opened.title,
-        restored.folder,
-        restored.unopened,
-        restored.rehomed,
-      );
-      await showTheProject(restored.opened);
-      heading?.after(...linesBelowTheHeading());
-      return true;
-    },
-  });
+  const showTheLineOf = async ({ lineOnceShown }: OpenedFromTheList): Promise<void> => {
+    const shownNow = app;
+    const line = await lineOnceShown();
+    if (app === shownNow) frame.showBelowTheHeading(line);
+  };
 
-  placeHeading(screen.heading);
+  const namesKept = async (): Promise<readonly string[]> =>
+    (await store.copies()).map(({ name }) => name);
 
-  const showTheFirstScreen = (): Promise<void> =>
-    show(() => {
+  const yourProjectsIn = (projectsFolder?: ProjectsFolder): YourProjects =>
+    renderYourProjects({
+      folder: projectsFolder,
+      chooser: folderChooser(
+        fileSystemFolders(snowflakeExtended, keepingTheChosenFolder(picker, handles), namesKept),
+      ),
+      showingYourProjects: (draw) => show(draw),
+      start: async (title, started) => {
+        const opened = await startProject(
+          snowflakeExtended,
+          store,
+          title,
+          started,
+          undefined,
+          timer,
+        );
+        await showTheProject(opened, true);
+      },
+      open: async (folder, { name }) => {
+        const found = await openFromTheList(store, timer, folder, name);
+        if (found === undefined) return false;
+        await showTheProject(found.opened);
+        connecting = showTheLineOf(found);
+        return true;
+      },
+    });
+
+  const theProjectsFolderKept = async (): Promise<ProjectsFolder | undefined> => {
+    const held = await heldProjectsFolder(snowflakeExtended, handles, namesKept);
+    return held.kind === 'connected' ? listedIn(held.folder) : undefined;
+  };
+
+  const showYourProjects = async (folder: ProjectsFolder | undefined): Promise<void> => {
+    const screen = yourProjectsIn(folder);
+    await show(() => {
+      frame.placeHeading(screen.heading);
+      app?.stop();
+      app = undefined;
+      frame.showBelowTheHeading(undefined);
       main.replaceChildren(screen.element);
     });
+  };
+
+  const goBackToYourProjects = async (opened: OpenProject): Promise<void> => {
+    const [folder] = await Promise.all([theProjectsFolderKept(), opened.leave()]);
+    await store.close().catch(() => undefined);
+    await showYourProjects(folder);
+  };
+
+  frame.placeHeading(yourProjectsIn().heading);
 
   const opening = await openTheStoredProject(store, handles, timer);
   if (opening === undefined) {
-    await showTheFirstScreen();
+    await showYourProjects(await theProjectsFolderKept());
   } else {
-    connection = opening.connection;
     await showTheProject(opening.opened);
-    heading?.after(...linesBelowTheHeading());
+    frame.showBelowTheHeading(opening.connection);
   }
 
   return {
-    settled: () => app?.settled() ?? Promise.resolve(),
+    settled: async () => {
+      await connecting;
+      await app?.settled();
+    },
     stop: () => {
       keys.abort();
       app?.stop();
-      heading?.remove();
-      notification?.remove();
-      connection?.remove();
+      app = undefined;
+      frame.remove();
     },
   };
 };
