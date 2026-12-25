@@ -9,14 +9,10 @@ import {
 import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
 import type { ProjectFolder } from './projects-folder';
+import type { Timer } from './timer';
 
 const afterAChange = 2000;
 const atTheLatest = 10000;
-
-export interface Timer {
-  now(): number;
-  after(ms: number, run: () => void): () => void;
-}
 
 export interface WriteChange extends PieceWrite {
   readonly pieceId: string;

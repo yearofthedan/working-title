@@ -22,7 +22,7 @@ import { holdingTheFonts } from './test-helpers/fonts';
 import { settleTheWriting } from './test-helpers/settling';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
 import { theCard } from './project/graph/card/card.page-object';
-import { yourProjects } from './your-projects/your-projects.page-object';
+import { theBrowsersProjects, yourProjects } from './your-projects/your-projects.page-object';
 import { startApp } from '../app';
 import {
   appScenarioHarness,
@@ -532,16 +532,137 @@ describe('going back to Your projects', () => {
     expect(thePageHolds()).toEqual(['header', 'main']);
   });
 
-  it('asks where the projects are kept where the app kept no folder', async () => {
-    const store = inMemory();
-    await store.save({ ...aProject(story()), title: 'The Ferryman', folder: 'The Ferryman' });
-    await store.show('The Ferryman');
-    await theAppWithoutAProject({ store }).stage.fresh();
+  type Store = ReturnType<typeof inMemory>;
+
+  const theFerrymanKeptWithNoFolder = async (
+    over: (store: Store) => Partial<Store> = () => ({}),
+  ) => {
+    const kept = inMemory();
+    await kept.save({ ...aProject(story()), title: 'The Ferryman', folder: 'The Ferryman' });
+    await kept.show('The Ferryman');
+    const store: Store = { ...kept, ...over(kept) };
+    const { stage, writer } = theAppWithoutAProject({ store });
+    await stage.fresh();
+    return { store, writer };
+  };
+
+  it('lists the projects the browser keeps where the app kept no folder', async () => {
+    const { writer } = await theFerrymanKeptWithNoFolder();
+
+    await writer.goesBackToYourProjects();
+
+    await expect
+      .element(yourProjects().connection.line)
+      .toHaveTextContent(
+        'working-title has no projects folder, so only the projects kept in this browser are listed.',
+      );
+    await expect.element(theBrowsersProjects().project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('starts a project in a folder chosen beside the browser’s projects, under a name none of them has', async () => {
+    const { store, writer } = await theFerrymanKeptWithNoFolder();
+    await writer.goesBackToYourProjects();
+    await writer.choosesAFolder();
+
+    await writer.startsAProjectTitled('The Ferryman');
+
+    expect(await store.copies()).toEqual([
+      { title: 'The Ferryman', name: 'The Ferryman' },
+      { title: 'The Ferryman', name: 'The Ferryman 2' },
+    ]);
+  });
+
+  it('lets the writer try again where the browser’s projects could not be read', async () => {
+    let asked = 0;
+    const { writer } = await theFerrymanKeptWithNoFolder((kept) => ({
+      copies: async () => {
+        asked += 1;
+        if (asked === 1) throw new Error('the browser could not read its projects');
+        return kept.copies();
+      },
+    }));
+    await headingWriterOn(vitestBrowserDriver()).goesBackToYourProjects();
+    await expect.poll(() => asked).toBe(1);
+    await expect.element(theHeading().path).toBeInTheDocument();
+
+    await writer.goesBackToYourProjects();
+
+    await expect.element(theBrowsersProjects().project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('keeps writing into the project’s folder where going back failed', async () => {
+    let listable = true;
+    let asked = 0;
+    const store: Store = {
+      ...inMemory(),
+      copies: async () => {
+        if (listable) return [];
+        asked += 1;
+        throw new Error('the browser could not read its projects');
+      },
+    };
+    const { stage, writer } = theAppWithoutAProject(
+      { store },
+      {
+        showDirectoryPicker: async () => {
+          const projects = await theProjectsFolder();
+          const values = projects.values.bind(projects);
+          Object.defineProperty(projects, 'values', {
+            value: () => {
+              if (listable) return values();
+              throw new Error('the folder could not be listed');
+            },
+          });
+          return projects;
+        },
+      },
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    listable = false;
 
     await headingWriterOn(vitestBrowserDriver()).goesBackToYourProjects();
+    await expect.poll(() => asked).toBe(1);
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
+    await settleTheWriting();
 
-    await expect.element(yourProjects().question.chooseAFolder).toBeInTheDocument();
-    await expect.element(yourProjects().heading).toHaveTextContent('working-title');
+    expect(await theStoryFileIn('The Ferryman')).toContain(theSummary);
+  });
+
+  it('keeps writing into the folder of a project opened again, though a file in it cannot be read', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      {},
+      {
+        showDirectoryPicker: async () => {
+          const projects = await theProjectsFolder();
+          const folderNamed = projects.getDirectoryHandle.bind(projects);
+          Object.defineProperty(projects, 'getDirectoryHandle', {
+            value: async (name: string, options?: FileSystemGetDirectoryOptions) => {
+              const project = await folderNamed(name, options);
+              Object.defineProperty(project, 'values', {
+                value: () => {
+                  throw new Error('a file in the folder could not be read');
+                },
+              });
+              return project;
+            },
+          });
+          return projects;
+        },
+      },
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await writer.goesBackToYourProjects();
+    await writer.opensTheProject('The Ferryman');
+
+    await writer.types(theSummary, { piece: 'The story', facet: 'One-sentence summary' });
+    await settleTheWriting();
+
+    expect(await theStoryFileIn('The Ferryman')).toContain(theSummary);
   });
 
   it('starts a project beside one the browser keeps, though its folder was deleted outside the app', async () => {

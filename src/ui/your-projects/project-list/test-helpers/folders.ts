@@ -14,6 +14,7 @@ export const aProjectsFolder = (over: Partial<ProjectsFolder> = {}): ProjectsFol
   nameFor: (title) => Promise.resolve(title === '' ? untitledProjectTitle : title),
   start: (title) =>
     Promise.resolve({ name: title === '' ? untitledProjectTitle : title, folder: aProjectFolder }),
+  folderFor: () => Promise.resolve(undefined),
   open: () => Promise.resolve(undefined),
   ...over,
 });

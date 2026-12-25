@@ -6,7 +6,6 @@ import {
 } from './adapters/file-system-folders';
 import { folderHandles } from './adapters/folder-handles';
 import { projectStore } from './adapters/indexed-db-project-store';
-import type { Timer } from './application/folder-writer';
 import {
   openFromItsFolder,
   openProject,
@@ -21,7 +20,7 @@ import {
   type KeptProjectsFolder,
   type ProjectsFolder,
 } from './application/projects-folder';
-import { realTimer } from './application/timer';
+import { realTimer, type Timer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
 import type { HeldFolder } from './ports/projects-folder';
@@ -154,9 +153,7 @@ const connectingItsFolder = async (
   folder: ProjectsFolder,
   name: string,
 ): Promise<HTMLElement | undefined> => {
-  const held = await folder.open(name);
-  if (held === undefined) return undefined;
-  const unopened = await copy.connect(held, copyLabels);
+  const unopened = await copy.connect(folder, copyLabels);
   return renderOpenedFromTheFolder(copy.opened.title, name, unopened, []);
 };
 
@@ -238,7 +235,10 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         leave: () => {
           if (leaving) return;
           leaving = true;
-          void goBackToYourProjects(opened);
+          // shortcut: going back that fails leaves the project on screen without a word; upgrade when the app has words for a browser store that can't be read.
+          void goBackToYourProjects(opened).catch(() => {
+            leaving = false;
+          });
         },
       });
       app = screen;
@@ -286,8 +286,10 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     });
 
   const theProjectsFolderKept = async (): Promise<KeptProjectsFolder> =>
-    keptProjectsFolder(await heldProjectsFolder(snowflakeExtended, handles, namesKept), () =>
-      store.copies(),
+    keptProjectsFolder(
+      await heldProjectsFolder(snowflakeExtended, handles, namesKept),
+      () => store.copies(),
+      timer,
     );
 
   const showYourProjects = async (kept: KeptProjectsFolder): Promise<void> => {
@@ -302,7 +304,8 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   };
 
   const goBackToYourProjects = async (opened: OpenProject): Promise<void> => {
-    const [kept] = await Promise.all([theProjectsFolderKept(), opened.leave()]);
+    const kept = await theProjectsFolderKept();
+    await opened.leave();
     await store.close().catch(() => undefined);
     await showYourProjects(kept);
   };

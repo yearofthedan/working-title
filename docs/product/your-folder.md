@@ -25,8 +25,9 @@ What the folder still holds comes back, and what it can't open is named rather t
 
 Each project keeps its own copy in the browser, so the writer can go back to Your projects, open or start another project, and find the first as they left it. Changes still waiting to be written go into the project's folder as the writer leaves. Any that can't be written stay in the browser's copy.
 
-- **Opening a project the browser keeps opens the browser's copy**, not the files ([record 11](../adr/0011-which-copy-of-the-work-the-app-trusts.md)). A piece whose file has changed since gets the line that says so. A file for a piece the browser's copy doesn't hold is named and left as it is.
+- **Opening a project the browser keeps opens the browser's copy**, not the files ([record 11](../adr/0011-which-copy-of-the-work-the-app-trusts.md)). A piece whose file has changed since gets the line that says so. A file for a piece the browser's copy doesn't hold is named and left as it is. A file that can't be read doesn't stop the app writing to the folder; the app then names none.
 - **While the projects folder isn't connected**, Your projects lists the projects this browser keeps, and says so. Reconnecting lists everything in the folder.
+- **Where the projects folder can't be opened**, such as after it was moved or its drive unplugged, or the browser no longer remembers which one it is, Your projects lists the projects this browser keeps, says why, and offers to choose the folder. Choosing it lists everything in it. A folder that takes more than 2 s to list counts as one that can't be opened, so it can't hold the writer in a project. Only where the browser keeps no projects does the app ask where to keep them, as it does the first time.
 - **Removing a project's folder outside the app doesn't remove the browser's copy.** The project leaves the list while the projects folder is connected, and its copy stays in the browser.
 
 ## What the files offer

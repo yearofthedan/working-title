@@ -25,7 +25,11 @@ import {
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { yourProjects } from './your-projects/your-projects.page-object';
 import { theHeading } from './project/heading/heading.page-object';
-import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
+import {
+  aFolderHoldingProjects,
+  theProjectsFolderMovedTo,
+  theProjectsFolderName,
+} from './test-helpers/folders';
 
 const stagingTheAppAt = async (
   where: () => readonly string[],
@@ -107,6 +111,10 @@ const stagedTheWritersMachine = (
       if (asksOnceClosed) stages.permission.now = 'prompt';
       await stages.reload();
     },
+    hasMovedTheProjectsFolder: async () => {
+      await settleTheWriting();
+      await theProjectsFolderMovedTo('Moved');
+    },
     reconnectsTheProjectsFolder: async (answer) => {
       stages.permission.answer = answer;
       await writer.reconnectsTheProjectsFolder();
@@ -149,7 +157,7 @@ const stagedTheWritersMachine = (
     choosesTheFolderNamed: async (name) => {
       stages.at(name);
       await writer.choosesAFolder();
-      await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
+      await expect.element(yourProjects().list(name).screen).toBeInTheDocument();
     },
     choosesTheProjectFolder: async (title) => {
       stages.at(theProjectsFolderName, title);

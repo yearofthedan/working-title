@@ -1,3 +1,4 @@
+import type { Project } from '../domain/project';
 import type {
   HeldProjectsFolder,
   PieceDocument,
@@ -5,6 +6,7 @@ import type {
   ProjectsFolderChooser as PortProjectsFolderChooser,
 } from '../ports/projects-folder';
 import type { FolderContents } from './restore/restore';
+import { inTime, realTimer, type Timer } from './timer';
 
 export interface ProjectFolder {
   write(piece: PieceDocument, ours: readonly string[]): Promise<string>;
@@ -31,6 +33,7 @@ export interface ProjectsFolder {
   readonly projects: readonly ListedProject[];
   nameFor(title: string): Promise<string | undefined>;
   start(title: string): Promise<StartedProject>;
+  folderFor(name: string, project: Project): Promise<ProjectFolder | undefined>;
   open(name: string): Promise<HeldProject | undefined>;
 }
 
@@ -53,6 +56,7 @@ export const folderOf = (
   projects,
   nameFor: (title) => folder.freeNameFor(title).catch(() => undefined),
   start: (title) => folder.start(title),
+  folderFor: (name, project) => folder.folderFor(name, project).catch(() => undefined),
   open: (name) => folder.open(name).catch(() => undefined),
 });
 
@@ -64,47 +68,66 @@ const listedIn = async (folder: PortProjectsFolder): Promise<ProjectsFolder | un
   }
 };
 
-export type ReconnectedProjectsFolder =
-  | { readonly kind: 'connected'; readonly folder: ProjectsFolder }
-  | { readonly kind: 'refused' }
-  | { readonly kind: 'unanswered' }
-  | { readonly kind: 'missing' };
-
-export interface TheBrowsersProjects {
-  readonly name: string;
+export interface TheBrowsersProjects<Name = string | undefined> {
+  readonly name: Name;
   readonly projects: readonly ListedProject[];
 }
 
-export type KeptProjectsFolder =
+export type OpenedProjectsFolder =
   | { readonly kind: 'connected'; readonly folder: ProjectsFolder }
-  | (TheBrowsersProjects & {
+  | (TheBrowsersProjects & { readonly kind: 'unlisted' })
+  | { readonly kind: 'missing' };
+
+export type ReconnectedProjectsFolder =
+  | OpenedProjectsFolder
+  | { readonly kind: 'refused' }
+  | { readonly kind: 'unanswered' };
+
+export type KeptProjectsFolder =
+  | OpenedProjectsFolder
+  | (TheBrowsersProjects<string> & {
       readonly kind: 'disconnected';
       reconnect(): Promise<ReconnectedProjectsFolder>;
     })
-  | (TheBrowsersProjects & { readonly kind: 'refused' })
-  | { readonly kind: 'missing' };
+  | (TheBrowsersProjects<string> & { readonly kind: 'refused' });
+
+type TheCopies = () => Promise<readonly ListedProject[]>;
+
+const unlisted = async (
+  name: string | undefined,
+  copies: TheCopies,
+): Promise<OpenedProjectsFolder> => {
+  const projects = await copies();
+  return projects.length === 0 ? { kind: 'missing' } : { kind: 'unlisted', name, projects };
+};
 
 const connectedTo = async (
   folder: PortProjectsFolder,
-): Promise<Extract<ReconnectedProjectsFolder, { kind: 'connected' | 'missing' }>> => {
-  const listed = await listedIn(folder);
-  return listed === undefined ? { kind: 'missing' } : { kind: 'connected', folder: listed };
+  copies: TheCopies,
+  timer: Timer,
+): Promise<OpenedProjectsFolder> => {
+  const listed = await inTime(timer, listedIn(folder));
+  return listed === undefined
+    ? unlisted(folder.name, copies)
+    : { kind: 'connected', folder: listed };
 };
 
 export const keptProjectsFolder = async (
   held: HeldProjectsFolder,
-  copies: () => Promise<readonly ListedProject[]>,
+  copies: TheCopies,
+  timer: Timer = realTimer,
 ): Promise<KeptProjectsFolder> => {
-  if (held.kind === 'missing') return held;
-  if (held.kind === 'connected') return connectedTo(held.folder);
-  const kept: TheBrowsersProjects = { name: held.projectsFolder, projects: await copies() };
+  if (held.kind === 'missing') return unlisted(undefined, copies);
+  if (held.kind === 'connected') return connectedTo(held.folder, copies, timer);
+  const kept: TheBrowsersProjects<string> = { name: held.projectsFolder, projects: await copies() };
   if (held.kind === 'refused') return { kind: 'refused', ...kept };
   return {
     kind: 'disconnected',
     ...kept,
     reconnect: async () => {
       const answer = await held.reconnect();
-      return answer.kind === 'connected' ? connectedTo(answer.folder) : answer;
+      if (answer.kind === 'connected') return connectedTo(answer.folder, copies, timer);
+      return answer.kind === 'missing' ? unlisted(held.projectsFolder, copies) : answer;
     },
   };
 };

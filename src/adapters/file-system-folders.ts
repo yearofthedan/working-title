@@ -346,6 +346,8 @@ const projectsFolder = (
     return found.filter((listed): listed is ListedProject => listed.title !== undefined);
   },
 
+  folderFor: (name, project) => theProjectIn(folder, project, name),
+
   open: (name) => heldProjectIn(folder, name),
 });
 

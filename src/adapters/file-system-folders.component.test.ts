@@ -771,6 +771,55 @@ const asking = (
   return handle;
 };
 
+describe('the folder of a project the browser keeps', () => {
+  const theFerryman: Project = {
+    title: 'The Ferryman',
+    method: snowflakeExtended.name,
+    version: snowflakeExtended.version,
+    folder: 'The Ferryman',
+    pieces: [],
+  };
+
+  it('is given though a file in it cannot be read', async () => {
+    const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('The Ferryman');
+    const project = await onDisk.getDirectoryHandle('The Ferryman');
+    Object.defineProperty(project, 'values', {
+      value: () => {
+        throw new Error('a file could not be read');
+      },
+    });
+    Object.defineProperty(onDisk, 'getDirectoryHandle', { value: async () => project });
+    const held = await fileSystemFolders(snowflakeExtended, {
+      showDirectoryPicker: async () => onDisk,
+    }).choose();
+
+    const folder = await held!.folderFor('The Ferryman', theFerryman);
+    await folder!.write(aBeat(), []);
+
+    expect(await theBeatFileIn(await theFolderAt([theFolderOnDisk]))).toBe(pieceFileText(aBeat()));
+  });
+
+  it.each([
+    ['title', { title: 'The Ghost' }],
+    ['method', { method: 'another-method' }],
+  ])('is not given where its project file names another %s', async (_, over) => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+    await chosen.start('The Ferryman');
+
+    expect(await chosen.folderFor('The Ferryman', { ...theFerryman, ...over })).toBeUndefined();
+  });
+
+  it('is not given where it is not there', async () => {
+    await anEmptyFolderNamed(theFolderOnDisk);
+    const chosen = await aChosenFolderAt(theFolderOnDisk);
+
+    expect(await chosen.folderFor('The Ferryman', theFerryman)).toBeUndefined();
+  });
+});
+
 describe('the project’s folder the app kept, when the app opens again', () => {
   const theFerryman: Project = {
     title: 'The Ferryman',

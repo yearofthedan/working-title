@@ -1,3 +1,5 @@
+import type { Project } from '../domain/project';
+
 export interface PieceDocument {
   readonly directory: string;
   readonly stem: string;
@@ -49,6 +51,7 @@ export interface ProjectsFolder {
   freeNameFor(title: string): Promise<string>;
   start(title: string): Promise<StartedProject>;
   projects(): Promise<readonly ListedProject[]>;
+  folderFor(name: string, project: Project): Promise<ProjectFolder | undefined>;
   open(name: string): Promise<HeldProject | undefined>;
 }
 

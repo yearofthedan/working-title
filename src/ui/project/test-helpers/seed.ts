@@ -3,7 +3,7 @@ import { snowflakeExtended } from '../../../methods/snowflake-extended';
 import type { Project } from '../../../domain/project';
 import type { ProjectStore } from '../../../ports/project-store';
 import { inMemory, type SeededProject } from '../../../test-helpers/seed/seed';
-import type { Timer } from '../../../application/folder-writer';
+import type { Timer } from '../../../application/timer';
 import type { ProjectFolder } from '../../../application/projects-folder';
 
 export interface HoldingSaves extends ProjectStore {

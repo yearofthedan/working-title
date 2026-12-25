@@ -46,6 +46,10 @@ export const en = {
     name: 'Your projects folder',
     notConnected: (folder: string) =>
       `${folder} isn’t connected, so only the projects kept in this browser are listed.`,
+    couldNotOpen: (folder: string) =>
+      `working-title couldn’t open ${folder}, so only the projects kept in this browser are listed.`,
+    noFolder:
+      'working-title has no projects folder, so only the projects kept in this browser are listed.',
     reconnect: 'Reconnect…',
     browserWillAsk:
       'Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.',
@@ -55,6 +59,7 @@ export const en = {
 
   projectList: {
     inFolder: (folder: string) => `In ${folder}`,
+    inThisBrowser: 'In this browser',
     none: 'No projects yet.',
     startAProject: 'Start a project',
     couldNotOpen: (title: string) =>

@@ -27,9 +27,11 @@ export interface ProjectList {
 export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
   const { starting } = hooks;
   const projects = shownProjects(hooks.folder.projects);
+  const { inFolder, inThisBrowser } = strings.projectList;
+  const { name } = hooks.folder;
   const element = rootOf(
     html`<section class="project-list" aria-labelledby="project-list-heading">
-      <h2 id="project-list-heading">${strings.projectList.inFolder(hooks.folder.name)}</h2>
+      <h2 id="project-list-heading">${name === undefined ? inThisBrowser : inFolder(name)}</h2>
       <p>${strings.projectList.none}</p>
       <p role="alert"></p>
       <ul>

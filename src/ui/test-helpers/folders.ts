@@ -11,6 +11,25 @@ export const theProjectsFolderName = 'Writing';
 export const theProjectsFolder = async (): Promise<FileSystemDirectoryHandle> =>
   await theFolderAt([theProjectsFolderName]);
 
+const copiedInto = async (
+  from: FileSystemDirectoryHandle,
+  to: FileSystemDirectoryHandle,
+): Promise<void> => {
+  for await (const entry of from.values()) {
+    if (entry instanceof FileSystemDirectoryHandle) {
+      await copiedInto(entry, await to.getDirectoryHandle(entry.name, { create: true }));
+    } else if (entry instanceof FileSystemFileHandle) {
+      await writingIn(to, entry.name, await (await entry.getFile()).text());
+    }
+  }
+};
+
+export const theProjectsFolderMovedTo = async (name: string): Promise<void> => {
+  await copiedInto(await theProjectsFolder(), await anEmptyFolderNamed(name));
+  const root = await navigator.storage.getDirectory();
+  await root.removeEntry(theProjectsFolderName, { recursive: true });
+};
+
 export const aFolderHoldingProjects = async (
   name: string,
   titles: readonly string[],

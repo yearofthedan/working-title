@@ -19,7 +19,7 @@ import {
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { projectsFolderSeesOn, projectsFolderWriterOn } from './projects-folder.dsl';
 import { mountFolderQuestion } from './projects-folder.harness';
-import { whereTheProjectsAreKept } from './projects-folder.page-object';
+import { choosingAgain, whereTheProjectsAreKept } from './projects-folder.page-object';
 import { aFolderHoldingProjects, theProjectsFolderName } from '../../test-helpers/folders';
 
 const driver = vitestBrowserDriver();
@@ -134,5 +134,19 @@ describe('choosing where the projects are kept', () => {
 
     await expect.poll(() => chosen.length).toBe(1);
     expect(asked).toBe(2);
+  });
+});
+
+describe('choosing the projects folder again', () => {
+  it('shows the button alone, and says why a folder won’t open', async () => {
+    mountFolderQuestion({ again: true, chooser: aChooserThatFails() });
+    await expect.element(whereTheProjectsAreKept().screen).not.toBeInTheDocument();
+
+    await writer.choosesAFolder();
+
+    await expect
+      .element(choosingAgain().refusal)
+      .toHaveTextContent("working-title couldn't open that folder. Try another one.");
+    await expect.element(choosingAgain().chooseAFolder).toBeInTheDocument();
   });
 });

@@ -8,6 +8,7 @@ import { refusalFor } from './projects-folder';
 export interface ProjectsFolderHooks {
   readonly chooser: FolderChooser;
   readonly chosen: (folder: ProjectsFolder) => Promise<void>;
+  readonly again?: boolean;
 }
 
 export interface ProjectsFolderQuestion {
@@ -15,24 +16,27 @@ export interface ProjectsFolderQuestion {
 }
 
 export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolderQuestion => {
+  const choosing = html`<button type="button">${strings.projectsFolder.chooseAFolder}</button>
+    <p role="alert"></p>`;
   const element = rootOf(
-    html`<section class="projects-folder" aria-labelledby="projects-folder-heading">
-      <h2 id="projects-folder-heading">${strings.projectsFolder.heading}</h2>
-      <p>${strings.projectsFolder.whatWorkingTitleIs}</p>
-      <p>${strings.projectsFolder.whereProjectsAreKept}</p>
-      <button type="button">${strings.projectsFolder.chooseAFolder}</button>
-      <p role="alert"></p>
-      <p>${strings.projectsFolder.chromeWillAsk}</p>
-    </section>`,
+    hooks.again === true
+      ? html`<div class="choosing-again">${choosing}</div>`
+      : html`<section class="projects-folder" aria-labelledby="projects-folder-heading">
+          <h2 id="projects-folder-heading">${strings.projectsFolder.heading}</h2>
+          <p>${strings.projectsFolder.whatWorkingTitleIs}</p>
+          <p>${strings.projectsFolder.whereProjectsAreKept}</p>
+          ${choosing}
+          <p>${strings.projectsFolder.chromeWillAsk}</p>
+        </section>`,
     HTMLElement,
   );
   const choose = element.querySelector('button')!;
   const refusal = element.querySelector('p[role="alert"]')!;
 
-  let choosing = false;
+  let asking = false;
   const chooseTheFolder = async (): Promise<void> => {
-    if (choosing) return;
-    choosing = true;
+    if (asking) return;
+    asking = true;
     try {
       const choice = await hooks.chooser.choose();
       if (choice.kind === 'unavailable') {
@@ -56,7 +60,7 @@ export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolder
       }
       await hooks.chosen(choice.folder);
     } finally {
-      choosing = false;
+      asking = false;
     }
   };
 
