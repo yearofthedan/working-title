@@ -48,6 +48,11 @@ export interface Project {
   readonly pieces: readonly Piece[];
 }
 
+export const isTheSameProject = (
+  one: Pick<Project, 'title' | 'method'>,
+  other: Pick<Project, 'title' | 'method'>,
+): boolean => one.title === other.title && one.method === other.method;
+
 export const nameOf = (definition: PieceDefinition, parent: string | null, at: number): string =>
   parent === null ? definition.label : `${definition.label} ${at + 1}`;
 

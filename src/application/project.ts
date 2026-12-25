@@ -2,6 +2,7 @@ import {
   branch as withBranch,
   definitionsOf,
   elaborate as withFacet,
+  isTheSameProject,
   nameOf,
   newProject,
   recorded,
@@ -452,7 +453,7 @@ export const openTheBrowsersCopy = async (
   return {
     opened,
     connect: async (held, copyLabels) => {
-      if (held.title !== project.title || held.method !== project.method) return [];
+      if (!isTheSameProject(held, project)) return [];
       opened.connect(held.folder);
       return unheldIn(method, project, held, copyLabels);
     },

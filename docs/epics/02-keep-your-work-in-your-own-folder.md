@@ -12,8 +12,9 @@ A writer's project lives in a folder they own. The app opens it from there and k
 1. Open the app, choose where your projects are kept, and start one titled The Ferryman. A folder named after it appears there.
 2. Focus beat 2 and type a new line in its paragraph. Open the folder, find beat 2's file, and see that line in it.
 3. Clear the browser's data, reopen, and open your project from its folder. Everything comes back.
-4. Close the app and open it again. Until you reconnect your folder, the app says plainly that it isn't connected, and one click reconnects it when the browser asks.
-5. Open it in Firefox. You're told up front that this browser can't keep your work in a folder.
+4. Go back to Your projects, start Salt Road, then open The Ferryman again. It's as you left it.
+5. Close the app and open it again. Until you reconnect your folder, the app says plainly that it isn't connected, and one click reconnects it when the browser asks.
+6. Open it in Firefox. You're told up front that this browser can't keep your work in a folder.
 
 ## Done when
 

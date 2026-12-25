@@ -30,7 +30,7 @@ The **core** terms below name things every method has. They are the only words i
 | Title | The project's name. It belongs to the project, not to any piece | |
 | Folder | Where a project lives on the writer's machine: one file per piece, and a project file. The app makes it in the projects folder | |
 | Projects folder | The folder the writer chooses once, where every project's folder is made | |
-| Your projects | The list of the projects in the projects folder, and the way to start another | |
+| Your projects | The list of the projects in the projects folder, or of those the browser keeps while that folder isn't connected, and the way to start another | |
 | Method | A way of planning a story: its piece definitions and its stages. The built-in one is Snowflake, extended | |
 | Piece definition | What a method says a piece is: its facets in order, whether it sits in the tree or outside it, its advice, and the tags it offers its children | kind |
 | Facet definition | What a method says one part of a piece is | facet, in the method's sense |

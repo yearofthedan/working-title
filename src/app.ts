@@ -225,10 +225,14 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   let app: ProjectScreen | undefined;
   let connecting = Promise.resolve();
 
-  const showTheProject = async (opened: OpenProject, entered = false): Promise<void> => {
+  const showTheProject = async (
+    opened: OpenProject,
+    entered = false,
+  ): Promise<ProjectScreen | undefined> => {
     let leaving = false;
+    let screen: ProjectScreen | undefined;
     await show(async () => {
-      app = await renderProject(main, opened, {
+      screen = renderProject(main, opened, {
         enterTheCurrentPiece: entered,
         showHeading: frame.placeHeading,
         leave: () => {
@@ -237,13 +241,18 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
           void goBackToYourProjects(opened);
         },
       });
+      app = screen;
+      await screen.drawn;
     });
+    return screen;
   };
 
-  const showTheLineOf = async ({ lineOnceShown }: OpenedFromTheList): Promise<void> => {
-    const shownNow = app;
+  const showTheLineOn = async (
+    screen: ProjectScreen | undefined,
+    lineOnceShown: OpenedFromTheList['lineOnceShown'],
+  ): Promise<void> => {
     const line = await lineOnceShown();
-    if (app === shownNow) frame.showBelowTheHeading(line);
+    if (app === screen) frame.showBelowTheHeading(line);
   };
 
   const namesKept = async (): Promise<readonly string[]> =>
@@ -270,8 +279,8 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       open: async (folder, { name }) => {
         const found = await openFromTheList(store, handles, timer, folder, name);
         if (found === undefined) return false;
-        await showTheProject(found.opened);
-        connecting = showTheLineOf(found);
+        const screen = await showTheProject(found.opened);
+        connecting = showTheLineOn(screen, found.lineOnceShown);
         return true;
       },
     });
@@ -304,8 +313,8 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   if (opening === undefined) {
     await showYourProjects(await theProjectsFolderKept());
   } else {
-    await showTheProject(opening.opened);
-    frame.showBelowTheHeading(opening.connection);
+    const screen = await showTheProject(opening.opened);
+    await showTheLineOn(screen, async () => opening.connection);
   }
 
   return {

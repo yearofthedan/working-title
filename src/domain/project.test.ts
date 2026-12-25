@@ -6,6 +6,7 @@ import {
   definitionsOf,
   elaborate,
   isProject,
+  isTheSameProject,
   namingOf,
   newProject,
   recorded,
@@ -254,6 +255,21 @@ describe('naming a piece', () => {
     }));
 
     expect(namingOf(taken, theItem.childDefinition!, 'id-2', 0).stem).toBe('Child 1 (3)');
+  });
+});
+
+describe('isTheSameProject', () => {
+  const theFerryman = { title: 'The Ferryman', method: 'toy' };
+
+  it('holds where the title and the method are the same, whatever else differs', () => {
+    expect(isTheSameProject(project(), withTwoItems())).toBe(true);
+  });
+
+  it.each([
+    ['title', { title: 'Salt Road' }],
+    ['method', { method: 'another-method' }],
+  ])('does not hold where the %s differs', (_, over) => {
+    expect(isTheSameProject(theFerryman, { ...theFerryman, ...over })).toBe(false);
   });
 });
 
