@@ -3,7 +3,7 @@
 **Audience:** anyone deciding how the writer's work is kept, or wording a scenario about it.
 **Purpose:** what the app offers the writer about where their work is kept and what they can do with the files, and why.
 
-The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), [a file changed outside the app is the writer's to settle](../../src/ui/scenarios/a-file-changed-outside-the-app-is-the-writers-to-settle.approved.md), [a project opens from its folder](../../src/ui/scenarios/a-project-opens-from-its-folder.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
+The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), [a file changed outside the app is the writer's to settle](../../src/ui/scenarios/a-file-changed-outside-the-app-is-the-writers-to-settle.approved.md), [a project opens from its folder](../../src/ui/scenarios/a-project-opens-from-its-folder.approved.md), [a writer goes back to Your projects](../../src/ui/scenarios/a-writer-goes-back-to-your-projects.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
 
 ## Where the work is kept
 
@@ -20,6 +20,14 @@ What the folder still holds comes back, and what it can't open is named rather t
 - **A piece's file that no longer has the layout the app writes**, such as one with a heading of the writer's own, comes back as the piece, empty, with the line that says its file has changed. The file is not written over until the writer chooses, so its text is theirs to copy in.
 - **A file the app can't place in the plan**, such as one whose frontmatter was edited, or a second file for the same piece, is left as it is, and a line beside the heading names it: "working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is."
 - **A missing file can't be told from a piece that never was**, since nothing in the folder lists the pieces: a deleted beat comes back as one fewer beat. Scenes whose beat's file is missing come back under a new empty beat at the end, and the line says so.
+
+## Going back to Your projects
+
+Each project keeps its own copy in the browser, so the writer can go back to Your projects, open or start another project, and find the first as they left it. Changes still waiting to be written go into the project's folder as the writer leaves. Any that can't be written stay in the browser's copy.
+
+- **Opening a project the browser keeps opens the browser's copy**, not the files ([record 11](../adr/0011-which-copy-of-the-work-the-app-trusts.md)). A piece whose file has changed since gets the line that says so. A file for a piece the browser's copy doesn't hold is named and left as it is.
+- **While the projects folder isn't connected**, Your projects lists the projects this browser keeps, and says so. Reconnecting lists everything in the folder.
+- **Removing a project's folder outside the app doesn't remove the browser's copy.** The project leaves the list while the projects folder is connected, and its copy stays in the browser.
 
 ## What the files offer
 

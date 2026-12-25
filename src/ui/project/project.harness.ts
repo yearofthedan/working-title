@@ -28,11 +28,12 @@ const mountTheProject = async (
   const main = document.querySelector<HTMLElement>('main')!;
   const opened = await open();
   await afterOpening?.(opened);
-  const screen = await renderProject(main, opened, {
+  const screen = renderProject(main, opened, {
     showHeading: (element) => main.before(element),
     leave: () => undefined,
   });
   mounted = screen;
+  await screen.drawn;
   const keys = new AbortController();
   document.addEventListener('keydown', (event) => screen.keys(event), { signal: keys.signal });
   stopTheProject = () => {

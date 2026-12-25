@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
-import { settled } from '../test-helpers/drivers/driver';
+import { settled, type Opening } from '../test-helpers/drivers/driver';
 import {
   aChosenFolderAt,
   aPickerGivingAFolderTheBrowserAsksAbout,
@@ -18,6 +18,7 @@ import {
   theProjectsFolderName,
 } from './test-helpers/folders';
 import { thePage } from '../test-helpers/staging/staging';
+import { holdingTheFonts } from './test-helpers/fonts';
 import { settleTheWriting } from './test-helpers/settling';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
 import { theCard } from './project/graph/card/card.page-object';
@@ -493,6 +494,40 @@ describe('going back to Your projects', () => {
     expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
 
     await writer.goesBackToYourProjects();
+
+    expect(thePageHolds()).toEqual(['header', 'main']);
+  });
+
+  const leavingBeforeItIsDrawn = async (stage: Opening): Promise<void> => {
+    const fonts = holdingTheFonts();
+    const opened = stage.reopen();
+    await headingWriterOn(vitestBrowserDriver()).goesBackToYourProjects();
+    await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
+    fonts.arrive();
+    await opened;
+  };
+
+  it('leaves nothing of a project left before it was drawn beside the next one started', async () => {
+    const { stage, writer } = await theFerrymanStarted();
+    await settleTheWriting();
+    await leavingBeforeItIsDrawn(stage);
+
+    await writer.startsAProjectTitled('Salt Road');
+
+    expect(thePageHolds()).toEqual(['header', 'main', 'aside']);
+  });
+
+  it('shows no line about the folder of a project left before it was drawn', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      { handles: aHandleStore() },
+      aPickerGivingAFolderTheBrowserAsksAbout(() => [theProjectsFolderName]),
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+
+    await leavingBeforeItIsDrawn(stage);
 
     expect(thePageHolds()).toEqual(['header', 'main']);
   });

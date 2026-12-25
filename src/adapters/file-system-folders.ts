@@ -1,4 +1,4 @@
-import type { Method, Project } from '../domain/project';
+import { isTheSameProject, type Method, type Project } from '../domain/project';
 import {
   FolderFileNotOurs,
   type FolderFile,
@@ -257,9 +257,7 @@ const theProjectIn = async (
     return undefined;
   }
   const own = await ownFileOf(made);
-  if (own === undefined || own.title !== project.title || own.method !== project.method) {
-    return undefined;
-  }
+  if (own === undefined || !isTheSameProject(own, project)) return undefined;
   return folderIn(made);
 };
 

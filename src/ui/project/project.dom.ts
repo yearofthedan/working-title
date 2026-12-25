@@ -11,6 +11,7 @@ export interface ProjectHooks {
 }
 
 export interface ProjectScreen {
+  readonly drawn: Promise<void>;
   keys(event: KeyboardEvent): void;
   stop(): void;
   settled(): Promise<void>;
@@ -76,11 +77,11 @@ const showingTheChange = (
     );
 };
 
-export const renderProject = async (
+export const renderProject = (
   main: HTMLElement,
   project: OpenProject,
   hooks: ProjectHooks,
-): Promise<ProjectScreen> => {
+): ProjectScreen => {
   const heading = renderHeading(() => hooks.leave());
   heading.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
   hooks.showHeading(heading.element);
@@ -156,8 +157,10 @@ export const renderProject = async (
   });
 
   main.replaceChildren(graph.element);
-  await graph.draw();
-  if (hooks.enterTheCurrentPiece === true) graph.enter();
+  const drawing = async (): Promise<void> => {
+    await graph.draw();
+    if (hooks.enterTheCurrentPiece === true) graph.enter();
+  };
 
   const keys = (event: KeyboardEvent): void => {
     const target = event.target instanceof Node ? event.target : null;
@@ -166,6 +169,7 @@ export const renderProject = async (
   };
 
   return {
+    drawn: drawing(),
     keys,
     settled: () => settleTheScreen(() => held.settled(), waiting),
     stop: () => {

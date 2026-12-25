@@ -282,6 +282,12 @@ describe('the files a project the browser holds has no piece for', () => {
     expect(await unheldWith(aFile('beat/Beat 2.md', another))).toEqual(['beat/Beat 2.md']);
   });
 
+  it('are named where a piece’s file was renamed, since the app reads the piece at its own path', async () => {
+    expect(await unheldWith(aFile('beat/The burning log.md', pieceFileText(aBeat(1))))).toEqual([
+      'beat/The burning log.md',
+    ]);
+  });
+
   it('are named where they are no piece at all, or a second file for one', async () => {
     expect(
       await unheldWith(

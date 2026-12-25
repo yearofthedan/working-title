@@ -309,7 +309,7 @@ const place = (st: State): void => {
     card.setWidth(from.w);
     card.setHeight(from.h);
   }
-  void st.element.offsetWidth;
+  st.element.offsetWidth;
   for (const { piece } of pieces) {
     const card = st.cards.get(piece.id)!;
     card.afterMeasuring();
@@ -454,7 +454,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     element,
     draw: async () => {
       await document.fonts.ready;
-      draw(st);
+      if (!st.signal.aborted) draw(st);
     },
     enter: () => st.cards.get(st.current)?.enter(),
     keys,
