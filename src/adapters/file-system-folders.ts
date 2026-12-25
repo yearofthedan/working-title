@@ -4,6 +4,7 @@ import {
   type FolderFile,
   type HeldFolder,
   type HeldProject,
+  type HeldProjectsFolder,
   type ListedProject,
   type PieceDocument,
   type ProjectFolder,
@@ -52,9 +53,12 @@ const aFreeName = async (
   parent: FileSystemDirectoryHandle,
   name: string,
   extension = '',
+  alsoTaken: readonly string[] = [],
 ): Promise<string> => {
+  const taken = new Set(alsoTaken.map((one) => one.toLowerCase()));
   for (let number = 1; ; number += 1) {
     const candidate = number === 1 ? `${name}${extension}` : `${name} ${number}${extension}`;
+    if (taken.has(candidate.toLowerCase())) continue;
     if (await isFree(parent, candidate)) return candidate;
   }
 };
@@ -259,16 +263,41 @@ const theProjectIn = async (
   return folderIn(made);
 };
 
-const reconnecting = async (
+type Finding<Folder> = (projects: FileSystemDirectoryHandle) => Promise<Folder | undefined>;
+
+const foundIn = async <Folder>(
   projects: FileSystemDirectoryHandle,
-  project: Project,
-  folder: string,
-): Promise<Reconnected> => {
+  find: Finding<Folder>,
+): Promise<
+  { readonly kind: 'connected'; readonly folder: Folder } | { readonly kind: 'missing' }
+> => {
+  const folder = await find(projects);
+  return folder === undefined ? { kind: 'missing' } : { kind: 'connected', folder };
+};
+
+const reconnecting = async <Folder>(
+  projects: FileSystemDirectoryHandle,
+  find: Finding<Folder>,
+): Promise<Reconnected<Folder>> => {
   const answer = await permissionIn(() => projects.requestPermission?.({ mode: 'readwrite' }));
   if (answer === 'prompt') return { kind: 'unanswered' };
   if (answer !== 'granted') return { kind: 'refused' };
-  const found = await theProjectIn(projects, project, folder);
-  return found === undefined ? { kind: 'missing' } : { kind: 'connected', folder: found };
+  return foundIn(projects, find);
+};
+
+const heldIfAllowed = async <Folder>(
+  handles: FolderHandles,
+  find: Finding<Folder>,
+): Promise<HeldFolder<Folder>> => {
+  const projects = await handles.get();
+  if (projects === undefined) return { kind: 'missing' };
+  const permission = await permissionIn(() => projects.queryPermission?.({ mode: 'readwrite' }));
+  if (permission === 'prompt') {
+    return { kind: 'disconnected', reconnect: () => reconnecting(projects, find) };
+  }
+  if (permission === 'denied') return { kind: 'refused' };
+  if (permission === undefined) return { kind: 'missing' };
+  return foundIn(projects, find);
 };
 
 export const heldProjectFolder = async (
@@ -277,27 +306,26 @@ export const heldProjectFolder = async (
 ): Promise<HeldFolder> => {
   const folder = project.folder;
   if (folder === undefined) return { kind: 'missing' };
-  const projects = await handles.get();
-  if (projects === undefined) return { kind: 'missing' };
-  const permission = await permissionIn(() => projects.queryPermission?.({ mode: 'readwrite' }));
-  if (permission === 'prompt') {
-    return { kind: 'disconnected', reconnect: () => reconnecting(projects, project, folder) };
-  }
-  if (permission === 'denied') return { kind: 'refused' };
-  if (permission === undefined) return { kind: 'missing' };
-  const found = await theProjectIn(projects, project, folder);
-  return found === undefined ? { kind: 'missing' } : { kind: 'connected', folder: found };
+  return heldIfAllowed(handles, (projects) => theProjectIn(projects, project, folder));
 };
 
-const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): ProjectsFolder => ({
+export type TakenNames = () => Promise<readonly string[]>;
+
+const noneTaken: TakenNames = async () => [];
+
+const projectsFolder = (
+  method: Method,
+  folder: FileSystemDirectoryHandle,
+  taken: TakenNames,
+): ProjectsFolder => ({
   name: folder.name,
 
   ownTitle: async () => (await ownFileOf(folder))?.title,
 
-  freeNameFor: (title) => aFreeName(folder, folderNameFor(title)),
+  freeNameFor: async (title) => aFreeName(folder, folderNameFor(title), '', await taken()),
 
   start: async (title) => {
-    const name = await aFreeName(folder, folderNameFor(title));
+    const name = await aFreeName(folder, folderNameFor(title), '', await taken());
     const made = await folder.getDirectoryHandle(name, { create: true });
     const writable = await (
       await made.getFileHandle(projectFileName, { create: true })
@@ -319,9 +347,17 @@ const projectsFolder = (method: Method, folder: FileSystemDirectoryHandle): Proj
   open: (name) => heldProjectIn(folder, name),
 });
 
+export const heldProjectsFolder = (
+  method: Method,
+  handles: FolderHandles,
+  taken: TakenNames = noneTaken,
+): Promise<HeldProjectsFolder> =>
+  heldIfAllowed(handles, async (projects) => projectsFolder(method, projects, taken));
+
 export const fileSystemFolders = (
   method: Method,
   picker: DirectoryPicker,
+  taken: TakenNames = noneTaken,
 ): ProjectsFolderChooser => ({
   canChoose: picker.showDirectoryPicker !== undefined,
   choose: async () => {
@@ -335,6 +371,6 @@ export const fileSystemFolders = (
       if (error instanceof DOMException && error.name === 'AbortError') return undefined;
       throw error;
     }
-    return projectsFolder(method, folder);
+    return projectsFolder(method, folder, taken);
   },
 });

@@ -285,6 +285,22 @@ const piecesOf = (
   return { pieces, rehomed };
 };
 
+export const unheldIn = async (
+  method: Method,
+  project: Project,
+  held: FolderContents,
+  copyLabels: readonly string[],
+): Promise<readonly string[]> => {
+  const { candidates, unopened } = await candidatesIn(shapeOf(method), held, copyLabels);
+  const pathsHeld = new Map(
+    project.pieces.map(({ id, definition, stem }) => [`${definition}/${stem}.md`, id]),
+  );
+  return [
+    ...unopened.filter((path) => !pathsHeld.has(path)),
+    ...candidates.flatMap(({ path, header }) => (pathsHeld.get(path) === header.id ? [] : [path])),
+  ].sort((one, other) => one.localeCompare(other));
+};
+
 export const restoredFrom = async (
   method: Method,
   held: FolderContents,

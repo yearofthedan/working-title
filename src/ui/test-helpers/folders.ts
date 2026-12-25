@@ -20,6 +20,18 @@ export const aFolderHoldingProjects = async (
   for (const title of titles) await projects.start(title);
 };
 
+export const aFileCopiedAsAnotherPieces = async (
+  project: string,
+  directory: string,
+  from: string,
+  to: string,
+): Promise<void> => {
+  await settleTheWriting();
+  const folder = await theFolderAt([theProjectsFolderName, project, directory]);
+  const text = await (await (await folder.getFileHandle(`${from}.md`)).getFile()).text();
+  await writingIn(folder, `${to}.md`, text.replace(/^id: .*$/m, `id: "${crypto.randomUUID()}"`));
+};
+
 const rewritingThePieceFile = async (
   project: string,
   directory: string,

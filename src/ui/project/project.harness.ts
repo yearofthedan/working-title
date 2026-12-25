@@ -30,6 +30,7 @@ const mountTheProject = async (
   await afterOpening?.(opened);
   const screen = await renderProject(main, opened, {
     showHeading: (element) => main.before(element),
+    leave: () => undefined,
   });
   mounted = screen;
   const keys = new AbortController();

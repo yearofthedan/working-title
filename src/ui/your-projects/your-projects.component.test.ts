@@ -31,6 +31,18 @@ describe('choosing where the projects are kept', () => {
     await expect.element(yourProjects().question.chooseAFolder).not.toBeInTheDocument();
   });
 
+  it('shows the list of projects right away where the app already holds the folder', async () => {
+    mountYourProjects({
+      folder: aProjectsFolder({ projects: [{ title: 'The Ferryman', name: 'The Ferryman' }] }),
+    });
+
+    await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
+    await expect
+      .element(yourProjects().list(theProjectsFolderName).project('The Ferryman'))
+      .toBeInTheDocument();
+    await expect.element(yourProjects().question.chooseAFolder).not.toBeInTheDocument();
+  });
+
   it('passes the folder the start row made to the app', async () => {
     const passed: StartedProject[] = [];
     const theFolder = aProjectsFolder({

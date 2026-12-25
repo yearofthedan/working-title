@@ -33,11 +33,17 @@ export interface Seeded {
   readonly open: () => Promise<OpenProject>;
 }
 
+const theKept = async (store: ProjectStore, project: SeededProject): Promise<Project> => {
+  const kept = await store.load();
+  if (kept !== undefined) return kept;
+  await store.save(project);
+  return project;
+};
+
 export const seededWith = (project: SeededProject, store: ProjectStore = inMemory()): Seeded => ({
   store,
   open: async () => {
-    if ((await store.load()) === undefined) await store.save(project);
-    return openProject(snowflakeExtended, store);
+    return openProject(snowflakeExtended, store, await theKept(store, project));
   },
 });
 
@@ -49,7 +55,7 @@ export const seededOverAFolder = (
 ): Seeded => ({
   store,
   open: async () => {
-    if ((await store.load()) === undefined) await store.save(project);
-    return openProject(snowflakeExtended, store, undefined, folder, timer);
+    const kept = await theKept(store, project);
+    return openProject(snowflakeExtended, store, kept, undefined, folder, timer);
   },
 });

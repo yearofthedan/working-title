@@ -24,7 +24,7 @@ import {
   type WriteChange,
 } from './folder-writer';
 import type { HeldProject, ProjectFolder, StartedProject } from './projects-folder';
-import { restoredFrom, type Rehomed } from './restore/restore';
+import { restoredFrom, unheldIn, type Rehomed } from './restore/restore';
 import { realTimer } from './timer';
 
 export interface FacetView {
@@ -66,7 +66,10 @@ export interface OpenProject {
   readonly keepMine: (pieceId: string, label: string) => Promise<string | undefined>;
   readonly useTheFiles: (pieceId: string, label: string) => Promise<string | undefined>;
   readonly connect: (folder: ProjectFolder) => void;
+  readonly leave: () => Promise<void>;
 }
+
+const leaveAtTheLatest = 2000;
 
 interface Opened {
   readonly method: Method;
@@ -78,7 +81,12 @@ interface Opened {
   readonly watching: Map<() => void, () => void>;
   writing?: FolderWriter;
   project: Project;
+  left: boolean;
 }
+
+const saveUnlessLeft = async (opened: Opened, project: Project): Promise<void> => {
+  if (!opened.left) await opened.store.save(project);
+};
 
 // shortcut: a child is named for its definition and its place, until the method's own names arrive with their guidance in #4.
 const listed = (project: Project, method: Method): PieceView => {
@@ -177,7 +185,7 @@ const recordTheChoice = async (
   found: FileContent | undefined,
 ): Promise<void> => {
   const taken = (): Project => recorded(opened.project, pieceId, theDigestFound(shown, found));
-  await opened.store.save(taken());
+  await saveUnlessLeft(opened, taken());
   opened.project = taken();
   opened.writing!.changed(pieceId);
 };
@@ -204,7 +212,7 @@ const settlingWithTheFiles = async (
   let copied = thePiecesText();
   let theChoiceIsRecorded = false;
   const putTheChoiceBack = async (): Promise<void> => {
-    if (theChoiceIsRecorded) await opened.store.save(opened.project);
+    if (theChoiceIsRecorded) await saveUnlessLeft(opened, opened.project);
   };
 
   try {
@@ -217,7 +225,7 @@ const settlingWithTheFiles = async (
         copied = ours;
         continue;
       }
-      await opened.store.save(taken(found));
+      await saveUnlessLeft(opened, taken(found));
       theChoiceIsRecorded = true;
       const afterTheSave = thePiecesText();
       if (afterTheSave !== copied) {
@@ -281,7 +289,7 @@ const watchingTheWriter = (opened: Opened, listener: () => void): void => {
 };
 
 const connecting = (opened: Opened, folder: ProjectFolder): void => {
-  if (opened.writing !== undefined) return;
+  if (opened.left || opened.writing !== undefined) return;
   opened.folder = folder;
   const writing = folderWriter({
     method: opened.method,
@@ -299,6 +307,23 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
     writing.changed(piece.id);
     writing.observe(piece.id);
   }
+};
+
+const everythingSettled = async (opened: Opened): Promise<void> => {
+  do {
+    await Promise.allSettled(opened.settling.values());
+    await opened.writing?.settled();
+  } while (opened.settling.size > 0);
+};
+
+const leaving = async (opened: Opened): Promise<void> => {
+  const late = Promise.withResolvers<void>();
+  const cancel = opened.timer.after(leaveAtTheLatest, late.resolve);
+  opened.writing?.writeNow();
+  await Promise.race([everythingSettled(opened), late.promise]);
+  cancel();
+  opened.left = true;
+  opened.writing?.stop();
 };
 
 const projectOf = (opened: Opened): OpenProject => ({
@@ -343,11 +368,13 @@ const projectOf = (opened: Opened): OpenProject => ({
   keepMine: (pieceId, label) => settle(opened, pieceId, 'mine', label),
   useTheFiles: (pieceId, label) => settle(opened, pieceId, 'file', label),
   connect: (folder) => connecting(opened, folder),
+  leave: () => leaving(opened),
 });
 
 export const openProject = async (
   method: Method,
   store: ProjectStore,
+  project: Project,
   newId: () => string = () => crypto.randomUUID(),
   folder?: ProjectFolder,
   timer: Timer = realTimer,
@@ -359,7 +386,8 @@ export const openProject = async (
     timer,
     settling: new Map(),
     watching: new Map(),
-    project: (await store.load()) ?? newProject(method, newId),
+    project,
+    left: false,
   };
   if (folder !== undefined) connecting(opened, folder);
   return projectOf(opened);
@@ -373,9 +401,10 @@ export const startProject = async (
   newId: () => string = () => crypto.randomUUID(),
   timer: Timer = realTimer,
 ): Promise<OpenProject> => {
-  await store.save({ ...newProject(method, newId, title), folder: started.name });
+  const project: Project = { ...newProject(method, newId, title), folder: started.name };
+  await store.save(project);
   await store.show(started.name);
-  return openProject(method, store, newId, started.folder, timer);
+  return openProject(method, store, project, newId, started.folder, timer);
 };
 
 export interface OpenedFromItsFolder {
@@ -397,6 +426,35 @@ export const openFromItsFolder = async (
   if (restored === undefined) return undefined;
   await store.save(restored.project);
   await store.show(held.name);
-  const opened = await openProject(method, store, newId, held.folder, timer);
+  const opened = await openProject(method, store, restored.project, newId, held.folder, timer);
   return { opened, folder: held.name, unopened: restored.unopened, rehomed: restored.rehomed };
+};
+
+export interface TheBrowsersCopy {
+  readonly opened: OpenProject;
+  readonly connect: (
+    held: HeldProject,
+    copyLabels: readonly string[],
+  ) => Promise<readonly string[]>;
+}
+
+export const openTheBrowsersCopy = async (
+  method: Method,
+  store: ProjectStore,
+  folder: string,
+  newId?: () => string,
+  timer?: Timer,
+): Promise<TheBrowsersCopy | undefined> => {
+  const project = await store.copyOf(folder);
+  if (project === undefined) return undefined;
+  await store.show(folder);
+  const opened = await openProject(method, store, project, newId, undefined, timer);
+  return {
+    opened,
+    connect: async (held, copyLabels) => {
+      if (held.title !== project.title || held.method !== project.method) return [];
+      opened.connect(held.folder);
+      return unheldIn(method, project, held, copyLabels);
+    },
+  };
 };

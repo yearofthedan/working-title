@@ -40,6 +40,8 @@ export interface FolderWriter {
   changed(pieceId: string): void;
   observe(pieceId: string): void;
   settled(): Promise<void>;
+  writeNow(): void;
+  stop(): void;
   stateOf(pieceId: string): PieceState;
   changeOf(pieceId: string): FileContent | undefined;
   changes(): readonly FileChange[];
@@ -62,6 +64,7 @@ interface Watched {
   cancel?: () => void;
   running: boolean;
   failed: boolean;
+  retrying: boolean;
   changed?: FileContent;
   started?: Promise<void>;
 }
@@ -74,6 +77,8 @@ interface Held {
   readonly timer: Timer;
   readonly watched: Map<string, Watched>;
   readonly told: Set<() => void>;
+  leaving: boolean;
+  stopped: boolean;
 }
 
 const permanent = (error: unknown): boolean =>
@@ -84,7 +89,7 @@ const permanent = (error: unknown): boolean =>
 const watchedOf = (held: Held, pieceId: string): Watched => {
   let state = held.watched.get(pieceId);
   if (state === undefined) {
-    state = { dirty: false, running: false, failed: false };
+    state = { dirty: false, running: false, failed: false, retrying: false };
     held.watched.set(pieceId, state);
   }
   return state;
@@ -149,7 +154,9 @@ const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Pr
   const digest = await digestOf(pieceFileText(document));
   const fileMayHold = piece.pending ?? piece.written;
   if (digest === piece.written && fileMayHold === piece.written) return;
+  if (held.stopped) return;
   await held.record({ pieceId: piece.id, pending: digest });
+  if (held.stopped) return;
   let written: string;
   try {
     written = await held.folder.write(document, oursOf(piece));
@@ -177,7 +184,7 @@ const readOnOpen = async (held: Held, pieceId: string, document: PieceDocument):
 
 const observe = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (state.running || state.failed) return;
+  if (held.stopped || state.running || state.failed) return;
   const found = pieceOf(held, pieceId);
   if (found === undefined) return;
   state.running = true;
@@ -208,7 +215,7 @@ const reread = async (held: Held, pieceId: string): Promise<FileContent | undefi
 
 const start = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (state.failed || state.running || !state.dirty) return;
+  if (held.stopped || state.failed || state.running || !state.dirty) return;
   const found = pieceOf(held, pieceId);
   if (found === undefined) return;
   if (state.changed !== undefined) return;
@@ -217,6 +224,7 @@ const start = (held: Held, pieceId: string): void => {
   state.cancel = undefined;
   state.running = true;
   state.dirty = false;
+  state.retrying = false;
   state.since = undefined;
   state.at = undefined;
   state.started = (async (): Promise<void> => {
@@ -228,6 +236,7 @@ const start = (held: Held, pieceId: string): void => {
         return;
       }
       state.dirty = true;
+      state.retrying = true;
       state.since = held.timer.now();
       state.at = held.timer.now();
     } finally {
@@ -240,8 +249,9 @@ const start = (held: Held, pieceId: string): void => {
 
 const schedule = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (state.failed || !state.dirty) return;
-  const wait = Math.min(state.at! + afterAChange, state.since! + atTheLatest) - held.timer.now();
+  if (held.stopped || state.failed || !state.dirty) return;
+  const due = Math.min(state.at! + afterAChange, state.since! + atTheLatest);
+  const wait = held.leaving && !state.retrying ? 0 : due - held.timer.now();
   if (wait > 0) {
     state.cancel?.();
     state.cancel = held.timer.after(wait, () => {
@@ -255,7 +265,7 @@ const schedule = (held: Held, pieceId: string): void => {
 
 const changed = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (state.failed) return;
+  if (held.stopped || state.failed) return;
   const piece = held.project().pieces.find(({ id }) => id === pieceId);
   if (
     state.changed !== undefined &&
@@ -271,6 +281,19 @@ const changed = (held: Held, pieceId: string): void => {
   }
   state.at = held.timer.now();
   schedule(held, pieceId);
+};
+
+const writeNow = (held: Held): void => {
+  held.leaving = true;
+  for (const [pieceId, state] of held.watched) {
+    state.retrying = false;
+    schedule(held, pieceId);
+  }
+};
+
+const stop = (held: Held): void => {
+  held.stopped = true;
+  for (const state of held.watched.values()) state.cancel?.();
 };
 
 const inFlight = (held: Held): readonly Promise<void>[] =>
@@ -296,15 +319,21 @@ export const folderWriter = (options: FolderWriterOptions): FolderWriter => {
     definitions: definitionsOf(options.method),
     folder: options.folder,
     project: options.project,
-    record: options.record,
+    record: async (change) => {
+      if (!held.stopped) await options.record(change);
+    },
     timer: options.timer,
     watched: new Map(),
     told: new Set(),
+    leaving: false,
+    stopped: false,
   };
   return {
     changed: (pieceId) => changed(held, pieceId),
     observe: (pieceId) => observe(held, pieceId),
     settled: () => settled(held),
+    writeNow: () => writeNow(held),
+    stop: () => stop(held),
     stateOf: (pieceId) => stateOf(held, pieceId),
     changeOf: (pieceId) => held.watched.get(pieceId)?.changed,
     changes: () =>

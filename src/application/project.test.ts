@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { branch, elaborate, newProject, type Project } from '../domain/project';
+import { branch, elaborate, newProject, type Method, type Project } from '../domain/project';
 import { snowflakeExtended } from '../methods/snowflake-extended';
 import type { ProjectStore } from '../ports/project-store';
 import { aFakeFolder, type FakeFolder } from '../test-helpers/folders/fake-folder';
@@ -8,7 +8,13 @@ import { ids } from '../test-helpers/seed/ids';
 import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
 import { toyMethod } from '../test-helpers/seed/toy-method';
 import { pieceFileText } from '../ports/piece-file';
-import { openFromItsFolder, openProject, startProject, type OpenProject } from './project';
+import {
+  openFromItsFolder,
+  openProject,
+  openTheBrowsersCopy,
+  startProject,
+  type OpenProject,
+} from './project';
 import type { HeldProject, ProjectFolder, StartedProject } from './projects-folder';
 
 const aFolder: ProjectFolder = {
@@ -28,6 +34,17 @@ const storeOf = (project?: Project): ProjectStore => ({
   save: async () => undefined,
 });
 
+const openingTheKept = async (
+  method: Method,
+  store: ProjectStore,
+  newId?: () => string,
+  folder?: ProjectFolder,
+  timer?: FakeTimer,
+): Promise<OpenProject> => {
+  const kept = (await store.load()) ?? newProject(method, newId ?? ids());
+  return openProject(method, store, kept, newId, folder, timer);
+};
+
 const theItem = toyMethod.rootDefinition.childDefinition!;
 
 const twoItems = (): Project =>
@@ -39,7 +56,7 @@ const twoScenesUnderDifferentBeats = async (): Promise<{
 }> => {
   const store = copyingStore();
   await store.save(aProject(story(beat(), beat())));
-  const first = await openProject(snowflakeExtended, store, addedIds());
+  const first = await openingTheKept(snowflakeExtended, store, addedIds());
   const [beat1, beat2] = first.root.children;
   const one = await first.branch(beat1!.id);
   const { project } = await one.project.branch(beat2!.id);
@@ -91,7 +108,7 @@ const firstOf = (children: readonly { readonly id: string }[]): { readonly id: s
 
 describe('opening a project', () => {
   it('lists the root and its children in order, named for what they are, each with an empty first facet', async () => {
-    const project = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     expect(project.root.name).toBe(rootName);
     expect(project.root.children.map(({ name }) => name)).toEqual(names);
     expect(project.root.facets[0]?.text).toBe('');
@@ -100,19 +117,19 @@ describe('opening a project', () => {
 
   it('reads the text the root holds', async () => {
     const started = elaborate(newProject(toyMethod, ids()), 'id-1', 'note', 'a note');
-    const project = await openProject(toyMethod, storeOf(started), ids());
+    const project = await openingTheKept(toyMethod, storeOf(started), ids());
     expect(project.root.facets[0]?.text).toBe('a note');
   });
 
   it('lists the long facets apart from the ones the card draws', async () => {
-    const project = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const [item] = project.root.children;
     expect(item?.facets.map(({ id }) => id)).toEqual(['title', 'note']);
     expect(item?.longFacets).toEqual([{ id: 'body', label: 'Body', text: '' }]);
   });
 
   it('reads one piece of the project as it is now, holding the text typed since', async () => {
-    const project = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const item2 = item2Of(project.root.children).id;
     await project.elaborate(item2, 'title', typed);
 
@@ -124,25 +141,27 @@ describe('opening a project', () => {
   });
 
   it('refuses to read a piece the project does not have', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
 
     expect(() => opened.read('id-9')).toThrow('the project has no piece id-9');
   });
 
-  it('mints its own ids when it is opened with no id maker', async () => {
-    const one = await openProject(toyMethod, storeOf());
-    const other = await openProject(toyMethod, storeOf());
+  it('mints its own ids for the pieces added when it is opened with no id maker', async () => {
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()));
 
-    expect(one.root.id).not.toBe(other.root.id);
+    const one = await opened.branch('id-1');
+    const other = await opened.branch('id-1');
+
+    expect(one.added).not.toBe(other.added);
   });
 
   it('saves the text typed into a long facet and reads it back on the next open', async () => {
     const store = copyingStore();
     await store.save(twoItems());
-    const first = await openProject(toyMethod, store, ids());
+    const first = await openingTheKept(toyMethod, store, ids());
     await first.elaborate(item2Of(first.root.children).id, 'body', typed);
 
-    const reopened = await openProject(toyMethod, store, ids());
+    const reopened = await openingTheKept(toyMethod, store, ids());
 
     expect(reopened.root.children[1]?.longFacets[0]?.text).toBe(typed);
   });
@@ -150,11 +169,11 @@ describe('opening a project', () => {
   it("saves a scene's narrative, line breaks and all, and reads it back on the next open", async () => {
     const store = copyingStore();
     await store.save(aProject(story(beat())));
-    const first = await openProject(snowflakeExtended, store, addedIds());
+    const first = await openingTheKept(snowflakeExtended, store, addedIds());
     const { project, added } = await first.branch(firstOf(first.root.children).id);
     await project.elaborate(added, 'narrative', typed);
 
-    const reopened = await openProject(snowflakeExtended, store, ids());
+    const reopened = await openingTheKept(snowflakeExtended, store, ids());
 
     expect(reopened.root.children[0]?.children[0]?.longFacets).toEqual([
       { id: 'narrative', label: 'Narrative', text: typed },
@@ -165,11 +184,11 @@ describe('opening a project', () => {
   it("saves a scene's prose, line breaks and all, and reads it back on the next open", async () => {
     const store = copyingStore();
     await store.save(aProject(story(beat())));
-    const first = await openProject(snowflakeExtended, store, addedIds());
+    const first = await openingTheKept(snowflakeExtended, store, addedIds());
     const { project, added } = await first.branch(firstOf(first.root.children).id);
     await project.elaborate(added, 'prose', typed);
 
-    const reopened = await openProject(snowflakeExtended, store, ids());
+    const reopened = await openingTheKept(snowflakeExtended, store, ids());
 
     expect(reopened.root.children[0]?.children[0]?.longFacets).toEqual([
       { id: 'narrative', label: 'Narrative', text: '' },
@@ -180,7 +199,7 @@ describe('opening a project', () => {
   it('lists the root first and its children by their order, however the store holds them', async () => {
     const started = twoItems();
     const shuffled = { ...started, pieces: [...started.pieces].reverse() };
-    const project = await openProject(toyMethod, storeOf(shuffled), ids());
+    const project = await openingTheKept(toyMethod, storeOf(shuffled), ids());
     expect(project.root.id).toBe('id-1');
     expect(project.root.name).toBe(rootName);
     expect(project.root.children.map(({ id, name }) => [id, name])).toEqual([
@@ -189,21 +208,10 @@ describe('opening a project', () => {
     ]);
   });
 
-  it('refuses to open where the store cannot read what it holds', async () => {
-    const store: ProjectStore = {
-      ...inMemory(),
-      load: async () => {
-        throw new Error('holds something that is not a project');
-      },
-      save: async () => undefined,
-    };
-    await expect(openProject(toyMethod, store, ids())).rejects.toThrow('is not a project');
-  });
-
   it('saves the text typed into a child under the ids the app mints, leaving the root and the other child alone', async () => {
     const store = copyingStore();
     await store.save(twoItems());
-    const project = await openProject(toyMethod, store);
+    const project = await openingTheKept(toyMethod, store);
     await project.elaborate(item2Of(project.root.children).id, 'title', typed);
     expect(store.saved()?.pieces.map(({ facets }) => facets['title'] ?? '')).toEqual([
       '',
@@ -215,7 +223,7 @@ describe('opening a project', () => {
   it('branches under a piece, saving the new piece after the ones already under it', async () => {
     const store = copyingStore();
     await store.save(twoItems());
-    const opened = await openProject(toyMethod, store, addedIds());
+    const opened = await openingTheKept(toyMethod, store, addedIds());
 
     const one = await opened.branch('id-2');
     const two = await one.project.branch('id-2');
@@ -240,7 +248,7 @@ describe('opening a project', () => {
   });
 
   it('lists the new pieces under their own parent, in order, numbered within that parent', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), addedIds());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), addedIds());
     const one = await opened.branch('id-2');
     const two = await one.project.branch('id-2');
     const elsewhere = await two.project.branch('id-3');
@@ -282,7 +290,7 @@ describe('opening a project', () => {
 
   it("names the root's child and branches the first child under it", async () => {
     const store = copyingStore();
-    const opened = await openProject(snowflakeExtended, store, ids());
+    const opened = await openingTheKept(snowflakeExtended, store, ids());
 
     expect(opened.root.childLabel).toBe('Beat');
 
@@ -301,15 +309,15 @@ describe('opening a project', () => {
   it('reads the text back on the next open', async () => {
     const store = copyingStore();
     await store.save(twoItems());
-    const first = await openProject(toyMethod, store, ids());
+    const first = await openingTheKept(toyMethod, store, ids());
     await first.elaborate(item2Of(first.root.children).id, 'title', typed);
 
-    const reopened = await openProject(toyMethod, store, ids());
+    const reopened = await openingTheKept(toyMethod, store, ids());
     expect(reopened.root.children[1]?.facets[0]?.text).toBe(typed);
   });
 
   it('opens an untitled project as untitled', async () => {
-    expect((await openProject(toyMethod, storeOf(), ids())).title).toBe('');
+    expect((await openingTheKept(toyMethod, storeOf(), ids())).title).toBe('');
   });
 });
 
@@ -328,7 +336,7 @@ describe('starting a project', () => {
     const store = copyingStore();
     await startProject(toyMethod, store, 'The Ferryman', aStartedProject, ids());
 
-    expect((await openProject(toyMethod, store, ids())).title).toBe('The Ferryman');
+    expect((await openingTheKept(toyMethod, store, ids())).title).toBe('The Ferryman');
   });
 
   it('keeps the folder it is started with', async () => {
@@ -396,7 +404,13 @@ describe('writing the pieces as the writer works', () => {
   it('writes a piece’s file 2 s after the text typed into it, and not before', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), folder.folder, timer);
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
     timer.advance(2000);
     await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
 
@@ -413,7 +427,7 @@ describe('writing the pieces as the writer works', () => {
   it('writes the file of a piece added under another, and nothing else', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
-    const opened = await openProject(
+    const opened = await openingTheKept(
       toyMethod,
       storeOf(twoItems()),
       addedIds(),
@@ -435,7 +449,7 @@ describe('writing the pieces as the writer works', () => {
   it('returns from typing and from adding while a write has not settled', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer, () => Promise.withResolvers<void>().promise);
-    const opened = await openProject(
+    const opened = await openingTheKept(
       toyMethod,
       storeOf(twoItems()),
       addedIds(),
@@ -452,31 +466,31 @@ describe('writing the pieces as the writer works', () => {
   });
 
   it('reports a piece of a project with no folder as written', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
 
     expect(opened.stateOf('id-2')).toBe('written');
   });
 
   it('settles at once when the project has no folder', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
 
     await expect(opened.settled()).resolves.toBeUndefined();
   });
 
   it('reports no changed piece in a project with no folder', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
 
     expect(opened.changes()).toEqual([]);
   });
 
   it('gives nothing to settle in a project with no folder', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
 
     expect(await opened.keepMine('id-2', 'from the folder')).toBeUndefined();
   });
 
   it('lets a project with no folder watch for changes and stop', async () => {
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids());
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
 
     const stop = opened.watchChanges(() => undefined);
 
@@ -486,7 +500,13 @@ describe('writing the pieces as the writer works', () => {
   it('settles the writes the writer has already started', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), folder.folder, timer);
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
     timer.advance(2000);
 
     await opened.settled();
@@ -497,7 +517,7 @@ describe('writing the pieces as the writer works', () => {
   it('writes every piece of a project opened with a folder, and reports a piece waiting until its file holds it', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
-    const opened = await openProject(
+    const opened = await openingTheKept(
       snowflakeExtended,
       storeOf(aProject(story(beat(), beat()))),
       addedIds(),
@@ -543,7 +563,7 @@ describe('connecting a folder to an open project', () => {
   it('writes every piece into it, holding what was typed before it was connected', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), undefined, timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), undefined, timer);
     await opened.elaborate('id-2', 'title', 'typed while the folder was away');
 
     opened.connect(folder.folder);
@@ -558,7 +578,7 @@ describe('connecting a folder to an open project', () => {
     const timer = aFakeTimer();
     const first = aFakeFolder(timer);
     const second = aFakeFolder(timer);
-    const opened = await openProject(toyMethod, storeOf(twoItems()), ids(), first.folder, timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), first.folder, timer);
 
     opened.connect(second.folder);
     timer.advance(2000);
@@ -598,7 +618,7 @@ describe('a piece’s file changed outside the app', () => {
     store: CopyingStore,
   ): Promise<void> => {
     await store.save(elaborate(twoItems(), 'id-2', 'title', 'the app wrote this'));
-    const opened = await openProject(toyMethod, store, ids(), folder.folder, timer);
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
     timer.advance(2000);
     await opened.settled();
   };
@@ -696,7 +716,7 @@ describe('a piece’s file changed outside the app', () => {
     } else {
       folder.bytes.set(theFileKey, options.bytes(written));
     }
-    const opened = await openProject(toyMethod, store, ids(), folder.folder, timer);
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
     await opened.settled();
     return { store, folder, timer, opened };
   };
@@ -706,7 +726,7 @@ describe('a piece’s file changed outside the app', () => {
     const folder = aFakeFolder(timer);
     const store = copyingStore();
     await writtenByTheApp(folder, timer, store);
-    const opened = await openProject(toyMethod, store, ids(), folder.folder, timer);
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
     await opened.settled();
     folder.files.set(
       theFileKey,
@@ -1123,7 +1143,7 @@ describe('a piece’s file changed outside the app', () => {
     const { store, folder, timer, opened } = await aChangedFileFoundOnOpen();
     expect(opened.changes().map(({ id }) => id)).toEqual(['id-2']);
 
-    const reloaded = await openProject(toyMethod, store, ids(), folder.folder, timer);
+    const reloaded = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
     await reloaded.settled();
 
     expect(reloaded.changes().map(({ id }) => id)).toEqual(['id-2']);
@@ -1145,7 +1165,7 @@ describe('a piece’s file changed outside the app', () => {
       theFileKey,
       theFileOf(folder).replace('the app wrote this', 'the file says this'),
     );
-    const opened = await openProject(toyMethod, store, ids(), undefined, timer);
+    const opened = await openingTheKept(toyMethod, store, ids(), undefined, timer);
     let told = 0;
     opened.watchChanges(() => {
       told += 1;
@@ -1167,7 +1187,7 @@ describe('a piece’s file changed outside the app', () => {
       theFileKey,
       theFileOf(folder).replace('the app wrote this', 'the file says this'),
     );
-    const opened = await openProject(toyMethod, store, ids(), undefined, timer);
+    const opened = await openingTheKept(toyMethod, store, ids(), undefined, timer);
     let told = 0;
     const stop = opened.watchChanges(() => {
       told += 1;
@@ -1296,59 +1316,59 @@ describe('a piece’s file changed outside the app', () => {
   });
 });
 
-describe('opening a project from its folder', () => {
-  const theStoryFile = (summary: string): string =>
-    pieceFileText({
-      directory: 'story',
-      stem: 'The story',
-      id: 'the story',
-      definition: 'story',
-      parent: null,
-      order: 0,
-      facets: [{ label: 'One-sentence summary', text: summary }],
-    });
-
-  const theBeatFile = (summary: string): string =>
-    pieceFileText({
-      directory: 'beat',
-      stem: 'Beat 2',
-      id: 'beat 2',
-      definition: 'beat',
-      parent: 'the story',
-      order: 0,
-      facets: [
-        { label: 'One-sentence summary', text: summary },
-        { label: 'Paragraph', text: '' },
-        { label: 'Page', text: '' },
-      ],
-    });
-
-  const heldFrom = (folder: FakeFolder): HeldProject => ({
-    name: 'The Ferryman',
-    title: 'The Ferryman',
-    method: snowflakeExtended.name,
-    version: snowflakeExtended.version,
-    files: [...folder.files].map(([key, text]) => {
-      const at = key.indexOf('/');
-      return { directory: key.slice(0, at), name: key.slice(at + 1), blob: new Blob([text]) };
-    }),
-    folder: folder.folder,
+const theStoryFile = (summary: string): string =>
+  pieceFileText({
+    directory: 'story',
+    stem: 'The story',
+    id: 'the story',
+    definition: 'story',
+    parent: null,
+    order: 0,
+    facets: [{ label: 'One-sentence summary', text: summary }],
   });
 
-  const savingStore = (): ProjectStore & { saved(): Project | undefined } => {
-    let saved: Project | undefined;
-    return {
-      ...inMemory(),
-      load: async () => saved,
-      save: async (project) => {
-        saved = project;
-      },
-      saved: () => saved,
-    };
+const theBeatFile = (summary: string): string =>
+  pieceFileText({
+    directory: 'beat',
+    stem: 'Beat 2',
+    id: 'beat 2',
+    definition: 'beat',
+    parent: 'the story',
+    order: 0,
+    facets: [
+      { label: 'One-sentence summary', text: summary },
+      { label: 'Paragraph', text: '' },
+      { label: 'Page', text: '' },
+    ],
+  });
+
+const heldFrom = (folder: FakeFolder): HeldProject => ({
+  name: 'The Ferryman',
+  title: 'The Ferryman',
+  method: snowflakeExtended.name,
+  version: snowflakeExtended.version,
+  files: [...folder.files].map(([key, text]) => {
+    const at = key.indexOf('/');
+    return { directory: key.slice(0, at), name: key.slice(at + 1), blob: new Blob([text]) };
+  }),
+  folder: folder.folder,
+});
+
+const savingStore = (): ProjectStore & { saved(): Project | undefined } => {
+  let saved: Project | undefined;
+  return {
+    ...inMemory(),
+    load: async () => saved,
+    save: async (project) => {
+      saved = project;
+    },
+    saved: () => saved,
   };
+};
 
-  const labels = ['from the folder', 'from working-title'];
+const labels = ['from the folder', 'from working-title'];
 
+describe('opening a project from its folder', () => {
   it('opens the project its files hold, kept in the browser, writing nothing back', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
@@ -1447,5 +1467,211 @@ describe('opening a project from its folder', () => {
 
     expect(result).toBeUndefined();
     expect(store.saved()).toBeUndefined();
+  });
+});
+
+describe('opening the copy the browser holds', () => {
+  const theFerryman = async (
+    folder: FakeFolder,
+    store: ProjectStore,
+    timer: FakeTimer,
+  ): Promise<void> => {
+    folder.files.set('story/The story.md', theStoryFile('A ferryman learns the truth'));
+    folder.files.set('beat/Beat 2.md', theBeatFile('Maren rows out'));
+    const { opened } = (await openFromItsFolder(
+      snowflakeExtended,
+      store,
+      heldFrom(folder),
+      labels,
+      ids(),
+      timer,
+    ))!;
+    await opened.leave();
+    await store.close();
+  };
+
+  const opening = async (folder: FakeFolder, store: ProjectStore, timer: FakeTimer) =>
+    (await openTheBrowsersCopy(snowflakeExtended, store, 'The Ferryman', undefined, timer))!;
+
+  const staged = async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = inMemory();
+    await theFerryman(folder, store, timer);
+    return { timer, folder, store };
+  };
+
+  it('opens it as the browser holds it, on screen, with no folder yet', async () => {
+    const { timer, folder, store } = await staged();
+
+    const copy = await opening(folder, store, timer);
+
+    expect(copy.opened.title).toBe('The Ferryman');
+    expect(copy.opened.root.children[0]?.facets[0]?.text).toBe('Maren rows out');
+    expect(copy.opened.folder).toBeUndefined();
+    expect((await store.load())?.folder).toBe('The Ferryman');
+  });
+
+  it('opens nothing, and leaves the screen as it was, where the browser holds no copy', async () => {
+    const store = inMemory();
+
+    const copy = await openTheBrowsersCopy(snowflakeExtended, store, 'Salt Road');
+
+    expect(copy).toBeUndefined();
+    expect(await store.load()).toBeUndefined();
+  });
+
+  it('connects its folder, reports a file changed since, and names the files it has no piece for', async () => {
+    const { timer, folder, store } = await staged();
+    folder.files.set('beat/Beat 2.md', theBeatFile('Maren burns the log'));
+    folder.files.set('beat/Beat 4.md', 'not a piece');
+    const copy = await opening(folder, store, timer);
+
+    const unopened = await copy.connect(heldFrom(folder), labels);
+    await copy.opened.settled();
+
+    expect(unopened).toEqual(['beat/Beat 4.md']);
+    expect(copy.opened.folder).toBe(folder.folder);
+    expect(copy.opened.changes().map(({ id }) => id)).toEqual(['beat 2']);
+  });
+
+  it.each([
+    ['title', { title: 'The Ghost' }],
+    ['method', { method: 'another-method' }],
+  ])('leaves alone a folder whose project file names another %s', async (_, over) => {
+    const { timer, folder, store } = await staged();
+    folder.files.set('beat/Beat 4.md', 'not a piece');
+    const copy = await opening(folder, store, timer);
+
+    const unopened = await copy.connect({ ...heldFrom(folder), ...over }, labels);
+
+    expect(unopened).toEqual([]);
+    expect(copy.opened.folder).toBeUndefined();
+  });
+
+  it('leaves its folder alone where the writer left it before the folder was read', async () => {
+    const { timer, folder, store } = await staged();
+    const copy = await opening(folder, store, timer);
+    await copy.opened.leave();
+
+    await copy.connect(heldFrom(folder), labels);
+
+    expect(copy.opened.folder).toBeUndefined();
+  });
+});
+
+describe('leaving an open project', () => {
+  it('writes what is waiting before it is left, with no pause', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
+    await opened.elaborate('id-2', 'title', 'typed just before leaving');
+
+    await opened.leave();
+
+    expect(folder.files.get('item/Item 1.md')).toContain('typed just before leaving');
+    expect(timer.now()).toBe(0);
+  });
+
+  it('is left at once where it has no folder', async () => {
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
+
+    await expect(opened.leave()).resolves.toBeUndefined();
+  });
+
+  it('is left where a write fails, and neither writes nor saves after that', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, () => {
+      throw new Error('the disk went away');
+    });
+    const store = copyingStore();
+    await store.save(twoItems());
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
+
+    await opened.leave();
+    const saves = store.saveCount();
+    const writes = folder.writes.length;
+    timer.advance(20000);
+    await opened.settled();
+
+    expect(writes).toBe(3);
+    expect(folder.writes).toHaveLength(3);
+    expect(store.saveCount()).toBe(saves);
+  });
+
+  it('is left after 2 s where a write never ends', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, () => new Promise<void>(() => undefined));
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
+    let left = false;
+
+    const leaving = opened.leave().then(() => {
+      left = true;
+    });
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+    timer.advance(1999);
+    await Promise.resolve();
+    expect(left).toBe(false);
+    timer.advance(1);
+    await leaving;
+
+    expect(left).toBe(true);
+  });
+
+  it('waits for the version the writer chose to be kept', async () => {
+    const copying = Promise.withResolvers<void>();
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, undefined, undefined, () => copying.promise);
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
+    await vi.waitFor(() => expect(opened.changes()).toHaveLength(1));
+    void opened.keepMine('id-2', 'from the folder');
+
+    const leaving = opened.leave();
+    copying.resolve();
+    await leaving;
+
+    expect(folder.files.get('item/Item 1 (from the folder).md')).toBe('the writer’s own text');
+    expect(folder.files.get('item/Item 1.md')).toContain('id: "id-2"');
+  });
+
+  it('saves nothing of a version chosen too late to be kept', async () => {
+    const copying = Promise.withResolvers<void>();
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, undefined, undefined, () => copying.promise);
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const store = copyingStore();
+    await store.save(twoItems());
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
+    await vi.waitFor(() => expect(opened.changes()).toHaveLength(1));
+    const choosing = opened.keepMine('id-2', 'from the folder');
+    const leaving = opened.leave();
+    await vi.waitFor(() => expect(folder.finished).toHaveLength(2));
+    timer.advance(2000);
+    await leaving;
+    const saves = store.saveCount();
+
+    copying.resolve();
+    await choosing;
+
+    expect(store.saveCount()).toBe(saves);
   });
 });

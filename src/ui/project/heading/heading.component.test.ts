@@ -34,6 +34,22 @@ describe('the project heading', () => {
     await expect.element(theHeading().heading).toHaveTextContent('The Ferryman');
   });
 
+  it('leads with the way back to Your projects, before the project’s name', async () => {
+    let left = 0;
+    const heading = mountTheHeading(() => {
+      left += 1;
+    });
+    heading.setTitle('The Ferryman');
+
+    await expect.element(theHeading().banner).toHaveTextContent('Your projects › The Ferryman');
+    await expect.element(theHeading().yourProjects).toBeInTheDocument();
+    expect(left).toBe(0);
+
+    await writer.goesBackToYourProjects();
+
+    expect(left).toBe(1);
+  });
+
   it('shows where the writer is, with the pieces above the current one as buttons', async () => {
     const heading = mountTheHeading();
     const goneTo: string[] = [];

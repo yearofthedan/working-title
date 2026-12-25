@@ -10,10 +10,12 @@ import {
   type StepAction,
 } from '../test-helpers/runner/steps';
 import {
+  aFileCopiedAsAnotherPieces,
   aHeadingAddedToThePieceFile,
   thePieceFileChangedToRead,
   thePieceFileReplacedWith,
   theProjectsFolder,
+  theProjectsFolderName,
 } from './test-helpers/folders';
 import { settleTheWriting } from './test-helpers/settling';
 import {
@@ -40,6 +42,8 @@ export interface AppWriter extends ProjectWriter, YourProjectsWriter, FolderConn
 export interface AppSees extends ProjectSees, YourProjectsSees {
   yourProjectsIn(folder: string): Promise<Evidence>;
   yourProjectsList(folder: string, titles: readonly string[]): Promise<Evidence>;
+  theWayBackBeside(way: string, title: string): Promise<Evidence>;
+  theFileThatAlreadyReads(text: string): Promise<Evidence>;
   namesTheProject(title: string): Promise<Evidence>;
   focusIsInTheSummary(): Promise<Evidence>;
   filesInTheFolder(name: string): Promise<Evidence>;
@@ -75,6 +79,20 @@ const refuses = (): never => {
 
 export const filesIn = (entry: Entry): readonly FileEntry[] =>
   entry.role === 'file' ? [entry] : entry.entries.flatMap(filesIn);
+
+// shortcut: finds the file by its text, not by the piece the step names, so only the recorded block says which file it is; name the file from the piece once a piece's file can be named from it.
+const theOneFileReading = async (text: string): Promise<Evidence> => {
+  const reading = (await theEntriesIn(await theProjectsFolder()))
+    .flatMap(filesIn)
+    .filter((file) => file.text.join('\n').includes(text));
+  const [only] = reading;
+  if (reading.length !== 1 || only === undefined) {
+    throw new Error(
+      `expected one file in the projects folder to read ${JSON.stringify(text)}, and ${reading.length} do`,
+    );
+  }
+  return reporting({ role: 'file', name: only.name });
+};
 
 const nothingStaged: Staged = {
   hasNotChosenWhereToKeepProjects: refuses,
@@ -126,6 +144,8 @@ export const appSeesOn = (driver: Driver): AppSees => ({
       { role: 'listitem', within: { role: 'region', name: `In ${folder}` } },
     );
   },
+  theWayBackBeside: async (way, title) =>
+    reporting({ role: 'button', name: way }, { role: 'heading', name: title }),
   namesTheProject: async (title) => reporting({ role: 'heading', name: title }),
   focusIsInTheSummary: async () => {
     const summary = { role: 'textbox', name: 'One-sentence summary' } as const;
@@ -186,19 +206,10 @@ export const appSeesOn = (driver: Driver): AppSees => ({
     return reporting({ role: 'complementary', name: panel.name });
   },
   theFileThatReads: async (text) => {
-    // shortcut: finds the file by its text, not by the piece the step names, so only the recorded block says which file it is; name the file from the piece once a piece's file can be named from it.
     await settleTheWriting();
-    const reading = (await theEntriesIn(await theProjectsFolder()))
-      .flatMap(filesIn)
-      .filter((file) => file.text.join('\n').includes(text));
-    const [only] = reading;
-    if (reading.length !== 1 || only === undefined) {
-      throw new Error(
-        `expected one file in the projects folder to read ${JSON.stringify(text)}, and ${reading.length} do`,
-      );
-    }
-    return reporting({ role: 'file', name: only.name });
+    return theOneFileReading(text);
   },
+  theFileThatAlreadyReads: theOneFileReading,
 });
 
 export const appSteps = (
@@ -256,6 +267,15 @@ export const appSteps = (
       async ({ heading }) => {
         await aHeadingAddedToThePieceFile(theFerryman, theBeatDirectory, theSecondBeat, heading);
       },
+    'the writer has gone back to Your projects': () => writer.goesBackToYourProjects(),
+    'the writer goes back to Your projects': () => writer.goesBackToYourProjects(),
+    'goes back to Your projects': () => writer.goesBackToYourProjects(),
+    'starts another project titled "{title}"': ({ title }) => writer.startsAProjectTitled(title),
+    'a beat reading "{text}" has since been added to the project\'s folder outside the app as "{name}.md"':
+      async ({ text, name }) => {
+        await aFileCopiedAsAnotherPieces(theFerryman, theBeatDirectory, theSecondBeat, name);
+        await thePieceFileChangedToRead(theFerryman, theBeatDirectory, name, theSummary, text);
+      },
     'the writer has typed "{text}" as {piece}\'s {facet}': ({ text, piece, facet }) =>
       writer.types(text, { piece, facet }),
     'beat 2\'s file in the project\'s folder still reads "{text}"': ({ text }) =>
@@ -274,6 +294,10 @@ export const appSteps = (
     'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
     'Your projects, in "{folder}", lists "{first}" and "{second}"': ({ folder, first, second }) =>
       sees.yourProjectsList(folder, [first, second]),
+    'Your projects lists "{title}"': ({ title }) =>
+      sees.yourProjectsList(theProjectsFolderName, [title]),
+    'the heading reads "{way}", then "{title}"': ({ way, title }) =>
+      sees.theWayBackBeside(way, title),
     'the heading names the project "{title}"': ({ title }) => sees.namesTheProject(title),
     "focus is in the story's one-sentence summary": () => sees.focusIsInTheSummary(),
     'the new project\'s files are in a folder "{name}" beside it': ({ name }) =>
@@ -285,6 +309,9 @@ export const appSteps = (
       sees.theFileThatReads(text),
     'the story\'s file in the project\'s folder reads "{text}"': ({ text }) =>
       sees.theFileThatReads(text),
+    'the story\'s file in the project\'s folder already reads "{text}"': ({ text }) =>
+      sees.theFileThatAlreadyReads(text),
+    'the added beat\'s file still reads "{text}"': ({ text }) => sees.theFileThatReads(text),
     'the file "{name}" beside it reads "{text}"': ({ name, text }) =>
       sees.theFileBesideItReads(name, text),
     'the app shows the file\'s text, with "{text}", under "{heading}"': ({ text, heading }) =>

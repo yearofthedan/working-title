@@ -69,6 +69,10 @@ const settlingOnTheProject = (writer: AppWriter): AppWriter => ({
     await writer.opensTheProject(title);
     await theProjectIsDrawn(title);
   },
+  goesBackToYourProjects: async () => {
+    await writer.goesBackToYourProjects();
+    await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
+  },
 });
 
 const stagedTheWritersMachine = (
@@ -188,10 +192,11 @@ export const theAppWithoutAProject = (
   picker = aPickerGivingWhatIsStaged(theFolderThePickerGives),
 ): { stage: Opening; writer: AppWriter; sees: AppSees } => {
   const driver = vitestBrowserDriver(undefined, 'page');
+  const handles = aHandleStore();
   const stage: Opening = {
     fresh: () =>
-      stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), ...on }, picker),
-    reopen: () => reopenTheApp(picker, onADrivenClock(on)),
+      stagingTheAppAt(theFolderThePickerGives, 1440, { store: inMemory(), handles, ...on }, picker),
+    reopen: () => reopenTheApp(picker, onADrivenClock({ handles, ...on })),
   };
   return {
     stage,
