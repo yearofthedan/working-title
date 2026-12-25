@@ -1,4 +1,5 @@
 import type {
+  HeldProjectsFolder,
   PieceDocument,
   ProjectsFolder as PortProjectsFolder,
   ProjectsFolderChooser as PortProjectsFolderChooser,
@@ -55,12 +56,57 @@ export const folderOf = (
   open: (name) => folder.open(name).catch(() => undefined),
 });
 
-export const listedIn = async (folder: PortProjectsFolder): Promise<ProjectsFolder | undefined> => {
+const listedIn = async (folder: PortProjectsFolder): Promise<ProjectsFolder | undefined> => {
   try {
     return folderOf(folder, await folder.projects());
   } catch {
     return undefined;
   }
+};
+
+export type ReconnectedProjectsFolder =
+  | { readonly kind: 'connected'; readonly folder: ProjectsFolder }
+  | { readonly kind: 'refused' }
+  | { readonly kind: 'unanswered' }
+  | { readonly kind: 'missing' };
+
+export interface TheBrowsersProjects {
+  readonly name: string;
+  readonly projects: readonly ListedProject[];
+}
+
+export type KeptProjectsFolder =
+  | { readonly kind: 'connected'; readonly folder: ProjectsFolder }
+  | (TheBrowsersProjects & {
+      readonly kind: 'disconnected';
+      reconnect(): Promise<ReconnectedProjectsFolder>;
+    })
+  | (TheBrowsersProjects & { readonly kind: 'refused' })
+  | { readonly kind: 'missing' };
+
+const connectedTo = async (
+  folder: PortProjectsFolder,
+): Promise<Extract<ReconnectedProjectsFolder, { kind: 'connected' | 'missing' }>> => {
+  const listed = await listedIn(folder);
+  return listed === undefined ? { kind: 'missing' } : { kind: 'connected', folder: listed };
+};
+
+export const keptProjectsFolder = async (
+  held: HeldProjectsFolder,
+  copies: () => Promise<readonly ListedProject[]>,
+): Promise<KeptProjectsFolder> => {
+  if (held.kind === 'missing') return held;
+  if (held.kind === 'connected') return connectedTo(held.folder);
+  const kept: TheBrowsersProjects = { name: held.projectsFolder, projects: await copies() };
+  if (held.kind === 'refused') return { kind: 'refused', ...kept };
+  return {
+    kind: 'disconnected',
+    ...kept,
+    reconnect: async () => {
+      const answer = await held.reconnect();
+      return answer.kind === 'connected' ? connectedTo(answer.folder) : answer;
+    },
+  };
 };
 
 export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser => ({

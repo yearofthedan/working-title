@@ -1,5 +1,6 @@
 import type {
   FolderChooser,
+  KeptProjectsFolder,
   ListedProject,
   ProjectsFolder,
   StartedProject,
@@ -7,21 +8,28 @@ import type {
 import { html } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
+import {
+  renderProjectsConnection,
+  type Reconnecting,
+} from './projects-connection/projects-connection.dom';
 import { renderProjectsFolder } from './projects-folder/projects-folder.dom';
 import { renderProjectList } from './project-list/project-list.dom';
 
 export interface YourProjectsHooks {
-  readonly folder?: ProjectsFolder;
+  readonly kept: KeptProjectsFolder;
   readonly chooser: FolderChooser;
   readonly showingYourProjects: (draw: () => void) => Promise<void>;
   readonly start: (title: string, started: StartedProject) => Promise<void>;
-  readonly open: (folder: ProjectsFolder, project: ListedProject) => Promise<boolean>;
+  readonly open: (folder: ProjectsFolder | undefined, project: ListedProject) => Promise<boolean>;
 }
 
 export interface YourProjects {
   readonly element: HTMLElement;
   readonly heading: HTMLElement;
 }
+
+type Disconnected = Extract<KeptProjectsFolder, { kind: 'disconnected' }>;
+type Refused = Extract<KeptProjectsFolder, { kind: 'refused' }>;
 
 export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
   const element = rootOf(html`<div class="your-projects"></div>`, HTMLDivElement);
@@ -36,22 +44,48 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
     element.replaceChildren(
       renderProjectList({
         folder,
-        start: hooks.start,
+        starting: { folder, start: hooks.start },
         open: (project) => hooks.open(folder, project),
       }).element,
     );
   };
 
-  if (hooks.folder === undefined) {
+  const showTheQuestion = (): void => {
+    name.textContent = strings.yourProjects.appTitle;
     element.replaceChildren(
       renderProjectsFolder({
         chooser: hooks.chooser,
         chosen: (folder) => hooks.showingYourProjects(() => showTheList(folder)),
       }).element,
     );
-  } else {
-    showTheList(hooks.folder);
-  }
+  };
+
+  const reconnecting = async (kept: Disconnected): Promise<Reconnecting> => {
+    const answer = await kept.reconnect();
+    if (answer.kind === 'connected') {
+      await hooks.showingYourProjects(() => showTheList(answer.folder));
+    } else if (answer.kind === 'missing') {
+      await hooks.showingYourProjects(showTheQuestion);
+    }
+    return answer.kind;
+  };
+
+  const showTheBrowsersProjects = (kept: Disconnected | Refused): void => {
+    name.textContent = strings.yourProjects.yourProjectsTitle;
+    const line = renderProjectsConnection({
+      folder: kept.name,
+      reconnect: kept.kind === 'refused' ? undefined : () => reconnecting(kept),
+    });
+    const list = renderProjectList({
+      folder: kept,
+      open: (project) => hooks.open(undefined, project),
+    });
+    element.replaceChildren(line.element, ...(kept.projects.length === 0 ? [] : [list.element]));
+  };
+
+  if (hooks.kept.kind === 'connected') showTheList(hooks.kept.folder);
+  else if (hooks.kept.kind === 'missing') showTheQuestion();
+  else showTheBrowsersProjects(hooks.kept);
 
   return { element, heading };
 };

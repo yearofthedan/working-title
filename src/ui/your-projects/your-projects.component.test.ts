@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { StartedProject } from '../../application/projects-folder';
+import type {
+  KeptProjectsFolder,
+  ListedProject,
+  ProjectsFolder,
+  ReconnectedProjectsFolder,
+  StartedProject,
+} from '../../application/projects-folder';
 import { anEmptyFolderNamed } from '../../test-helpers/folders/folders';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { aProjectFolder, aProjectsFolder } from './project-list/test-helpers/folders';
@@ -33,7 +39,10 @@ describe('choosing where the projects are kept', () => {
 
   it('shows the list of projects right away where the app already holds the folder', async () => {
     mountYourProjects({
-      folder: aProjectsFolder({ projects: [{ title: 'The Ferryman', name: 'The Ferryman' }] }),
+      kept: {
+        kind: 'connected',
+        folder: aProjectsFolder({ projects: [{ title: 'The Ferryman', name: 'The Ferryman' }] }),
+      },
     });
 
     await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
@@ -59,5 +68,117 @@ describe('choosing where the projects are kept', () => {
     await writer.startsAProjectTitled('The Ferryman');
 
     await expect.poll(() => passed).toEqual([{ name: 'The Ferryman', folder: aProjectFolder }]);
+  });
+});
+
+describe('the projects folder not connected', () => {
+  const theCopies: readonly ListedProject[] = [{ title: 'The Ferryman', name: 'Ferry' }];
+
+  const disconnected = (
+    answer: ReconnectedProjectsFolder = { kind: 'unanswered' },
+    projects = theCopies,
+  ): KeptProjectsFolder => ({
+    kind: 'disconnected',
+    name: theProjectsFolderName,
+    projects,
+    reconnect: async () => answer,
+  });
+
+  const refused =
+    'You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.';
+
+  const list = yourProjects().list(theProjectsFolderName);
+
+  it('lists the projects kept in the browser under the line, with no way to start one', async () => {
+    mountYourProjects({ kept: disconnected() });
+
+    await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
+    await expect
+      .element(yourProjects().connection.line)
+      .toHaveTextContent(
+        'Writing isn’t connected, so only the projects kept in this browser are listed. Reconnect… Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.',
+      );
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+    await expect.element(list.startAProject).not.toBeInTheDocument();
+    await expect.element(list.noProjectsYet).not.toBeVisible();
+  });
+
+  it('shows the line alone where the browser keeps no projects, as the folder may hold some', async () => {
+    mountYourProjects({ kept: disconnected({ kind: 'unanswered' }, []) });
+
+    await expect.element(yourProjects().connection.reconnect).toBeInTheDocument();
+    await expect.element(list.screen).not.toBeInTheDocument();
+  });
+
+  it('opens a project from the browser, with no folder', async () => {
+    const opened: [ProjectsFolder | undefined, ListedProject][] = [];
+    mountYourProjects({
+      kept: disconnected(),
+      open: async (folder, project) => {
+        opened.push([folder, project]);
+        return true;
+      },
+    });
+
+    await writer.opensTheProject('The Ferryman');
+
+    await expect
+      .poll(() => opened)
+      .toEqual([[undefined, { title: 'The Ferryman', name: 'Ferry' }]]);
+  });
+
+  it('lists every project in the folder once it is reconnected, and takes the line away', async () => {
+    const folder = aProjectsFolder({
+      projects: [
+        { title: 'Salt Road', name: 'Salt Road' },
+        { title: 'The Ferryman', name: 'Ferry' },
+      ],
+    });
+    mountYourProjects({ kept: disconnected({ kind: 'connected', folder }) });
+
+    await writer.reconnectsTheProjectsFolder();
+
+    await expect.element(list.project('Salt Road')).toBeInTheDocument();
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+    await expect.element(list.startAProject).toBeInTheDocument();
+    await expect.element(yourProjects().connection.line).not.toBeInTheDocument();
+  });
+
+  it('keeps the browser’s projects listed where the writer closes the browser’s question', async () => {
+    mountYourProjects({ kept: disconnected() });
+
+    await writer.reconnectsTheProjectsFolder();
+
+    await expect.element(yourProjects().connection.reconnect).toBeInTheDocument();
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('keeps the browser’s projects listed where the writer does not allow it', async () => {
+    mountYourProjects({ kept: disconnected({ kind: 'refused' }) });
+
+    await writer.reconnectsTheProjectsFolder();
+
+    await expect.element(yourProjects().connection.line).toHaveTextContent(refused);
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('lists the browser’s projects, with no Reconnect, where the browser has already refused', async () => {
+    mountYourProjects({
+      kept: { kind: 'refused', name: theProjectsFolderName, projects: theCopies },
+    });
+
+    await expect.element(yourProjects().connection.line).toHaveTextContent(refused);
+    await expect.element(yourProjects().connection.reconnect).not.toBeInTheDocument();
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('asks where the projects are kept where the reconnected folder cannot be read', async () => {
+    mountYourProjects({ kept: disconnected({ kind: 'missing' }) });
+
+    await writer.reconnectsTheProjectsFolder();
+
+    await expect.element(yourProjects().question.chooseAFolder).toBeInTheDocument();
+    await expect.element(yourProjects().heading).toHaveTextContent('working-title');
+    await expect.element(yourProjects().connection.line).not.toBeInTheDocument();
   });
 });

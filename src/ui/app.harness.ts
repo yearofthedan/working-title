@@ -2,7 +2,12 @@ import { expect } from 'vite-plus/test';
 import * as browser from 'vite-plus/test/browser';
 import { type Driver, type Opening } from '../test-helpers/drivers/driver';
 import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
-import { aPickerGivingWhatIsStaged, anEmptyFolderNamed } from '../test-helpers/folders/folders';
+import {
+  aPickerGivingAFolderWithPermission,
+  aPickerGivingWhatIsStaged,
+  anEmptyFolderNamed,
+  type FolderPermission,
+} from '../test-helpers/folders/folders';
 import { aHandleStore } from '../test-helpers/folders/handles';
 import { thePage } from '../test-helpers/staging/staging';
 import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
@@ -17,6 +22,7 @@ import {
   type AppWriter,
   type Staged,
 } from './app.dsl';
+import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { yourProjects } from './your-projects/your-projects.page-object';
 import { theHeading } from './project/heading/heading.page-object';
 import { aFolderHoldingProjects, theProjectsFolderName } from './test-helpers/folders';
@@ -83,6 +89,7 @@ const stagedTheWritersMachine = (
     readonly stage: (width: number, on: Staging) => Promise<void>;
     readonly reload: () => Promise<void>;
     readonly clear: () => Promise<void>;
+    readonly permission: FolderPermission;
   },
 ): Staged => {
   const stage = async (on: Staging): Promise<void> => {
@@ -90,7 +97,26 @@ const stagedTheWritersMachine = (
     await stages.stage(1440, on);
   };
 
+  let asksOnceClosed = false;
+
   return {
+    hasABrowserThatAsksAgain: async () => {
+      asksOnceClosed = true;
+    },
+    hasClosedAndOpenedTheApp: async () => {
+      if (asksOnceClosed) stages.permission.now = 'prompt';
+      await stages.reload();
+    },
+    reconnectsTheProjectsFolder: async (answer) => {
+      stages.permission.answer = answer;
+      await writer.reconnectsTheProjectsFolder();
+      await expect.element(yourProjects().connection.reconnect).not.toBeInTheDocument();
+    },
+    reconnectsTheProject: async (answer) => {
+      stages.permission.answer = answer;
+      await writer.clicksReconnect();
+      await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
+    },
     hasNotChosenWhereToKeepProjects: () => stage({ store: inMemory() }),
     anEmptyFolderNamed: async (name) => {
       await anEmptyFolderNamed(name);
@@ -145,16 +171,14 @@ export const appScenarioHarness = (driver: Driver) => {
   const at = (...segments: readonly string[]): void => {
     path.splice(0, path.length, ...segments);
   };
+  const permission: FolderPermission = { now: 'granted', answer: 'granted' };
+  const picker = aPickerGivingAFolderWithPermission(where, permission);
   const stage = (width: number, on: Staging): Promise<void> =>
-    stagingTheAppAt(where, width, { ...on, handles });
-  const reopen = (): Promise<void> =>
-    reopenTheApp(aPickerGivingWhatIsStaged(where), onADrivenClock({ handles }));
+    stagingTheAppAt(where, width, { ...on, handles }, picker);
+  const reopen = (): Promise<void> => reopenTheApp(picker, onADrivenClock({ handles }));
   const clear = (): Promise<void> => {
     handles = aHandleStore();
-    return reopenTheApp(
-      aPickerGivingWhatIsStaged(where),
-      onADrivenClock({ handles, store: inMemory() }),
-    );
+    return reopenTheApp(picker, onADrivenClock({ handles, store: inMemory() }));
   };
   const writer = appWriterOn(
     driver,
@@ -178,7 +202,13 @@ export const appScenarioHarness = (driver: Driver) => {
     reopen,
     writer: settling,
     sees: appSeesOn(driver),
-    staged: stagedTheWritersMachine(driver, settling, { at, stage, reload: reopen, clear }),
+    staged: stagedTheWritersMachine(driver, settling, {
+      at,
+      stage,
+      reload: reopen,
+      clear,
+      permission,
+    }),
   };
 };
 

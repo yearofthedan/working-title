@@ -2,6 +2,7 @@ import type {
   ListedProject,
   ProjectsFolder,
   StartedProject,
+  TheBrowsersProjects,
 } from '../../../application/projects-folder';
 import { errorIcon } from '../../icons/error.dom';
 import { html } from '../../markup/lit';
@@ -11,8 +12,11 @@ import { shownProjects } from './project-list';
 import { renderStartAProject } from './start-a-project/start-a-project.dom';
 
 export interface ProjectListHooks {
-  readonly folder: ProjectsFolder;
-  readonly start: (title: string, started: StartedProject) => Promise<void>;
+  readonly folder: TheBrowsersProjects;
+  readonly starting?: {
+    readonly folder: ProjectsFolder;
+    readonly start: (title: string, started: StartedProject) => Promise<void>;
+  };
   readonly open: (project: ListedProject) => Promise<boolean>;
 }
 
@@ -21,6 +25,7 @@ export interface ProjectList {
 }
 
 export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
+  const { starting } = hooks;
   const projects = shownProjects(hooks.folder.projects);
   const element = rootOf(
     html`<section class="project-list" aria-labelledby="project-list-heading">
@@ -28,17 +33,22 @@ export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
       <p>${strings.projectList.none}</p>
       <p role="alert"></p>
       <ul>
-        <li><button type="button">${strings.projectList.startAProject}</button></li>
-        ${projects.map((project) => html`<li><button type="button">${project.title}</button></li>`)}
+        ${
+          starting === undefined
+            ? []
+            : html`<li><button type="button">${strings.projectList.startAProject}</button></li>`
+        }
+        ${projects.map(
+          (project) =>
+            html`<li class="project"><button type="button">${project.title}</button></li>`,
+        )}
       </ul>
     </section>`,
     HTMLElement,
   );
   const none = element.querySelector('p')!;
   const refusal = element.querySelector('p[role="alert"]')!;
-  const row = element.querySelector('li')!;
-  const button = element.querySelector('button')!;
-  const projectButtons = [...element.querySelectorAll('li + li button')];
+  const projectButtons = [...element.querySelectorAll('.project button')];
 
   let opening = false;
   const openTheProject = async (project: ListedProject): Promise<void> => {
@@ -62,6 +72,12 @@ export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
     projectButton.addEventListener('click', () => void openTheProject(project));
   }
 
+  none.hidden = projects.length > 0;
+  if (starting === undefined) return { element };
+
+  const row = element.querySelector('li')!;
+  const button = element.querySelector('button')!;
+
   const backToTheButton = (): void => {
     none.hidden = projects.length > 0;
     row.replaceChildren(button);
@@ -69,8 +85,8 @@ export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
 
   const openTheRow = (): void => {
     const started = renderStartAProject({
-      folder: hooks.folder,
-      start: hooks.start,
+      folder: starting.folder,
+      start: starting.start,
       cancelled: () => {
         backToTheButton();
         button.focus();
@@ -82,7 +98,6 @@ export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
   };
 
   button.addEventListener('click', () => openTheRow());
-  backToTheButton();
 
   return { element };
 };

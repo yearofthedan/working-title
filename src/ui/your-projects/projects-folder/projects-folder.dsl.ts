@@ -19,10 +19,11 @@ const unquoted = (text: string): string =>
   text.length > 1 && text.startsWith('"') && text.endsWith('"') ? String(JSON.parse(text)) : text;
 
 const theTextOf = (node: AriaNode): string | undefined => {
-  const child = node.children.find(
-    (child) => (child.role === 'text' || child.role === 'paragraph') && child.text !== undefined,
+  const [said] = nodesIn(node.children).filter(
+    ({ role, text }) =>
+      (role === 'text' || role === 'paragraph') && text !== undefined && text !== '',
   );
-  if (child?.text !== undefined && child.text !== '') return unquoted(child.text);
+  if (said?.text !== undefined) return unquoted(said.text);
   return node.text === undefined || node.text === '' ? undefined : node.text;
 };
 

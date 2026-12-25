@@ -875,7 +875,7 @@ describe('the projects folder the app kept', () => {
 
   it('is disconnected where the browser would ask again, and connects once the writer allows it', async () => {
     const held = await heldWith('prompt', 'granted');
-    expect(held.kind).toBe('disconnected');
+    expect(held).toMatchObject({ kind: 'disconnected', projectsFolder: theFolderOnDisk });
 
     expect(await titlesOf(folderOf(await reconnected(held)))).toEqual(['The Ferryman']);
   });
@@ -889,7 +889,7 @@ describe('the projects folder the app kept', () => {
   });
 
   it('is refused where the browser already refused it', async () => {
-    expect((await heldWith('denied')).kind).toBe('refused');
+    expect(await heldWith('denied')).toEqual({ kind: 'refused', projectsFolder: theFolderOnDisk });
   });
 
   it('is missing where the app kept no folder', async () => {

@@ -293,9 +293,13 @@ const heldIfAllowed = async <Folder>(
   if (projects === undefined) return { kind: 'missing' };
   const permission = await permissionIn(() => projects.queryPermission?.({ mode: 'readwrite' }));
   if (permission === 'prompt') {
-    return { kind: 'disconnected', reconnect: () => reconnecting(projects, find) };
+    return {
+      kind: 'disconnected',
+      projectsFolder: projects.name,
+      reconnect: () => reconnecting(projects, find),
+    };
   }
-  if (permission === 'denied') return { kind: 'refused' };
+  if (permission === 'denied') return { kind: 'refused', projectsFolder: projects.name };
   if (permission === undefined) return { kind: 'missing' };
   return foundIn(projects, find);
 };

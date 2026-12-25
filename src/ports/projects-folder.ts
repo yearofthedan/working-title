@@ -65,8 +65,12 @@ export type Reconnected<Folder = ProjectFolder> =
 
 export type HeldFolder<Folder = ProjectFolder> =
   | { readonly kind: 'connected'; readonly folder: Folder }
-  | { readonly kind: 'disconnected'; reconnect(): Promise<Reconnected<Folder>> }
-  | { readonly kind: 'refused' }
+  | {
+      readonly kind: 'disconnected';
+      readonly projectsFolder: string;
+      reconnect(): Promise<Reconnected<Folder>>;
+    }
+  | { readonly kind: 'refused'; readonly projectsFolder: string }
   | { readonly kind: 'missing' };
 
 export type HeldProjectsFolder = HeldFolder<ProjectsFolder>;

@@ -15,7 +15,12 @@ import {
   type OpenProject,
   type TheBrowsersCopy,
 } from './application/project';
-import { folderChooser, listedIn, type ProjectsFolder } from './application/projects-folder';
+import {
+  folderChooser,
+  keptProjectsFolder,
+  type KeptProjectsFolder,
+  type ProjectsFolder,
+} from './application/projects-folder';
 import { realTimer } from './application/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
@@ -155,12 +160,26 @@ const connectingItsFolder = async (
   return renderOpenedFromTheFolder(copy.opened.title, name, unopened, []);
 };
 
-const openFromTheList = async (
+const openWithoutTheFolder = async (
   store: ProjectStore,
+  handles: FolderHandles,
   timer: Timer,
-  folder: ProjectsFolder,
   name: string,
 ): Promise<OpenedFromTheList | undefined> => {
+  await store.show(name);
+  const opening = await openTheStoredProject(store, handles, timer);
+  if (opening === undefined) return undefined;
+  return { opened: opening.opened, lineOnceShown: async () => opening.connection };
+};
+
+const openFromTheList = async (
+  store: ProjectStore,
+  handles: FolderHandles,
+  timer: Timer,
+  folder: ProjectsFolder | undefined,
+  name: string,
+): Promise<OpenedFromTheList | undefined> => {
+  if (folder === undefined) return openWithoutTheFolder(store, handles, timer, name);
   const copy = await openTheBrowsersCopy(snowflakeExtended, store, name, undefined, timer);
   if (copy !== undefined) {
     return { opened: copy.opened, lineOnceShown: () => connectingItsFolder(copy, folder, name) };
@@ -230,9 +249,9 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   const namesKept = async (): Promise<readonly string[]> =>
     (await store.copies()).map(({ name }) => name);
 
-  const yourProjectsIn = (projectsFolder?: ProjectsFolder): YourProjects =>
+  const yourProjectsIn = (kept: KeptProjectsFolder): YourProjects =>
     renderYourProjects({
-      folder: projectsFolder,
+      kept,
       chooser: folderChooser(
         fileSystemFolders(snowflakeExtended, keepingTheChosenFolder(picker, handles), namesKept),
       ),
@@ -249,7 +268,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         await showTheProject(opened, true);
       },
       open: async (folder, { name }) => {
-        const found = await openFromTheList(store, timer, folder, name);
+        const found = await openFromTheList(store, handles, timer, folder, name);
         if (found === undefined) return false;
         await showTheProject(found.opened);
         connecting = showTheLineOf(found);
@@ -257,13 +276,13 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       },
     });
 
-  const theProjectsFolderKept = async (): Promise<ProjectsFolder | undefined> => {
-    const held = await heldProjectsFolder(snowflakeExtended, handles, namesKept);
-    return held.kind === 'connected' ? listedIn(held.folder) : undefined;
-  };
+  const theProjectsFolderKept = async (): Promise<KeptProjectsFolder> =>
+    keptProjectsFolder(await heldProjectsFolder(snowflakeExtended, handles, namesKept), () =>
+      store.copies(),
+    );
 
-  const showYourProjects = async (folder: ProjectsFolder | undefined): Promise<void> => {
-    const screen = yourProjectsIn(folder);
+  const showYourProjects = async (kept: KeptProjectsFolder): Promise<void> => {
+    const screen = yourProjectsIn(kept);
     await show(() => {
       frame.placeHeading(screen.heading);
       app?.stop();
@@ -274,12 +293,12 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   };
 
   const goBackToYourProjects = async (opened: OpenProject): Promise<void> => {
-    const [folder] = await Promise.all([theProjectsFolderKept(), opened.leave()]);
+    const [kept] = await Promise.all([theProjectsFolderKept(), opened.leave()]);
     await store.close().catch(() => undefined);
-    await showYourProjects(folder);
+    await showYourProjects(kept);
   };
 
-  frame.placeHeading(yourProjectsIn().heading);
+  frame.placeHeading(yourProjectsIn({ kind: 'missing' }).heading);
 
   const opening = await openTheStoredProject(store, handles, timer);
   if (opening === undefined) {
