@@ -71,8 +71,7 @@ describe('choosing where the projects are kept', () => {
   });
 });
 
-const couldNotOpen =
-  'working-title couldn’t open Writing, so only the projects kept in this browser are listed.';
+const couldNotOpen = 'Couldn’t open Writing. Only the projects kept in this browser are listed.';
 
 describe('the projects folder not connected', () => {
   const theCopies: readonly ListedProject[] = [{ title: 'The Ferryman', name: 'Ferry' }];
@@ -88,7 +87,7 @@ describe('the projects folder not connected', () => {
   });
 
   const refused =
-    'You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.';
+    'Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect.';
 
   const list = yourProjects().list(theProjectsFolderName);
 

@@ -40,11 +40,11 @@ And beat 2's file has since been replaced outside the app with "Notes for later"
 And the browser's data has since been cleared
 When the writer chooses "Writing" to keep their projects in
 And the writer opens "The Ferryman" from Your projects
-Then the app says "working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
+Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
 - banner:
   - status
 - status "Opened from your folder":
-  - paragraph: "working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
+  - paragraph: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
 But beat 2's file in the project's folder still reads "Notes for later"
 - folder "The Ferryman":
   - folder "beat":

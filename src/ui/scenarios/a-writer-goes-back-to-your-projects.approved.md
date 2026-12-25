@@ -72,11 +72,11 @@ Given the writer has started a project titled "The Ferryman" with two beats
 And the writer has gone back to Your projects
 And a beat reading "Maren rows back" has since been added to the project's folder outside the app as "Beat 3.md"
 When the writer opens "The Ferryman" from Your projects
-Then the app says "working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
+Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
 - banner:
   - status
 - status "Opened from your folder":
-  - paragraph: "working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
+  - paragraph: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
 But the added beat's file still reads "Maren rows back"
 - folder "The Ferryman":
   - folder "beat":
@@ -249,10 +249,10 @@ And the browser asks about the projects folder again each time the app is closed
 When the writer closes the app and opens it again
 And reconnects the projects folder, but does not allow working-title to edit it
 And reloads the app
-Then the app says "You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect."
+Then the app says "Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect."
 - main:
   - status "Your projects folder":
-    - paragraph: You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.
+    - paragraph: Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect.
 And Your projects lists "The Ferryman"
 - banner:
   - heading "Your projects" [level=1]
@@ -272,10 +272,10 @@ And the browser asks about the projects folder again each time the app is closed
 When the writer closes the app and opens it again
 And reconnects the project, but does not allow working-title to edit its folder
 And goes back to Your projects
-Then the app says "You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect."
+Then the app says "Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect."
 - main:
   - status "Your projects folder":
-    - paragraph: You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.
+    - paragraph: Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect.
 And Your projects lists "The Ferryman"
 - banner:
   - heading "Your projects" [level=1]
@@ -293,10 +293,10 @@ And Your projects lists "The Ferryman"
 Given the writer has started a project titled "The Ferryman"
 And the projects folder has since been moved outside the app
 When the writer goes back to Your projects
-Then the app says "working-title couldn’t open Writing, so only the projects kept in this browser are listed."
+Then the app says "Couldn’t open Writing. Only the projects kept in this browser are listed."
 - main:
   - status "Your projects folder":
-    - paragraph: working-title couldn’t open Writing, so only the projects kept in this browser are listed.
+    - paragraph: Couldn’t open Writing. Only the projects kept in this browser are listed.
 And Your projects lists "The Ferryman"
 - banner:
   - heading "Your projects" [level=1]

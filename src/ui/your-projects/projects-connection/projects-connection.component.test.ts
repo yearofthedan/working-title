@@ -12,7 +12,7 @@ const notConnected =
   'Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.';
 
 const refused =
-  'You didn’t allow working-title to edit Writing, so only the projects kept in this browser are listed. Close working-title and open it again to reconnect.';
+  'Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect.';
 
 const disconnected = (
   reconnect: () => Promise<Reconnecting> = async () => 'unanswered',
@@ -76,12 +76,12 @@ describe('the line saying the projects folder couldn’t be opened', () => {
     [
       'names the folder',
       'Writing',
-      'working-title couldn’t open Writing, so only the projects kept in this browser are listed.',
+      'Couldn’t open Writing. Only the projects kept in this browser are listed.',
     ],
     [
       'says there is none where the app kept no folder',
       undefined,
-      'working-title has no projects folder, so only the projects kept in this browser are listed.',
+      'No projects folder. Only the projects kept in this browser are listed.',
     ],
   ])('%s, and offers no Reconnect', async (_, name, line) => {
     mountTheProjectsConnection({ kind: 'unlisted', name });

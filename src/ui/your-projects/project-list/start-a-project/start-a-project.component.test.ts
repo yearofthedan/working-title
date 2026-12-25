@@ -26,13 +26,13 @@ describe('starting a project', () => {
 
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent('working-title will make a folder named Untitled project in Writing.');
+      .toHaveTextContent('A folder named Untitled project will be made in Writing.');
 
     await writer.typesTheTitle('The Ferryman');
 
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent('working-title will make a folder named The Ferryman in Writing.');
+      .toHaveTextContent('A folder named The Ferryman will be made in Writing.');
   });
 
   it('reads the folder at once when the writer presses Start inside the pause, and starts the project after it lands', async () => {
@@ -64,7 +64,7 @@ describe('starting a project', () => {
 
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent('working-title made a folder named The Ferryman in Writing.');
+      .toHaveTextContent('A folder named The Ferryman was made in Writing.');
     expect(started).toEqual(['The Ferryman']);
   });
 
@@ -99,7 +99,7 @@ describe('starting a project', () => {
     await expect
       .element(theStartRow().said)
       .toHaveTextContent(
-        `working-title will make a folder named Untitled project in ${theProjectsFolderName}.`,
+        `A folder named Untitled project will be made in ${theProjectsFolderName}.`,
       );
   });
 
@@ -157,7 +157,7 @@ describe('starting a project', () => {
 
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent('working-title made a folder named The Ferryman in Writing.');
+      .toHaveTextContent('A folder named The Ferryman was made in Writing.');
     expect(started).toEqual(['The Ferryman']);
   });
 
@@ -205,7 +205,7 @@ describe('starting a project', () => {
 
     await expect
       .element(theStartRow().failed)
-      .toHaveTextContent("working-title couldn't make the project's folder. Try again.");
+      .toHaveTextContent('Couldn’t make the project’s folder. Try again.');
 
     refusing = false;
     await writer.pressesStart();
@@ -273,21 +273,17 @@ describe('starting a project', () => {
 
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title will make a folder named The Ferryman in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named The Ferryman will be made in ${theProjectsFolderName}.`);
 
     theMake.reject(new Error('the folder could not be made'));
 
     await expect
       .element(theStartRow().failed)
-      .toHaveTextContent("working-title couldn't make the project's folder. Try again.");
+      .toHaveTextContent('Couldn’t make the project’s folder. Try again.');
     await expect.element(theStartRow().title).not.toHaveAttribute('readonly');
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title will make a folder named The Ferryman in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named The Ferryman will be made in ${theProjectsFolderName}.`);
     expect(made).toEqual(['The Ferryman']);
   });
 
@@ -317,14 +313,12 @@ describe('starting a project', () => {
     await expect
       .element(theStartRow().failed)
       .toHaveTextContent(
-        "working-title made the project's folder but couldn't open the project. Try again.",
+        'The project’s folder was made, but the project couldn’t be opened. Try again.',
       );
     await expect.element(theStartRow().title).toHaveAttribute('readonly');
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title made a folder named Untitled project in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named Untitled project was made in ${theProjectsFolderName}.`);
 
     opening = true;
     await writer.pressesStart();
@@ -350,9 +344,7 @@ describe('starting a project', () => {
 
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title made a folder named The Ferryman in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named The Ferryman was made in ${theProjectsFolderName}.`);
   });
 
   it('opens the project under the title its folder was made from when the open fails', async () => {
@@ -384,13 +376,11 @@ describe('starting a project', () => {
     await expect
       .element(theStartRow().failed)
       .toHaveTextContent(
-        "working-title made the project's folder but couldn't open the project. Try again.",
+        'The project’s folder was made, but the project couldn’t be opened. Try again.',
       );
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title made a folder named The Ferryman in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named The Ferryman was made in ${theProjectsFolderName}.`);
     await expect.element(theStartRow().title).toHaveValue('The Ferryman');
 
     opening = true;
@@ -428,9 +418,7 @@ describe('starting a project', () => {
     await expect.element(theStartRow().said).toBeVisible();
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title will make a folder named The Ferryman in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named The Ferryman will be made in ${theProjectsFolderName}.`);
   });
 
   it('names the folder it made when the folder could not be read before the writer pressed Start', async () => {
@@ -450,13 +438,11 @@ describe('starting a project', () => {
     await expect.element(theStartRow().said).toBeVisible();
     await expect
       .element(theStartRow().said)
-      .toHaveTextContent(
-        `working-title made a folder named The Ferryman in ${theProjectsFolderName}.`,
-      );
+      .toHaveTextContent(`A folder named The Ferryman was made in ${theProjectsFolderName}.`);
     await expect
       .element(theStartRow().failed)
       .toHaveTextContent(
-        "working-title made the project's folder but couldn't open the project. Try again.",
+        'The project’s folder was made, but the project couldn’t be opened. Try again.',
       );
   });
 });

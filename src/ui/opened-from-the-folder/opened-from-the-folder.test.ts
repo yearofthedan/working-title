@@ -16,7 +16,7 @@ describe('what the writer is told after a project opens from its folder', () => 
 
   it('names the one file it couldn’t open', () => {
     expect(linesFor('The Ferryman', 'The Ferryman', ['beat/Beat 4.md'], [])).toEqual([
-      'working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is.',
+      'Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is.',
     ]);
   });
 
@@ -24,7 +24,7 @@ describe('what the writer is told after a project opens from its folder', () => 
     expect(
       linesFor('The Ferryman', 'The Ferryman', ['beat/Beat 4.md', 'scene/Scene 1.md'], []),
     ).toEqual([
-      'working-title couldn’t open 2 files in The Ferryman’s folder: beat/Beat 4.md, scene/Scene 1.md. They’re left as they are.',
+      'Couldn’t open 2 files in The Ferryman’s folder: beat/Beat 4.md, scene/Scene 1.md. They’re left as they are.',
     ]);
   });
 

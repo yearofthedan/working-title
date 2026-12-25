@@ -98,8 +98,6 @@ describe('opening a project from the list', () => {
 
     await expect
       .element(theProjectList(theProjectsFolderName).refusal)
-      .toHaveTextContent(
-        'working-title couldn’t open The Ferryman. Check that its folder is still in this one.',
-      );
+      .toHaveTextContent('Couldn’t open The Ferryman. Check that its folder is still in this one.');
   });
 });

@@ -18,7 +18,7 @@ The folder holds everything the project needs, so a writer whose browser has los
 What the folder still holds comes back, and what it can't open is named rather than lost:
 
 - **A piece's file that no longer has the layout the app writes**, such as one with a heading of the writer's own, comes back as the piece, empty, with the line that says its file has changed. The file is not written over until the writer chooses, so its text is theirs to copy in.
-- **A file the app can't place in the plan**, such as one whose frontmatter was edited, or a second file for the same piece, is left as it is, and a line beside the heading names it: "working-title couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is."
+- **A file the app can't place in the plan**, such as one whose frontmatter was edited, or a second file for the same piece, is left as it is, and a line beside the heading names it: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is."
 - **A missing file can't be told from a piece that never was**, since nothing in the folder lists the pieces: a deleted beat comes back as one fewer beat. Scenes whose beat's file is missing come back under a new empty beat at the end, and the line says so.
 
 ## Going back to Your projects

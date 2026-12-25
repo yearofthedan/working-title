@@ -59,9 +59,7 @@ describe('the file changed outside the app, beside the piece', () => {
     await expect.element(block.actions.useTheFiles).not.toBeInTheDocument();
     await expect
       .element(block.message)
-      .toHaveTextContent(
-        'working-title can’t use this file as it’s laid out. Copy what you need into the piece.',
-      );
+      .toHaveTextContent('This file’s layout can’t be used. Copy what you need into the piece.');
   });
 
   it.each(theOptions)(
