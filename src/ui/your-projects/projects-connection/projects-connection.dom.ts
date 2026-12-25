@@ -2,31 +2,36 @@ import { html, render } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
 
-export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'missing';
+export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'unlisted' | 'missing';
 
-export interface ProjectsConnectionHooks {
-  readonly folder: string;
-  readonly reconnect: (() => Promise<Reconnecting>) | undefined;
-}
+export type ProjectsConnectionHooks =
+  | {
+      readonly kind: 'disconnected';
+      readonly name: string;
+      readonly reconnect: () => Promise<Reconnecting>;
+    }
+  | { readonly kind: 'refused'; readonly name: string }
+  | { readonly kind: 'unlisted'; readonly name: string | undefined };
 
 export interface ProjectsConnection {
   readonly element: HTMLElement;
 }
 
 export const renderProjectsConnection = (hooks: ProjectsConnectionHooks): ProjectsConnection => {
-  const { name, notConnected, reconnect, browserWillAsk, refused } = strings.projectsConnection;
+  const { name, notConnected, reconnect, browserWillAsk, refused, couldNotOpen, noFolder } =
+    strings.projectsConnection;
   const element = rootOf(
     html`<div class="projects-connection" role="status" aria-label=${name}></div>`,
     HTMLDivElement,
   );
 
-  const showRefused = (): void => {
-    render(html`<p>${refused(hooks.folder)}</p>`, element);
+  const show = (line: string): void => {
+    render(html`<p>${line}</p>`, element);
   };
 
-  const showNotConnected = (ask: () => Promise<Reconnecting>): void => {
+  const showNotConnected = (folder: string, ask: () => Promise<Reconnecting>): void => {
     render(
-      html`<p>${notConnected(hooks.folder)} <button type="button">${reconnect}</button></p>
+      html`<p>${notConnected(folder)} <button type="button">${reconnect}</button></p>
         <p><small>${browserWillAsk}</small></p>`,
       element,
     );
@@ -35,14 +40,15 @@ export const renderProjectsConnection = (hooks: ProjectsConnectionHooks): Projec
       if (asking) return;
       asking = true;
       try {
-        if ((await ask()) === 'refused') showRefused();
+        if ((await ask()) === 'refused') show(refused(folder));
       } finally {
         asking = false;
       }
     });
   };
 
-  if (hooks.reconnect === undefined) showRefused();
-  else showNotConnected(hooks.reconnect);
+  if (hooks.kind === 'disconnected') showNotConnected(hooks.name, hooks.reconnect);
+  else if (hooks.kind === 'refused') show(refused(hooks.name));
+  else show(hooks.name === undefined ? noFolder : couldNotOpen(hooks.name));
   return { element };
 };

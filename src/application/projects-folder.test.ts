@@ -7,6 +7,7 @@ import type {
   ProjectsFolderChooser,
   StartedProject,
 } from '../ports/projects-folder';
+import { aFakeTimer } from '../test-helpers/folders/fake-timer';
 import { folderChooser, folderOf, keptProjectsFolder } from './projects-folder';
 
 const aFolder: ProjectFolder = {
@@ -21,6 +22,7 @@ const portFolder = (overrides: Partial<ProjectsFolder> = {}): ProjectsFolder => 
   freeNameFor: async (title) => title,
   start: async (title) => ({ name: title, folder: aFolder }),
   projects: async () => [],
+  folderFor: async () => undefined,
   open: async () => undefined,
   ...overrides,
 });
@@ -214,14 +216,52 @@ describe('the projects folder the app kept', () => {
     expect(kept.folder.projects).toEqual(inTheFolder);
   });
 
-  it('is missing where it is connected but cannot be listed', async () => {
+  it('gives its name and the projects the browser keeps where it cannot be listed', async () => {
     expect(
       await keptProjectsFolder({ kind: 'connected', folder: aFolderThatCannotBeListed }, copies),
-    ).toEqual({ kind: 'missing' });
+    ).toEqual({
+      kind: 'unlisted',
+      name: 'Projects',
+      projects: [{ title: 'The Ferryman', name: 'Ferry' }],
+    });
   });
 
-  it('is missing where the app kept none', async () => {
-    expect(await keptProjectsFolder({ kind: 'missing' }, copies)).toEqual({ kind: 'missing' });
+  it('gives the projects the browser keeps, and no name, where the app kept no folder', async () => {
+    expect(await keptProjectsFolder({ kind: 'missing' }, copies)).toEqual({
+      kind: 'unlisted',
+      name: undefined,
+      projects: [{ title: 'The Ferryman', name: 'Ferry' }],
+    });
+  });
+
+  const heldButUnlisted: [string, HeldProjectsFolder][] = [
+    ['cannot be listed', { kind: 'connected', folder: aFolderThatCannotBeListed }],
+    ['was never kept', { kind: 'missing' }],
+  ];
+
+  it.each(heldButUnlisted)(
+    'is missing where it %s and the browser keeps no projects',
+    async (_, held) => {
+      expect(await keptProjectsFolder(held, async () => [])).toEqual({ kind: 'missing' });
+    },
+  );
+
+  it('is not listed where listing it takes 2 s', async () => {
+    const timer = aFakeTimer();
+    const listing = Promise.withResolvers<readonly ListedProject[]>();
+    const folder = portFolder({ projects: () => listing.promise });
+    let kind: string | undefined;
+
+    const kept = keptProjectsFolder({ kind: 'connected', folder }, copies, timer).then((found) => {
+      kind = found.kind;
+    });
+    timer.advance(1999);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(kind).toBeUndefined();
+    timer.advance(1);
+    await kept;
+
+    expect(kind).toBe('unlisted');
   });
 
   it('gives its name and the projects the browser keeps where it is not connected', async () => {
@@ -249,13 +289,25 @@ describe('the projects folder the app kept', () => {
     expect(answer.folder.projects).toEqual(inTheFolder);
   });
 
-  it('is missing where it is reconnected but cannot be listed', async () => {
+  it('gives the projects the browser keeps where it is reconnected but cannot be listed', async () => {
     expect(
       await reconnected(disconnected({ kind: 'connected', folder: aFolderThatCannotBeListed })),
-    ).toEqual({ kind: 'missing' });
+    ).toEqual({
+      kind: 'unlisted',
+      name: 'Projects',
+      projects: [{ title: 'The Ferryman', name: 'Ferry' }],
+    });
   });
 
-  it.each(['refused', 'unanswered', 'missing'] as const)(
+  it('gives the projects the browser keeps where reconnecting finds no folder', async () => {
+    expect(await reconnected(disconnected({ kind: 'missing' }))).toEqual({
+      kind: 'unlisted',
+      name: 'Writing',
+      projects: [{ title: 'The Ferryman', name: 'Ferry' }],
+    });
+  });
+
+  it.each(['refused', 'unanswered'] as const)(
     'passes on that reconnecting was %s',
     async (kind) => {
       expect(await reconnected(disconnected({ kind }))).toEqual({ kind });

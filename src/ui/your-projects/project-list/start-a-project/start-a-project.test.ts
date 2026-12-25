@@ -11,6 +11,7 @@ const aFolderCounting = (asked: string[]): ProjectsFolder => ({
     return Promise.resolve(title === '' ? 'Untitled project' : title);
   },
   start: (title) => Promise.resolve({ name: title, folder: aProjectFolder }),
+  folderFor: () => Promise.resolve(undefined),
   open: () => Promise.resolve(undefined),
 });
 

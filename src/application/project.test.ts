@@ -15,7 +15,7 @@ import {
   startProject,
   type OpenProject,
 } from './project';
-import type { HeldProject, ProjectFolder, StartedProject } from './projects-folder';
+import type { HeldProject, ProjectFolder, ProjectsFolder, StartedProject } from './projects-folder';
 
 const aFolder: ProjectFolder = {
   write: async () => '',
@@ -1493,6 +1493,19 @@ describe('opening the copy the browser holds', () => {
   const opening = async (folder: FakeFolder, store: ProjectStore, timer: FakeTimer) =>
     (await openTheBrowsersCopy(snowflakeExtended, store, 'The Ferryman', undefined, timer))!;
 
+  const theProjectsFolderHolding = (
+    folder: FakeFolder,
+    over: Partial<ProjectsFolder> = {},
+  ): ProjectsFolder => ({
+    name: 'Writing',
+    projects: [],
+    nameFor: async (title) => title,
+    start: async (title) => ({ name: title, folder: folder.folder }),
+    folderFor: async () => folder.folder,
+    open: async () => heldFrom(folder),
+    ...over,
+  });
+
   const staged = async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
@@ -1527,7 +1540,7 @@ describe('opening the copy the browser holds', () => {
     folder.files.set('beat/Beat 4.md', 'not a piece');
     const copy = await opening(folder, store, timer);
 
-    const unopened = await copy.connect(heldFrom(folder), labels);
+    const unopened = await copy.connect(theProjectsFolderHolding(folder), labels);
     await copy.opened.settled();
 
     expect(unopened).toEqual(['beat/Beat 4.md']);
@@ -1535,15 +1548,50 @@ describe('opening the copy the browser holds', () => {
     expect(copy.opened.changes().map(({ id }) => id)).toEqual(['beat 2']);
   });
 
-  it.each([
-    ['title', { title: 'The Ghost' }],
-    ['method', { method: 'another-method' }],
-  ])('leaves alone a folder whose project file names another %s', async (_, over) => {
+  it('connects its folder before its files are read, and names none where they cannot be', async () => {
+    const { timer, folder, store } = await staged();
+    folder.files.set('beat/Beat 4.md', 'not a piece');
+    const copy = await opening(folder, store, timer);
+    const reading = Promise.withResolvers<undefined>();
+
+    const connecting = copy.connect(
+      theProjectsFolderHolding(folder, { open: () => reading.promise }),
+      labels,
+    );
+
+    await vi.waitFor(() => expect(copy.opened.folder).toBe(folder.folder));
+    reading.resolve(undefined);
+    expect(await connecting).toEqual([]);
+  });
+
+  it('names no file of a piece added while the files were being read', async () => {
+    const { timer, folder, store } = await staged();
+    const copy = await opening(folder, store, timer);
+    const reading = Promise.withResolvers<HeldProject>();
+    const connecting = copy.connect(
+      theProjectsFolderHolding(folder, { open: () => reading.promise }),
+      labels,
+    );
+    await vi.waitFor(() => expect(copy.opened.folder).toBe(folder.folder));
+
+    await copy.opened.branch(copy.opened.root.id);
+    timer.advance(2000);
+    await copy.opened.settled();
+    expect([...folder.files.keys()]).toContain('beat/Beat 2 (2).md');
+    reading.resolve(heldFrom(folder));
+
+    expect(await connecting).toEqual([]);
+  });
+
+  it('leaves alone a folder that is not this project’s', async () => {
     const { timer, folder, store } = await staged();
     folder.files.set('beat/Beat 4.md', 'not a piece');
     const copy = await opening(folder, store, timer);
 
-    const unopened = await copy.connect({ ...heldFrom(folder), ...over }, labels);
+    const unopened = await copy.connect(
+      theProjectsFolderHolding(folder, { folderFor: async () => undefined }),
+      labels,
+    );
 
     expect(unopened).toEqual([]);
     expect(copy.opened.folder).toBeUndefined();
@@ -1554,7 +1602,7 @@ describe('opening the copy the browser holds', () => {
     const copy = await opening(folder, store, timer);
     await copy.opened.leave();
 
-    await copy.connect(heldFrom(folder), labels);
+    await copy.connect(theProjectsFolderHolding(folder), labels);
 
     expect(copy.opened.folder).toBeUndefined();
   });

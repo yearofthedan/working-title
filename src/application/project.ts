@@ -2,7 +2,6 @@ import {
   branch as withBranch,
   definitionsOf,
   elaborate as withFacet,
-  isTheSameProject,
   nameOf,
   newProject,
   recorded,
@@ -21,12 +20,11 @@ import {
   type FileContent,
   type FolderWriter,
   type PieceState,
-  type Timer,
   type WriteChange,
 } from './folder-writer';
-import type { HeldProject, ProjectFolder, StartedProject } from './projects-folder';
+import type { HeldProject, ProjectFolder, ProjectsFolder, StartedProject } from './projects-folder';
 import { restoredFrom, unheldIn, type Rehomed } from './restore/restore';
-import { realTimer } from './timer';
+import { inTime, realTimer, type Timer } from './timer';
 
 export interface FacetView {
   readonly id: string;
@@ -69,8 +67,6 @@ export interface OpenProject {
   readonly connect: (folder: ProjectFolder) => void;
   readonly leave: () => Promise<void>;
 }
-
-const leaveAtTheLatest = 2000;
 
 interface Opened {
   readonly method: Method;
@@ -318,11 +314,8 @@ const everythingSettled = async (opened: Opened): Promise<void> => {
 };
 
 const leaving = async (opened: Opened): Promise<void> => {
-  const late = Promise.withResolvers<void>();
-  const cancel = opened.timer.after(leaveAtTheLatest, late.resolve);
   opened.writing?.writeNow();
-  await Promise.race([everythingSettled(opened), late.promise]);
-  cancel();
+  await inTime(opened.timer, everythingSettled(opened));
   opened.left = true;
   opened.writing?.stop();
 };
@@ -372,24 +365,32 @@ const projectOf = (opened: Opened): OpenProject => ({
   leave: () => leaving(opened),
 });
 
-export const openProject = async (
+const openedWith = (
   method: Method,
   store: ProjectStore,
   project: Project,
   newId: () => string = () => crypto.randomUUID(),
-  folder?: ProjectFolder,
   timer: Timer = realTimer,
+): Opened => ({
+  method,
+  store,
+  newId,
+  timer,
+  settling: new Map(),
+  watching: new Map(),
+  project,
+  left: false,
+});
+
+export const openProject = async (
+  method: Method,
+  store: ProjectStore,
+  project: Project,
+  newId?: () => string,
+  folder?: ProjectFolder,
+  timer?: Timer,
 ): Promise<OpenProject> => {
-  const opened: Opened = {
-    method,
-    store,
-    newId,
-    timer,
-    settling: new Map(),
-    watching: new Map(),
-    project,
-    left: false,
-  };
+  const opened = openedWith(method, store, project, newId, timer);
   if (folder !== undefined) connecting(opened, folder);
   return projectOf(opened);
 };
@@ -434,7 +435,7 @@ export const openFromItsFolder = async (
 export interface TheBrowsersCopy {
   readonly opened: OpenProject;
   readonly connect: (
-    held: HeldProject,
+    projects: ProjectsFolder,
     copyLabels: readonly string[],
   ) => Promise<readonly string[]>;
 }
@@ -449,13 +450,15 @@ export const openTheBrowsersCopy = async (
   const project = await store.copyOf(folder);
   if (project === undefined) return undefined;
   await store.show(folder);
-  const opened = await openProject(method, store, project, newId, undefined, timer);
+  const opened = openedWith(method, store, project, newId, timer);
   return {
-    opened,
-    connect: async (held, copyLabels) => {
-      if (!isTheSameProject(held, project)) return [];
-      opened.connect(held.folder);
-      return unheldIn(method, project, held, copyLabels);
+    opened: projectOf(opened),
+    connect: async (projects, copyLabels) => {
+      const itsFolder = await projects.folderFor(folder, project);
+      if (itsFolder === undefined) return [];
+      connecting(opened, itsFolder);
+      const held = await projects.open(folder);
+      return held === undefined ? [] : unheldIn(method, opened.project, held, copyLabels);
     },
   };
 };

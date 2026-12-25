@@ -286,3 +286,60 @@ And Your projects lists "The Ferryman"
       - listitem:
         - button "The Ferryman"
 ```
+
+### Scenario: a writer whose projects folder was moved still finds the projects this browser keeps
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the projects folder has since been moved outside the app
+When the writer goes back to Your projects
+Then the app says "working-title couldn’t open Writing, so only the projects kept in this browser are listed."
+- main:
+  - status "Your projects folder":
+    - paragraph: working-title couldn’t open Writing, so only the projects kept in this browser are listed.
+And Your projects lists "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "The Ferryman"
+```
+
+### Scenario: reloading on Your projects once the projects folder was moved lists what this browser keeps
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the writer has typed "A ferryman learns the river took his brother on purpose" as the story's one-sentence summary
+And the writer has gone back to Your projects
+And the projects folder has since been moved outside the app
+When the writer reloads the app
+And the writer opens "The Ferryman" from Your projects
+Then the story's one-sentence summary on its card reads "A ferryman learns the river took his brother on purpose"
+- main:
+  - toolbar "The story":
+    - group "The story" [current]:
+      - textbox "One-sentence summary": A ferryman learns the river took his brother on purpose
+```
+
+### Scenario: choosing the projects folder where it was moved to lists every project in it
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the projects folder has since been moved outside the app
+When the writer goes back to Your projects
+And the writer chooses "Moved" to keep their projects in
+Then Your projects, in "Moved", lists only "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Moved":
+    - heading "In Moved" [level=2]
+    - list:
+      - listitem:
+        - button "Start a project"
+      - listitem:
+        - button "The Ferryman"
+```

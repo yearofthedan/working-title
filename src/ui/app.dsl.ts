@@ -66,6 +66,7 @@ export interface Staged {
   hasClearedTheBrowsersData(): Promise<void>;
   hasABrowserThatAsksAgain(): Promise<void>;
   hasClosedAndOpenedTheApp(): Promise<void>;
+  hasMovedTheProjectsFolder(): Promise<void>;
   reconnectsTheProjectsFolder(answer: 'granted' | 'denied'): Promise<void>;
   reconnectsTheProject(answer: 'granted' | 'denied'): Promise<void>;
 }
@@ -111,6 +112,7 @@ const nothingStaged: Staged = {
   hasClearedTheBrowsersData: refuses,
   hasABrowserThatAsksAgain: refuses,
   hasClosedAndOpenedTheApp: refuses,
+  hasMovedTheProjectsFolder: refuses,
   reconnectsTheProjectsFolder: refuses,
   reconnectsTheProject: refuses,
 };
@@ -293,6 +295,8 @@ export const appSteps = (
     'the writer reloads the app': () => staged.hasReloadedTheApp(),
     'the browser asks about the projects folder again each time the app is closed and opened': () =>
       staged.hasABrowserThatAsksAgain(),
+    'the projects folder has since been moved outside the app': () =>
+      staged.hasMovedTheProjectsFolder(),
     'the writer closes the app and opens it again': () => staged.hasClosedAndOpenedTheApp(),
     'closes the app and opens it again': () => staged.hasClosedAndOpenedTheApp(),
     'reconnects the projects folder': () => staged.reconnectsTheProjectsFolder('granted'),
@@ -312,6 +316,8 @@ export const appSteps = (
     'Your projects, in "{folder}", lists no projects': ({ folder }) => sees.yourProjectsIn(folder),
     'Your projects, in "{folder}", lists "{first}" and "{second}"': ({ folder, first, second }) =>
       sees.yourProjectsList(folder, [first, second]),
+    'Your projects, in "{folder}", lists only "{title}"': ({ folder, title }) =>
+      sees.yourProjectsList(folder, [title]),
     'Your projects lists "{title}"': ({ title }) =>
       sees.yourProjectsList(theProjectsFolderName, [title]),
     'the heading reads "{way}", then "{title}"': ({ way, title }) =>

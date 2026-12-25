@@ -29,7 +29,7 @@ export interface YourProjects {
 }
 
 type Disconnected = Extract<KeptProjectsFolder, { kind: 'disconnected' }>;
-type Refused = Extract<KeptProjectsFolder, { kind: 'refused' }>;
+type NotListed = Extract<KeptProjectsFolder, { kind: 'disconnected' | 'refused' | 'unlisted' }>;
 
 export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
   const element = rootOf(html`<div class="your-projects"></div>`, HTMLDivElement);
@@ -50,14 +50,16 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
     );
   };
 
+  const choosing = (again: boolean): HTMLElement =>
+    renderProjectsFolder({
+      chooser: hooks.chooser,
+      chosen: (folder) => hooks.showingYourProjects(() => showTheList(folder)),
+      again,
+    }).element;
+
   const showTheQuestion = (): void => {
     name.textContent = strings.yourProjects.appTitle;
-    element.replaceChildren(
-      renderProjectsFolder({
-        chooser: hooks.chooser,
-        chosen: (folder) => hooks.showingYourProjects(() => showTheList(folder)),
-      }).element,
-    );
+    element.replaceChildren(choosing(false));
   };
 
   const reconnecting = async (kept: Disconnected): Promise<Reconnecting> => {
@@ -66,21 +68,26 @@ export const renderYourProjects = (hooks: YourProjectsHooks): YourProjects => {
       await hooks.showingYourProjects(() => showTheList(answer.folder));
     } else if (answer.kind === 'missing') {
       await hooks.showingYourProjects(showTheQuestion);
+    } else if (answer.kind === 'unlisted') {
+      await hooks.showingYourProjects(() => showTheBrowsersProjects(answer));
     }
     return answer.kind;
   };
 
-  const showTheBrowsersProjects = (kept: Disconnected | Refused): void => {
+  const showTheBrowsersProjects = (kept: NotListed): void => {
     name.textContent = strings.yourProjects.yourProjectsTitle;
-    const line = renderProjectsConnection({
-      folder: kept.name,
-      reconnect: kept.kind === 'refused' ? undefined : () => reconnecting(kept),
-    });
+    const line = renderProjectsConnection(
+      kept.kind === 'disconnected' ? { ...kept, reconnect: () => reconnecting(kept) } : kept,
+    );
     const list = renderProjectList({
       folder: kept,
       open: (project) => hooks.open(undefined, project),
     });
-    element.replaceChildren(line.element, ...(kept.projects.length === 0 ? [] : [list.element]));
+    element.replaceChildren(
+      line.element,
+      ...(kept.kind === 'unlisted' ? [choosing(true)] : []),
+      ...(kept.projects.length === 0 ? [] : [list.element]),
+    );
   };
 
   if (hooks.kept.kind === 'connected') showTheList(hooks.kept.folder);

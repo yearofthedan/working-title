@@ -11,7 +11,7 @@ import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { aProjectFolder, aProjectsFolder } from './project-list/test-helpers/folders';
 import { yourProjectsWriterOn } from './your-projects.dsl';
 import { mountYourProjects } from './your-projects.harness';
-import { yourProjects } from './your-projects.page-object';
+import { theBrowsersProjects, yourProjects } from './your-projects.page-object';
 import { theProjectsFolderName } from '../test-helpers/folders';
 
 const driver = vitestBrowserDriver();
@@ -70,6 +70,9 @@ describe('choosing where the projects are kept', () => {
     await expect.poll(() => passed).toEqual([{ name: 'The Ferryman', folder: aProjectFolder }]);
   });
 });
+
+const couldNotOpen =
+  'working-title couldn’t open Writing, so only the projects kept in this browser are listed.';
 
 describe('the projects folder not connected', () => {
   const theCopies: readonly ListedProject[] = [{ title: 'The Ferryman', name: 'Ferry' }];
@@ -172,13 +175,69 @@ describe('the projects folder not connected', () => {
     await expect.element(list.project('The Ferryman')).toBeInTheDocument();
   });
 
-  it('asks where the projects are kept where the reconnected folder cannot be read', async () => {
-    mountYourProjects({ kept: disconnected({ kind: 'missing' }) });
+  it('keeps the browser’s projects listed where the reconnected folder cannot be read', async () => {
+    mountYourProjects({
+      kept: disconnected({ kind: 'unlisted', name: theProjectsFolderName, projects: theCopies }),
+    });
+
+    await writer.reconnectsTheProjectsFolder();
+
+    await expect.element(yourProjects().connection.line).toHaveTextContent(couldNotOpen);
+    await expect.element(yourProjects().choosingAgain.chooseAFolder).toBeInTheDocument();
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('asks where the projects are kept where the reconnected folder cannot be read and the browser keeps none', async () => {
+    mountYourProjects({ kept: disconnected({ kind: 'missing' }, []) });
 
     await writer.reconnectsTheProjectsFolder();
 
     await expect.element(yourProjects().question.chooseAFolder).toBeInTheDocument();
     await expect.element(yourProjects().heading).toHaveTextContent('working-title');
     await expect.element(yourProjects().connection.line).not.toBeInTheDocument();
+  });
+});
+
+describe('the projects folder not opened', () => {
+  const theCopies: readonly ListedProject[] = [{ title: 'The Ferryman', name: 'Ferry' }];
+  const list = yourProjects().list(theProjectsFolderName);
+
+  it('lists the browser’s projects under the line, with a way to choose a folder and none to start a project', async () => {
+    mountYourProjects({
+      kept: { kind: 'unlisted', name: theProjectsFolderName, projects: theCopies },
+    });
+
+    await expect.element(yourProjects().heading).toHaveTextContent('Your projects');
+    await expect.element(yourProjects().connection.line).toHaveTextContent(couldNotOpen);
+    await expect.element(yourProjects().choosingAgain.chooseAFolder).toBeInTheDocument();
+    await expect.element(yourProjects().question.screen).not.toBeInTheDocument();
+    await expect.element(list.project('The Ferryman')).toBeInTheDocument();
+    await expect.element(list.startAProject).not.toBeInTheDocument();
+  });
+
+  it('heads the list “In this browser” where the app has no folder to name', async () => {
+    mountYourProjects({ kept: { kind: 'unlisted', name: undefined, projects: theCopies } });
+
+    await expect.element(theBrowsersProjects().project('The Ferryman')).toBeInTheDocument();
+  });
+
+  it('lists every project in the folder the writer chooses, and takes the line away', async () => {
+    const folder = aProjectsFolder({
+      projects: [
+        { title: 'Salt Road', name: 'Salt Road' },
+        { title: 'The Ferryman', name: 'Ferry' },
+      ],
+    });
+    mountYourProjects({
+      kept: { kind: 'unlisted', name: undefined, projects: theCopies },
+      chooser: { choose: async () => ({ kind: 'chosen', folder }) },
+    });
+
+    await writer.choosesAFolder();
+
+    await expect.element(list.project('Salt Road')).toBeInTheDocument();
+    await expect.element(list.startAProject).toBeInTheDocument();
+    await expect.element(yourProjects().connection.line).not.toBeInTheDocument();
+    await expect.element(yourProjects().choosingAgain.chooseAFolder).not.toBeInTheDocument();
   });
 });

@@ -552,6 +552,19 @@ svg {
     color: var(--color-text-muted);
   }
 
+  .projects-connection:has(+ .choosing-again) {
+    margin-bottom: var(--space-3);
+  }
+
+  .choosing-again {
+    display: grid;
+    margin-bottom: var(--space-8);
+  }
+
+  .choosing-again > [role='alert']:not(:empty) {
+    padding-top: var(--space-3);
+  }
+
   .projects-connection button {
     padding: 0;
     border: none;
