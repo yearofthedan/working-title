@@ -4,7 +4,7 @@ import {
   type DirectoryPicker,
 } from './adapters/file-system-folders';
 import { folderHandles } from './adapters/folder-handles';
-import { projectStore } from './adapters/local-storage-project-store';
+import { projectStore } from './adapters/indexed-db-project-store';
 import type { Timer } from './application/folder-writer';
 import {
   openFromItsFolder,

@@ -14,6 +14,7 @@ export const holdingSaves = (start?: Project): HoldingSaves => {
   let held: Project | undefined = start;
   const waiting: (() => void)[] = [];
   return {
+    ...inMemory(),
     load: async () => held,
     save: async (project) => {
       held = project;

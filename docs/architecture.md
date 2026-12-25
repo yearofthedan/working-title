@@ -23,7 +23,7 @@ Pieces, facets, links, chapters and the engine that runs a method, named in the 
 
 ### Ports
 
-What the application asks of storage: the **project store**, which loads and saves the project; the **projects folder**, which the writer chooses; and the **folder handles**, which keep that folder's handle so the app can write in it again after a reload.
+What the application asks of storage: the **project store**, which keeps the browser's copy of each project and which one is on screen; the **projects folder**, which the writer chooses; and the **folder handles**, which keep that folder's handle so the app can write in it again after a reload.
 
 ### Adapters
 

@@ -374,6 +374,7 @@ export const startProject = async (
   timer: Timer = realTimer,
 ): Promise<OpenProject> => {
   await store.save({ ...newProject(method, newId, title), folder: started.name });
+  await store.show(started.name);
   return openProject(method, store, newId, started.folder, timer);
 };
 
@@ -395,6 +396,7 @@ export const openFromItsFolder = async (
   const restored = await restoredFrom(method, held, copyLabels, newId);
   if (restored === undefined) return undefined;
   await store.save(restored.project);
+  await store.show(held.name);
   const opened = await openProject(method, store, newId, held.folder, timer);
   return { opened, folder: held.name, unopened: restored.unopened, rehomed: restored.rehomed };
 };

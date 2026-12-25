@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { aProject, beat, scene, story } from './seed';
+import { aProject, beat, inMemory, scene, story } from './seed';
 
 describe('a seeded project', () => {
   it('holds the beats the seed names, in their place', () => {
@@ -39,5 +39,33 @@ describe('a seeded project', () => {
     const { pieces } = aProject(story(...six));
 
     expect(pieces.filter(({ definition }) => definition === 'beat')).toHaveLength(6);
+  });
+});
+
+describe('a store held in memory', () => {
+  const ferryman = { ...aProject(story()), title: 'The Ferryman', folder: 'The Ferryman' };
+
+  it('puts a seed with no folder on screen, and lists no copy of it', async () => {
+    const store = inMemory();
+    const seed = aProject(story());
+    await store.save(seed);
+
+    expect(await store.load()).toBe(seed);
+    expect(await store.copies()).toEqual([]);
+  });
+
+  it('puts a project with a folder on screen only once it is shown, until it is closed', async () => {
+    const store = inMemory();
+    await store.save(ferryman);
+    expect(await store.load()).toBeUndefined();
+
+    await store.show('The Ferryman');
+    expect(await store.load()).toBe(ferryman);
+
+    await store.close();
+    await store.save(ferryman);
+    expect(await store.load()).toBeUndefined();
+    expect(await store.copyOf('The Ferryman')).toBe(ferryman);
+    expect(await store.copies()).toEqual([{ title: 'The Ferryman', name: 'The Ferryman' }]);
   });
 });

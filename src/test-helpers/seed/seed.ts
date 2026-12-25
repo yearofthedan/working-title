@@ -62,11 +62,22 @@ export const aProject = (root: PieceSeed): SeededProject => ({
 });
 
 export const inMemory = (): ProjectStore => {
-  let held: Project | undefined;
+  const kept = new Map<string | undefined, Project>();
+  let onScreen: { readonly folder: string | undefined } | undefined;
   return {
-    load: async () => held,
+    load: async () => onScreen && kept.get(onScreen.folder),
     save: async (project) => {
-      held = project;
+      if (project.folder === undefined && !kept.has(undefined)) onScreen = { folder: undefined };
+      kept.set(project.folder, project);
+    },
+    copyOf: async (folder) => kept.get(folder),
+    copies: async () =>
+      [...kept].flatMap(([name, { title }]) => (name === undefined ? [] : [{ title, name }])),
+    show: async (folder) => {
+      onScreen = { folder };
+    },
+    close: async () => {
+      onScreen = undefined;
     },
   };
 };
