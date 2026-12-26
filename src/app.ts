@@ -279,8 +279,12 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       open: async (folder, { name }) => {
         const found = await openFromTheList(store, handles, timer, folder, name);
         if (found === undefined) return false;
-        const screen = await showTheProject(found.opened);
-        connecting = showTheLineOn(screen, found.lineOnceShown);
+        const shown = showTheProject(found.opened);
+        connecting = shown.then(
+          (screen) => showTheLineOn(screen, found.lineOnceShown),
+          () => undefined,
+        );
+        await shown;
         return true;
       },
     });

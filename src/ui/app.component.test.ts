@@ -33,6 +33,7 @@ import {
 } from './app.harness';
 import { filesIn } from './app.dsl';
 import { headingWriterOn } from './project/heading/heading.dsl';
+import { yourProjectsWriterOn } from './your-projects/your-projects.dsl';
 import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
@@ -496,6 +497,22 @@ describe('going back to Your projects', () => {
     await writer.goesBackToYourProjects();
 
     expect(thePageHolds()).toEqual(['header', 'main']);
+  });
+
+  it('counts a project opened from the list as settled only once its line is shown', async () => {
+    const { writer } = await theFerrymanStarted();
+    await writer.goesBackToYourProjects();
+    const story = await theFolderAt([theProjectsFolderName, 'The Ferryman', 'story']);
+    await writingIn(story, 'Another story.md', 'not a piece');
+    const fonts = holdingTheFonts();
+    await yourProjectsWriterOn(vitestBrowserDriver()).opensTheProject('The Ferryman');
+    await expect.element(theHeading().yourProjects).toBeInTheDocument();
+
+    const settled = settleTheWriting();
+    fonts.arrive();
+    await settled;
+
+    expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
   });
 
   const leavingBeforeItIsDrawn = async (stage: Opening): Promise<void> => {
