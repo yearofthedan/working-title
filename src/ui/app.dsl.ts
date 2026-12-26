@@ -55,6 +55,7 @@ export interface AppSees extends ProjectSees, YourProjectsSees {
 
 export interface Staged {
   hasNotChosenWhereToKeepProjects(): Promise<void>;
+  hasABrowserThatCannotKeepProjectsInAFolder(): Promise<void>;
   anEmptyFolderNamed(name: string): Promise<void>;
   aFolderHoldingTheProjects(name: string, titles: readonly string[]): Promise<void>;
   keepsProjectsInAFolderHolding(titles: readonly string[]): Promise<void>;
@@ -101,6 +102,7 @@ const theOneFileReading = async (text: string): Promise<Evidence> => {
 
 const nothingStaged: Staged = {
   hasNotChosenWhereToKeepProjects: refuses,
+  hasABrowserThatCannotKeepProjectsInAFolder: refuses,
   anEmptyFolderNamed: refuses,
   aFolderHoldingTheProjects: refuses,
   keepsProjectsInAFolderHolding: refuses,
@@ -248,6 +250,8 @@ export const appSteps = (
     ...yourProjectsSteps(writer),
     'the writer has not chosen where to keep their projects': () =>
       staged.hasNotChosenWhereToKeepProjects(),
+    "the writer's browser can't keep projects in a folder": () =>
+      staged.hasABrowserThatCannotKeepProjectsInAFolder(),
     'a folder "{name}" on the writer\'s machine is empty': ({ name }) =>
       staged.anEmptyFolderNamed(name),
     'a folder "{name}" on the writer\'s machine holds the projects "{first}" and "{second}"': ({

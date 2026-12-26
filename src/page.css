@@ -453,7 +453,7 @@ svg {
     margin: 0;
   }
 
-  .projects-folder > p:last-child {
+  .projects-folder > [role='alert'] + p {
     color: var(--color-text-muted);
   }
 

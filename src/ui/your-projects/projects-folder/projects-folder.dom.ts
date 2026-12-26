@@ -16,6 +16,18 @@ export interface ProjectsFolderQuestion {
 }
 
 export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolderQuestion => {
+  if (!hooks.chooser.canChoose) {
+    return {
+      element: rootOf(
+        html`<section class="projects-folder" aria-labelledby="projects-folder-heading">
+          <h2 id="projects-folder-heading">${strings.projectsFolder.noFolders.heading}</h2>
+          <p>${strings.projectsFolder.whatWorkingTitleIs}</p>
+          <p>${strings.projectsFolder.noFolders.whereToOpen}</p>
+        </section>`,
+        HTMLElement,
+      ),
+    };
+  }
   const choosing = html`<button type="button">${strings.projectsFolder.chooseAFolder}</button>
     <p role="alert"></p>`;
   const element = rootOf(
@@ -39,13 +51,6 @@ export const renderProjectsFolder = (hooks: ProjectsFolderHooks): ProjectsFolder
     asking = true;
     try {
       const choice = await hooks.chooser.choose();
-      if (choice.kind === 'unavailable') {
-        refusal.replaceChildren(
-          errorIcon(),
-          document.createTextNode(strings.projectsFolder.noFolderPicker),
-        );
-        return;
-      }
       if (choice.kind === 'failed') {
         refusal.replaceChildren(
           errorIcon(),

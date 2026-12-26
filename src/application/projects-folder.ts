@@ -38,13 +38,13 @@ export interface ProjectsFolder {
 }
 
 export type FolderChoice =
-  | { readonly kind: 'unavailable' }
   | { readonly kind: 'failed' }
   | { readonly kind: 'none' }
   | { readonly kind: 'own'; readonly title: string }
   | { readonly kind: 'chosen'; readonly folder: ProjectsFolder };
 
 export interface FolderChooser {
+  readonly canChoose: boolean;
   choose(): Promise<FolderChoice>;
 }
 
@@ -133,8 +133,8 @@ export const keptProjectsFolder = async (
 };
 
 export const folderChooser = (chooser: PortProjectsFolderChooser): FolderChooser => ({
+  canChoose: chooser.canChoose,
   choose: async () => {
-    if (!chooser.canChoose) return { kind: 'unavailable' };
     let chosen: PortProjectsFolder | undefined;
     try {
       chosen = await chooser.choose();

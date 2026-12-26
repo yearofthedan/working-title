@@ -58,7 +58,10 @@ describe('choosing where the projects are kept', () => {
       start: (title) => Promise.resolve({ name: title, folder: aProjectFolder }),
     });
     mountYourProjects({
-      chooser: { choose: () => Promise.resolve({ kind: 'chosen', folder: theFolder }) },
+      chooser: {
+        canChoose: true,
+        choose: () => Promise.resolve({ kind: 'chosen', folder: theFolder }),
+      },
       start: async (_title, started) => {
         passed.push(started);
       },
@@ -229,7 +232,7 @@ describe('the projects folder not opened', () => {
     });
     mountYourProjects({
       kept: { kind: 'unlisted', name: undefined, projects: theCopies },
-      chooser: { choose: async () => ({ kind: 'chosen', folder }) },
+      chooser: { canChoose: true, choose: async () => ({ kind: 'chosen', folder }) },
     });
 
     await writer.choosesAFolder();

@@ -3,13 +3,13 @@
 **Audience:** anyone deciding how the writer's work is kept, or wording a scenario about it.
 **Purpose:** what the app offers the writer about where their work is kept and what they can do with the files, and why.
 
-The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), [a file changed outside the app is the writer's to settle](../../src/ui/scenarios/a-file-changed-outside-the-app-is-the-writers-to-settle.approved.md), [a project opens from its folder](../../src/ui/scenarios/a-project-opens-from-its-folder.approved.md), [a writer goes back to Your projects](../../src/ui/scenarios/a-writer-goes-back-to-your-projects.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
+The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), [a file changed outside the app is the writer's to settle](../../src/ui/scenarios/a-file-changed-outside-the-app-is-the-writers-to-settle.approved.md), [a project opens from its folder](../../src/ui/scenarios/a-project-opens-from-its-folder.approved.md), [a writer goes back to Your projects](../../src/ui/scenarios/a-writer-goes-back-to-your-projects.approved.md), [a writer whose browser can't keep work in a folder is told on arrival](../../src/ui/scenarios/a-browser-without-folders-is-told-on-arrival.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
 
 ## Where the work is kept
 
 The writer chooses one folder, once, where their projects are kept, and the app makes each project's folder inside it, named after its title. Choosing comes first, so every project starts in a folder of its own, and all of a writer's projects sit in one place they can find, back up or sync. A folder chosen for each project as it starts would ask the writer to place every project, and would leave no one place to list them from.
 
-The work stays on the writer's machine: one writer, on one device, with no account, and no network needed after the first load. Keeping work in a folder needs desktop Chromium.
+The work stays on the writer's machine: one writer, on one device, with no account, and no network needed after the first load. Keeping work in a folder needs desktop Chromium. A writer whose browser can't do this is told so when the app opens, and which browsers can, instead of being asked to choose a folder.
 
 ## Opening a project from its folder
 

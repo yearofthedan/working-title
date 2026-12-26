@@ -38,8 +38,10 @@ export const en = {
     ownFolder: (title: string) =>
       `“${title}” is a project's own folder, so it can't hold other projects. Choose the folder it sits in instead.`,
     couldNotOpenTheFolder: 'Couldn’t open that folder. Try another one.',
-    noFolderPicker:
-      "This browser can't keep your projects in a folder. Open working-title in Chrome or Edge on a computer.",
+    noFolders: {
+      heading: "This browser can't keep your projects in a folder",
+      whereToOpen: 'Open working-title in Chrome or Edge on a computer.',
+    },
   },
 
   projectsConnection: {

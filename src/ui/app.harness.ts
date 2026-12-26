@@ -94,6 +94,7 @@ const stagedTheWritersMachine = (
     readonly reload: () => Promise<void>;
     readonly clear: () => Promise<void>;
     readonly permission: FolderPermission;
+    readonly withNoFolderPicker: () => void;
   },
 ): Staged => {
   const stage = async (on: Staging): Promise<void> => {
@@ -126,6 +127,10 @@ const stagedTheWritersMachine = (
       await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
     },
     hasNotChosenWhereToKeepProjects: () => stage({ store: inMemory() }),
+    hasABrowserThatCannotKeepProjectsInAFolder: async () => {
+      stages.withNoFolderPicker();
+      await stage({ store: inMemory() });
+    },
     anEmptyFolderNamed: async (name) => {
       await anEmptyFolderNamed(name);
     },
@@ -180,7 +185,7 @@ export const appScenarioHarness = (driver: Driver) => {
     path.splice(0, path.length, ...segments);
   };
   const permission: FolderPermission = { now: 'granted', answer: 'granted' };
-  const picker = aPickerGivingAFolderWithPermission(where, permission);
+  let picker = aPickerGivingAFolderWithPermission(where, permission);
   const stage = (width: number, on: Staging): Promise<void> =>
     stagingTheAppAt(where, width, { ...on, handles }, picker);
   const reopen = (): Promise<void> => reopenTheApp(picker, onADrivenClock({ handles }));
@@ -216,6 +221,9 @@ export const appScenarioHarness = (driver: Driver) => {
       reload: reopen,
       clear,
       permission,
+      withNoFolderPicker: () => {
+        picker = {};
+      },
     }),
   };
 };

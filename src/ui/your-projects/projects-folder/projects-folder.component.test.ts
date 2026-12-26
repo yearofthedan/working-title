@@ -11,11 +11,7 @@ import {
   aChooserGivingTheFolder,
   anEmptyFolderNamed,
 } from '../../../test-helpers/folders/folders';
-import {
-  aChooserTheWriterCancels,
-  aChooserThatFails,
-  aChooserWithNoPicker,
-} from './test-helpers/folders';
+import { aChooserTheWriterCancels, aChooserThatFails } from './test-helpers/folders';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { projectsFolderSeesOn, projectsFolderWriterOn } from './projects-folder.dsl';
 import { mountFolderQuestion } from './projects-folder.harness';
@@ -52,18 +48,6 @@ describe('choosing where the projects are kept', () => {
     await expect.element(whereTheProjectsAreKept().chooseAFolder).toBeInTheDocument();
   });
 
-  it('tells the writer this browser has no folders to keep projects in', async () => {
-    mountFolderQuestion({ chooser: aChooserWithNoPicker() });
-
-    await writer.choosesAFolder();
-
-    await expect
-      .element(whereTheProjectsAreKept().refusal)
-      .toHaveTextContent(
-        "This browser can't keep your projects in a folder. Open working-title in Chrome or Edge on a computer.",
-      );
-  });
-
   it('refuses the folder of a project with an icon only the sighted writer sees', async () => {
     await aFolderHoldingProjects(theProjectsFolderName, ['The Ferryman']);
     mountFolderQuestion({
@@ -83,6 +67,7 @@ describe('choosing where the projects are kept', () => {
     let times = 0;
     const chosen: ProjectsFolder[] = [];
     const chooser: FolderChooser = {
+      canChoose: true,
       choose: () => {
         times += 1;
         return asking.promise;
@@ -117,6 +102,7 @@ describe('choosing where the projects are kept', () => {
     let asked = 0;
     const chosen: ProjectsFolder[] = [];
     const chooser: FolderChooser = {
+      canChoose: true,
       choose: async () => {
         asked += 1;
         return asked === 1 ? first : { kind: 'chosen', folder };

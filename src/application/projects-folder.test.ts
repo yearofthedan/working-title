@@ -34,12 +34,6 @@ const portChooser = (overrides: Partial<ProjectsFolderChooser> = {}): ProjectsFo
 });
 
 describe('choosing a folder', () => {
-  it('gives nothing to choose when the picker cannot choose', async () => {
-    const choice = await folderChooser(portChooser({ canChoose: false })).choose();
-
-    expect(choice).toEqual({ kind: 'unavailable' });
-  });
-
   it('reports a failure when choosing throws', async () => {
     const choose = async (): Promise<ProjectsFolder> => {
       throw new Error('no picker');

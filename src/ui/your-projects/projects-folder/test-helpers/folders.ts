@@ -15,5 +15,3 @@ export const aChooserTheWriterCancels = () =>
 
 export const aChooserThatFails = () =>
   folderChooser(fileSystemFolders(snowflakeExtended, aPickerThatFails));
-
-export const aChooserWithNoPicker = () => folderChooser(fileSystemFolders(snowflakeExtended, {}));
