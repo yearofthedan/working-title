@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import type { Project } from '../domain/project';
 import type {
   HeldProjectsFolder,
   ListedProject,
@@ -146,6 +147,28 @@ describe('a folder', () => {
     };
 
     expect(await folderOf(portFolder({ open }), []).open('Ferry')).toBeUndefined();
+  });
+
+  it('gives the folder the port made for the project it was named and given', async () => {
+    const project: Project = {
+      title: 'The Ferryman',
+      method: 'snowflake-extended',
+      version: 2,
+      pieces: [],
+    };
+    const named: [string, Project][] = [];
+    const folder = folderOf(
+      portFolder({
+        folderFor: async (name, given) => {
+          named.push([name, given]);
+          return aFolder;
+        },
+      }),
+      [],
+    );
+
+    expect(await folder.folderFor('Ferry', project)).toBe(aFolder);
+    expect(named).toEqual([['Ferry', project]]);
   });
 
   it("gives the port folder's free name", async () => {

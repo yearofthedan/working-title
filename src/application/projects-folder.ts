@@ -60,13 +60,11 @@ export const folderOf = (
   open: (name) => folder.open(name).catch(() => undefined),
 });
 
-const listedIn = async (folder: PortProjectsFolder): Promise<ProjectsFolder | undefined> => {
-  try {
-    return folderOf(folder, await folder.projects());
-  } catch {
-    return undefined;
-  }
-};
+const listedIn = (folder: PortProjectsFolder): Promise<ProjectsFolder | undefined> =>
+  folder
+    .projects()
+    .then((projects) => folderOf(folder, projects))
+    .catch(() => undefined);
 
 export interface TheBrowsersProjects<Name = string | undefined> {
   readonly name: Name;
