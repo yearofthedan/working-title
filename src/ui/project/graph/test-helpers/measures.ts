@@ -10,6 +10,10 @@ export const middleOf = (element: Element): number => {
   return top + height / 2;
 };
 
+export const fromTheLeft = (element: Element): number =>
+  element.getBoundingClientRect().left -
+  browser.page.getByRole('main').element().getBoundingClientRect().left;
+
 export const showsAllItsText = (field: Element): boolean =>
   field.clientHeight >= field.scrollHeight - 1;
 

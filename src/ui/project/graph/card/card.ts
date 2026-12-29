@@ -1,4 +1,4 @@
-export type CardLook = 'current' | 'card' | 'chip' | 'hidden';
+export type CardLook = 'current' | 'card' | 'hidden';
 
 export type CardMove = 'enter' | 'back' | 'first' | 'last' | 'none';
 

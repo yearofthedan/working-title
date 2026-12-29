@@ -37,6 +37,9 @@ And the first beat is no longer current, and no longer has focus
     - group "Beat 1":
       - heading "Beat 1" [level=3]:
         - button "Beat 1"
+      - text: One-sentence summary
+      - textbox "One-sentence summary"
+      - button "Open beside"
 ```
 
 ### Scenario: → in the scenes' row makes the next scene current
@@ -81,6 +84,9 @@ Then scene 1 under beat 1 is current, with beat 1 above it and scene 2 beside it
     - group "Scene 2":
       - heading "Scene 2" [level=4]:
         - button "Scene 2"
+      - text: List line
+      - textbox "List line"
+      - button "Open beside"
 ```
 
 ### Scenario: stepping back up to the beat

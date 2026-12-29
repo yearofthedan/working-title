@@ -30,3 +30,11 @@ test("all text on the graph meets 4.5:1 contrast with a scene's long list line",
 
   expect(await writer.contrastViolations()).toEqual([]);
 });
+
+test('the faded cards of a row meet 4.5:1 contrast', async ({ writer }) => {
+  await writer.startsFrom(aProject(story(beat(), beat(), beat(), beat(), beat())));
+  await writer.types(longSentence, { piece: 'Beat 4', facet: 'One-sentence summary' });
+  await writer.clicks('The story');
+
+  expect(await writer.contrastViolations()).toEqual([]);
+});
