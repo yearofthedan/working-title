@@ -574,6 +574,38 @@ describe('connecting a folder to an open project', () => {
     expect(opened.folder).toBe(folder.folder);
   });
 
+  it('writes into the second folder in place of the first once reconnected', async () => {
+    const timer = aFakeTimer();
+    const first = aFakeFolder(timer);
+    const second = aFakeFolder(timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), first.folder, timer);
+
+    opened.reconnect(second.folder);
+    timer.advance(2000);
+    await vi.waitFor(() => expect(second.writes).toHaveLength(3));
+
+    expect(first.writes).toEqual([]);
+    expect(opened.folder).toBe(second.folder);
+  });
+
+  it('tells whoever watches that a write failed', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer, () => Promise.reject(new Error('the folder is gone')));
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
+    const told = vi.fn();
+    opened.watchFailedWrites(told);
+
+    timer.advance(2000);
+
+    await vi.waitFor(() => expect(told).toHaveBeenCalled());
+  });
+
   it('keeps writing into the first folder where a second is connected', async () => {
     const timer = aFakeTimer();
     const first = aFakeFolder(timer);

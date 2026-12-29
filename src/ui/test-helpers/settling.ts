@@ -14,3 +14,9 @@ export const settleTheWriting = async (): Promise<void> => {
     if (!clock.fire()) return;
   }
 };
+
+export const pauseTheWriter = async (): Promise<void> => {
+  await awaitTheWritesInFlight();
+  clock.fire();
+  await awaitTheWritesInFlight();
+};

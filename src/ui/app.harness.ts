@@ -12,7 +12,7 @@ import { aHandleStore } from '../test-helpers/folders/handles';
 import { thePage } from '../test-helpers/staging/staging';
 import { openTheApp, reopenTheApp, type Staging } from '../test-helpers/staging/the-app';
 import { vitestBrowserDriver } from './test-helpers/vitest-browser.driver';
-import { onADrivenClock, settleTheWriting } from './test-helpers/settling';
+import { onADrivenClock, pauseTheWriter, settleTheWriting } from './test-helpers/settling';
 import { type NewVersion } from './notification/notification.dom';
 import {
   appSeesOn,
@@ -125,6 +125,10 @@ const stagedTheWritersMachine = (
       stages.permission.answer = answer;
       await writer.clicksReconnect();
       await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
+    },
+    pauses: async () => {
+      await pauseTheWriter();
+      await expect.element(theHeading().retry).toBeInTheDocument();
     },
     hasNotChosenWhereToKeepProjects: () => stage({ store: inMemory() }),
     hasABrowserThatCannotKeepProjectsInAFolder: async () => {

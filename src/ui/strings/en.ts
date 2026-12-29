@@ -14,8 +14,6 @@ export const en = {
     notConnected: (title: string) =>
       `${title}’s folder isn’t connected. Your changes are kept in this browser until you reconnect it.`,
     reconnect: 'Reconnect…',
-    notFound: (title: string, projectsFolder: string, folder: string) =>
-      `Couldn’t find ${title}’s folder in ${projectsFolder}. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “${folder}”, then open the project again from Your projects.`,
     browserWillAsk:
       'Your browser will ask. If it offers to allow this on every visit, choose that so you aren’t asked again.',
     refused: (title: string) =>
@@ -114,6 +112,12 @@ export const en = {
 
   panel: {
     close: 'Close',
+  },
+
+  missingFolder: {
+    notice: (projectsFolder: string, folder: string) =>
+      `Couldn’t find this project’s folder. Put it back in ${projectsFolder} as “${folder}”.`,
+    retry: 'Retry',
   },
 
   changedFile: {

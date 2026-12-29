@@ -9,7 +9,7 @@ import {
 import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
 import type { ProjectFolder } from './projects-folder';
-import type { Timer } from './timer';
+import type { Timer } from './timer/timer';
 
 const afterAChange = 2000;
 const atTheLatest = 10000;
@@ -51,6 +51,7 @@ export interface FolderWriterOptions {
   readonly project: () => Project;
   readonly record: (change: WriteChange) => Promise<void>;
   readonly timer: Timer;
+  readonly couldNotWrite?: () => void;
 }
 
 interface Watched {
@@ -71,6 +72,7 @@ interface Held {
   readonly project: () => Project;
   readonly record: (change: WriteChange) => Promise<void>;
   readonly timer: Timer;
+  readonly couldNotWrite: () => void;
   readonly watched: Map<string, Watched>;
   readonly told: Set<() => void>;
   leaving: boolean;
@@ -235,6 +237,7 @@ const start = (held: Held, pieceId: string): void => {
       state.retrying = true;
       state.since = held.timer.now();
       state.at = held.timer.now();
+      held.couldNotWrite();
     } finally {
       state.running = false;
       state.started = undefined;
@@ -319,6 +322,9 @@ export const folderWriter = (options: FolderWriterOptions): FolderWriter => {
       if (!held.stopped) await options.record(change);
     },
     timer: options.timer,
+    couldNotWrite: () => {
+      if (!held.stopped) options.couldNotWrite?.();
+    },
     watched: new Map(),
     told: new Set(),
     leaving: false,
