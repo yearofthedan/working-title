@@ -21,6 +21,8 @@ const answering = (
   return {
     title: 'The Ferryman',
     refused: false,
+    projectsFolder: 'Writing',
+    folder: 'The Ferryman',
     reconnect,
     asked: () => reconnect.mock.calls.length,
   };
@@ -86,6 +88,19 @@ describe('the line saying the project’s folder isn’t connected', () => {
     expect(connection.asked()).toBe(2);
   });
 
+  it('says where to put the folder back where it isn’t there once the browser allows it', async () => {
+    mountTheFolderConnection(answering('not-found'));
+
+    await writer.clicksReconnect();
+
+    await expect
+      .element(theFolderConnection().line)
+      .toHaveTextContent(
+        'Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects.',
+      );
+    await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
+  });
+
   it('says how to reconnect from the start where the browser has already refused', async () => {
     mountTheFolderConnection({ ...answering(), refused: true });
 
@@ -96,7 +111,7 @@ describe('the line saying the project’s folder isn’t connected', () => {
   it('asks only once while the browser’s question is open', async () => {
     const asked = Promise.withResolvers<Reconnecting>();
     const reconnect = vi.fn(() => asked.promise);
-    mountTheFolderConnection({ title: 'The Ferryman', refused: false, reconnect });
+    mountTheFolderConnection({ ...answering(), reconnect });
 
     await writer.clicksReconnect();
 

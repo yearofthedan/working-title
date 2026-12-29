@@ -41,8 +41,15 @@ export const renderProjectList = (hooks: ProjectListHooks): ProjectList => {
             : html`<li><button type="button">${strings.projectList.startAProject}</button></li>`
         }
         ${projects.map(
-          (project) =>
-            html`<li class="project"><button type="button">${project.title}</button></li>`,
+          (project, at) =>
+            html`<li class="project">
+              <button type="button" aria-describedby="project-folder-${at}">
+                ${project.title}
+              </button>
+              <p class="folder" id="project-folder-${at}">
+                ${name === undefined ? project.name : strings.projectList.path(name, project.name)}
+              </p>
+            </li>`,
         )}
       </ul>
     </section>`,

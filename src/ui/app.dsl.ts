@@ -14,6 +14,7 @@ import {
   aHeadingAddedToThePieceFile,
   thePieceFileChangedToRead,
   thePieceFileReplacedWith,
+  theProjectFolderRenamed,
   theProjectsFolder,
   theProjectsFolderName,
 } from './test-helpers/folders';
@@ -281,6 +282,14 @@ export const appSteps = (
       async ({ heading }) => {
         await aHeadingAddedToThePieceFile(theFerryman, theBeatDirectory, theSecondBeat, heading);
       },
+    'the project\'s folder has since been renamed from "{from}" to "{to}" outside the app': async ({
+      from,
+      to,
+    }) => {
+      await settleTheWriting();
+      await theProjectFolderRenamed(from, to);
+    },
+    'the writer has reloaded the app': () => staged.hasReloadedTheApp(),
     'the writer has gone back to Your projects': () => writer.goesBackToYourProjects(),
     'the writer goes back to Your projects': () => writer.goesBackToYourProjects(),
     'goes back to Your projects': () => writer.goesBackToYourProjects(),

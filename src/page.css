@@ -476,8 +476,22 @@ svg {
   }
 
   .project-list .project {
+    position: relative;
     font-family: var(--font-prose);
     overflow-wrap: anywhere;
+  }
+
+  .project-list .folder {
+    font-family: var(--font-interface);
+    font-size: var(--text-small);
+    line-height: var(--space-4);
+    color: var(--color-text-muted);
+  }
+
+  .project-list .project button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
 
   .project-list > [role='alert']:not(:empty) {

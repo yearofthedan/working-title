@@ -254,7 +254,7 @@ describe('reaching the end of a long project list', () => {
     await aFolderHoldingProjects(theProjectsFolderName, titles);
     await writer.choosesAFolder();
     const last = yourProjects().list(theProjectsFolderName).listedTitles.last();
-    await expect.element(last).toHaveTextContent('Project 30');
+    await expect.element(last).toHaveTextContent('Project 30 Writing › Project 30');
     await expect.element(last).not.toBeInViewport();
     return { writer, last };
   };

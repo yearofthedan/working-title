@@ -17,6 +17,7 @@ Then Your projects lists "The Ferryman"
         - button "Start a project"
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 And the story's file in the project's folder already reads "A ferryman learns the river took his brother on purpose"
 - folder "The Ferryman":
   - folder "story":
@@ -110,6 +111,7 @@ Then Your projects lists "The Ferryman"
         - button "Start a project"
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: reloading after going back to an earlier project stays on that project
@@ -165,6 +167,7 @@ And Your projects lists "The Ferryman"
     - list:
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: reconnecting the projects folder lists every project in it
@@ -187,8 +190,10 @@ Then Your projects, in "Writing", lists "Salt Road" and "The Ferryman"
         - button "Start a project"
       - listitem:
         - button "Salt Road"
+        - paragraph: Writing › Salt Road
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: a project opened while the projects folder isn't connected is as the writer left it
@@ -238,6 +243,7 @@ And Your projects lists "The Ferryman"
     - list:
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: a writer who didn't allow the projects folder is told how to reconnect after a reload
@@ -262,6 +268,7 @@ And Your projects lists "The Ferryman"
     - list:
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: a writer who didn't allow a project's folder is told how to reconnect on going back
@@ -285,6 +292,7 @@ And Your projects lists "The Ferryman"
     - list:
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: a writer whose projects folder was moved still finds the projects this browser keeps
@@ -306,6 +314,7 @@ And Your projects lists "The Ferryman"
     - list:
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: reloading on Your projects once the projects folder was moved lists what this browser keeps
@@ -342,4 +351,43 @@ Then Your projects, in "Moved", lists only "The Ferryman"
         - button "Start a project"
       - listitem:
         - button "The Ferryman"
+        - paragraph: Moved › The Ferryman
+```
+
+### Scenario: two projects with the same title are told apart by their folders
+
+```
+Given the writer has started a project titled "The Ferryman"
+When the writer goes back to Your projects
+And starts another project titled "The Ferryman"
+And goes back to Your projects
+Then Your projects, in "Writing", lists "The Ferryman" and "The Ferryman"
+- banner:
+  - heading "Your projects" [level=1]
+- main:
+  - region "In Writing":
+    - heading "In Writing" [level=2]
+    - list:
+      - listitem:
+        - button "Start a project"
+      - listitem:
+        - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
+      - listitem:
+        - button "The Ferryman"
+        - paragraph: Writing › The Ferryman 2
+```
+
+### Scenario: a project whose folder is renamed while the list is showing says where to put it back
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the writer has gone back to Your projects
+And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
+When the writer opens "The Ferryman" from Your projects
+Then the app says "Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects."
+- banner:
+  - status
+- status "Your folder":
+  - paragraph: Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects.
 ```

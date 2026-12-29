@@ -51,6 +51,7 @@ export interface ChangedPiece {
 
 export interface OpenProject {
   readonly title: string;
+  readonly folderName: string;
   readonly root: PieceView;
   readonly folder?: ProjectFolder;
   readonly stateOf: (pieceId: string) => PieceState;
@@ -322,6 +323,7 @@ const leaving = async (opened: Opened): Promise<void> => {
 
 const projectOf = (opened: Opened): OpenProject => ({
   title: opened.project.title,
+  folderName: opened.project.folder ?? '',
   root: listed(opened.project, opened.method),
   get folder() {
     return opened.folder;
@@ -437,7 +439,7 @@ export interface TheBrowsersCopy {
   readonly connect: (
     projects: ProjectsFolder,
     copyLabels: readonly string[],
-  ) => Promise<readonly string[]>;
+  ) => Promise<readonly string[] | 'not-found'>;
 }
 
 export const openTheBrowsersCopy = async (
@@ -455,7 +457,7 @@ export const openTheBrowsersCopy = async (
     opened: projectOf(opened),
     connect: async (projects, copyLabels) => {
       const itsFolder = await projects.folderFor(folder, project);
-      if (itsFolder === undefined) return [];
+      if (itsFolder === undefined) return 'not-found';
       connecting(opened, itsFolder);
       const held = await projects.open(folder);
       return held === undefined ? [] : unheldIn(method, opened.project, held, copyLabels);

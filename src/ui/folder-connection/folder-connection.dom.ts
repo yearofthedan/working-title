@@ -2,18 +2,33 @@ import { html, render } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
 
-export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'missing';
+export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'missing' | 'not-found';
 
 export interface FolderConnection {
   readonly title: string;
   readonly refused: boolean;
+  readonly projectsFolder: string;
+  readonly folder: string;
+  readonly notFound?: boolean;
   reconnect(): Promise<Reconnecting>;
 }
 
+const shownTitle = (title: string): string =>
+  title === '' ? strings.project.untitledTitle : title;
+
+const theLine = (): HTMLDivElement =>
+  rootOf(
+    html`<div role="status" aria-label=${strings.folderConnection.name}></div>`,
+    HTMLDivElement,
+  );
+
+const notFoundIn = ({ title, projectsFolder, folder }: FolderConnection) =>
+  html`<p>${strings.folderConnection.notFound(shownTitle(title), projectsFolder, folder)}</p>`;
+
 export const renderFolderConnection = (connection: FolderConnection): HTMLElement => {
-  const { name, notConnected, reconnect, browserWillAsk, refused } = strings.folderConnection;
-  const title = connection.title === '' ? strings.project.untitledTitle : connection.title;
-  const element = rootOf(html`<div role="status" aria-label=${name}></div>`, HTMLDivElement);
+  const { notConnected, reconnect, browserWillAsk, refused } = strings.folderConnection;
+  const title = shownTitle(connection.title);
+  const element = theLine();
 
   const showRefused = (): void => {
     render(html`<p>${refused(title)}</p>`, element);
@@ -32,8 +47,8 @@ export const renderFolderConnection = (connection: FolderConnection): HTMLElemen
       async () => {
         button.disabled = true;
         const answer = await connection.reconnect();
-        // shortcut: a folder that is gone once the browser allows it is not shown, as before this line existed; upgrade when the backlog's renamed, moved or deleted folder entry gives it a line of its own.
         if (answer === 'connected' || answer === 'missing') element.remove();
+        else if (answer === 'not-found') render(notFoundIn(connection), element);
         else if (answer === 'refused') showRefused();
         else showNotConnected();
       },
@@ -41,7 +56,8 @@ export const renderFolderConnection = (connection: FolderConnection): HTMLElemen
     );
   };
 
-  if (connection.refused) showRefused();
+  if (connection.notFound === true) render(notFoundIn(connection), element);
+  else if (connection.refused) showRefused();
   else showNotConnected();
   return element;
 };
