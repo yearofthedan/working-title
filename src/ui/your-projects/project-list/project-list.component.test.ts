@@ -48,8 +48,12 @@ describe('the projects in the folder', () => {
 
     await expect.element(list.row.said).toBeInTheDocument();
     await expect.element(list.noProjectsYet).not.toBeVisible();
-    await expect.element(list.listedTitles.first()).toHaveTextContent('Salt Year');
-    await expect.element(list.listedTitles.last()).toHaveTextContent('The Ferryman');
+    await expect
+      .element(list.listedTitles.first())
+      .toHaveTextContent('Salt Year Writing › Salt Year');
+    await expect
+      .element(list.listedTitles.last())
+      .toHaveTextContent('The Ferryman Writing › The Ferryman');
   });
 
   it('keeps "No projects yet." hidden after a start is cancelled where there are projects', async () => {

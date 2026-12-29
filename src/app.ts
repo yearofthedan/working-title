@@ -59,10 +59,26 @@ const keepingTheChosenFolder = (
   };
 };
 
+const folderNotFoundFor = (title: string, projectsFolder: string, folder: string): HTMLElement =>
+  renderFolderConnection({
+    title,
+    projectsFolder,
+    folder,
+    refused: false,
+    notFound: true,
+    reconnect: async () => 'not-found',
+  });
+
 const folderConnectionFor = (held: HeldFolder, opened: OpenProject): HTMLElement | undefined => {
+  const folder = opened.folderName;
+  if (held.kind === 'not-found') {
+    return folderNotFoundFor(opened.title, held.projectsFolder, folder);
+  }
   if (held.kind === 'refused') {
     return renderFolderConnection({
       title: opened.title,
+      projectsFolder: held.projectsFolder,
+      folder,
       refused: true,
       reconnect: async () => 'refused',
     });
@@ -70,6 +86,8 @@ const folderConnectionFor = (held: HeldFolder, opened: OpenProject): HTMLElement
   if (held.kind !== 'disconnected') return undefined;
   return renderFolderConnection({
     title: opened.title,
+    projectsFolder: held.projectsFolder,
+    folder,
     refused: false,
     reconnect: async () => {
       const answer = await held.reconnect();
@@ -153,8 +171,11 @@ const connectingItsFolder = async (
   folder: ProjectsFolder,
   name: string,
 ): Promise<HTMLElement | undefined> => {
-  const unopened = await copy.connect(folder, copyLabels);
-  return renderOpenedFromTheFolder(copy.opened.title, name, unopened, []);
+  const found = await copy.connect(folder, copyLabels);
+  if (found === 'not-found') {
+    return folderNotFoundFor(copy.opened.title, folder.name, name);
+  }
+  return renderOpenedFromTheFolder(copy.opened.title, name, found, []);
 };
 
 const openWithoutTheFolder = async (

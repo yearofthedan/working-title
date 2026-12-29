@@ -95,3 +95,12 @@ export const aHeadingAddedToThePieceFile = async (
   heading: string,
 ): Promise<void> =>
   await rewritingThePieceFile(project, directory, stem, (held) => `${held}## ${heading}\n`);
+
+export const theProjectFolderRenamed = async (from: string, to: string): Promise<void> => {
+  const projects = await theProjectsFolder();
+  await copiedInto(
+    await projects.getDirectoryHandle(from),
+    await projects.getDirectoryHandle(to, { create: true }),
+  );
+  await projects.removeEntry(from, { recursive: true });
+};

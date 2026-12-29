@@ -32,8 +32,10 @@ Then Your projects, in "Writing", lists "The Ferryman" and "Salt Year"
         - button "Start a project"
       - listitem:
         - button "Salt Year"
+        - paragraph: Writing › Salt Year
       - listitem:
         - button "The Ferryman"
+        - paragraph: Writing › The Ferryman
 ```
 
 ### Scenario: starting a project opens it under its title

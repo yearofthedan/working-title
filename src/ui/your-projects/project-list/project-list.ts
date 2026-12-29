@@ -6,4 +6,6 @@ export const shownProjects = (projects: readonly ListedProject[]): readonly List
     .map((project) =>
       project.title === '' ? { ...project, title: strings.project.untitledTitle } : project,
     )
-    .sort((one, other) => one.title.localeCompare(other.title));
+    .sort(
+      (one, other) => one.title.localeCompare(other.title) || one.name.localeCompare(other.name),
+    );

@@ -1588,12 +1588,12 @@ describe('opening the copy the browser holds', () => {
     folder.files.set('beat/Beat 4.md', 'not a piece');
     const copy = await opening(folder, store, timer);
 
-    const unopened = await copy.connect(
+    const found = await copy.connect(
       theProjectsFolderHolding(folder, { folderFor: async () => undefined }),
       labels,
     );
 
-    expect(unopened).toEqual([]);
+    expect(found).toBe('not-found');
     expect(copy.opened.folder).toBeUndefined();
   });
 
