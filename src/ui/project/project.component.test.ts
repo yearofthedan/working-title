@@ -378,7 +378,7 @@ const theChoices: ReadonlyArray<{
 ];
 
 describe('a piece’s file changed outside the app', () => {
-  it('names the changed piece beside the heading, and shows the file in the panel the card opens', async () => {
+  it('names the changed piece in the notice, and shows the file in the panel the card opens', async () => {
     const { stage, writer, folder, settle } = aProjectWithTwoBeats();
     await stage.fresh();
     await settle();
@@ -388,7 +388,7 @@ describe('a piece’s file changed outside the app', () => {
     await settle();
 
     await expect
-      .element(theHeading().change)
+      .element(theHeading().changes)
       .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
 
     await writer.clicksOpenBesideOn('Beat 1');
@@ -414,8 +414,8 @@ describe('a piece’s file changed outside the app', () => {
     await settled();
 
     await expect
-      .element(theHeading().change)
-      .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
+      .element(theHeading().changes)
+      .toHaveTextContent('2 files in your folder have changed. Compare');
 
     await writer.clicksOpenBesideOn('Beat 1');
     await settled();
@@ -426,7 +426,7 @@ describe('a piece’s file changed outside the app', () => {
     await settle();
 
     await expect
-      .element(theHeading().change)
+      .element(theHeading().changes)
       .toHaveTextContent('Beat 2’s file in your folder has changed. Compare');
     expect(folder.files.get('beat/Beat 1.md')).toContain('Maren hides the log');
     expect(folder.files.get('beat/Beat 1 (from the folder).md')).toContain('Maren burns the log');
@@ -478,7 +478,7 @@ describe('a piece’s file changed outside the app', () => {
     await settle();
 
     await expect
-      .element(theHeading().change)
+      .element(theHeading().changes)
       .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
   });
 

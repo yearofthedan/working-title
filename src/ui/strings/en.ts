@@ -115,12 +115,15 @@ export const en = {
   },
 
   missingFolder: {
+    name: 'Missing folder',
     notice: (projectsFolder: string, folder: string) =>
       `Couldn’t find this project’s folder. Put it back in ${projectsFolder} as “${folder}”.`,
     retry: 'Retry',
   },
 
   changedFile: {
+    name: 'Changed files',
+    several: (count: number) => `${count} files in your folder have changed.`,
     heading: (piece: string) => `${piece}’s file in your folder has changed.`,
     compare: 'Compare',
     inYourFolder: 'In your folder',

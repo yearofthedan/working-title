@@ -60,10 +60,9 @@ And the writer has gone back to Your projects
 And beat 2's file has since been changed outside the app to read "Maren burns the log"
 When the writer opens "The Ferryman" from Your projects
 Then the app says "Beat 2’s file in your folder has changed."
-- banner:
-  - status:
-    - text: Beat 2’s file in your folder has changed.
-    - button "Compare"
+- status "Changed files":
+  - text: Beat 2’s file in your folder has changed.
+  - button "Compare"
 ```
 
 ### Scenario: a file for a beat the browser doesn't hold is named and left as it is
@@ -74,8 +73,7 @@ And the writer has gone back to Your projects
 And a beat reading "Maren rows back" has since been added to the project's folder outside the app as "Beat 3.md"
 When the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
-- banner:
-  - status
+- status "Changed files"
 - status "Opened from your folder":
   - paragraph: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
 But the added beat's file still reads "Maren rows back"
@@ -206,8 +204,6 @@ And the browser asks about the projects folder again each time the app is closed
 When the writer closes the app and opens it again
 And the writer opens "The Ferryman" from Your projects
 Then the app says "The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it."
-- banner:
-  - status
 - status "Your folder":
   - paragraph:
     - text: The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it.
@@ -386,8 +382,7 @@ And the writer has gone back to Your projects
 And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
 When the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
-- banner:
-  - status:
-    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
-    - button "Retry"
+- status "Missing folder":
+  - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+  - button "Retry"
 ```

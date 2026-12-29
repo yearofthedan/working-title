@@ -93,12 +93,12 @@ Then nothing is open beside the graph
 - banner:
   - button "Your projects"
   - heading "Untitled project" [level=1]
-  - status
   - navigation "Where you are":
     - list:
       - listitem:
         - button "The story"
       - listitem [current]: ›" / "Beat 1
+- status "Changed files"
 - main:
   - toolbar "The story":
     - group "The story":
@@ -124,12 +124,12 @@ Then nothing is open beside the graph
 - banner:
   - button "Your projects"
   - heading "Untitled project" [level=1]
-  - status
   - navigation "Where you are":
     - list:
       - listitem:
         - button "The story"
       - listitem [current]: ›" / "Beat 1
+- status "Changed files"
 - main:
   - toolbar "The story":
     - group "The story":

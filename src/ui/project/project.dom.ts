@@ -1,18 +1,18 @@
 import type { ChangedPiece, OpenProject, PieceView } from '../../application/project';
 import { strings } from '../strings/strings';
 import { renderGraph, type Graph } from './graph/graph.dom';
-import { renderHeading, type Heading, type MissingFolder } from './heading/heading.dom';
+import { renderHeading, type Heading } from './heading/heading.dom';
 import { renderPanel, type Panel } from './panel/panel.dom';
 
 export interface ProjectHooks {
   readonly enterTheCurrentPiece?: boolean;
   readonly showHeading: (element: HTMLElement) => void;
+  readonly showChanges: (element: HTMLElement) => void;
   readonly leave: () => void;
 }
 
 export interface ProjectScreen {
   readonly drawn: Promise<void>;
-  showMissingFolder(missing: MissingFolder | undefined): void;
   keys(event: KeyboardEvent): void;
   stop(): void;
   settled(): Promise<void>;
@@ -68,8 +68,7 @@ const showingTheChange = (
   openOn: () => string | undefined,
   openBeside: (pieceId: string) => void,
 ): void => {
-  const [first] = changes();
-  heading.setChange(first, openBeside);
+  heading.setChanges(changes(), openBeside);
   const open = openOn();
   if (open !== undefined)
     panel.showChange(
@@ -86,6 +85,7 @@ export const renderProject = (
   const heading = renderHeading(() => hooks.leave());
   heading.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
   hooks.showHeading(heading.element);
+  hooks.showChanges(heading.changeNotice);
 
   let held = project;
   let open: string | undefined;
@@ -171,7 +171,6 @@ export const renderProject = (
 
   return {
     drawn: drawing(),
-    showMissingFolder: (missing) => heading.setMissingFolder(missing),
     keys,
     settled: () => settleTheScreen(() => held.settled(), waiting),
     stop: () => {
@@ -180,6 +179,7 @@ export const renderProject = (
       graph.element.remove();
       panel.element.remove();
       heading.element.remove();
+      heading.changeNotice.remove();
     },
   };
 };
