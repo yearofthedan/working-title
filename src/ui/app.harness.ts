@@ -24,6 +24,7 @@ import {
 } from './app.dsl';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { yourProjects } from './your-projects/your-projects.page-object';
+import { theMissingFolder } from './missing-folder/missing-folder.page-object';
 import { theHeading } from './project/heading/heading.page-object';
 import {
   aFolderHoldingProjects,
@@ -128,7 +129,7 @@ const stagedTheWritersMachine = (
     },
     pauses: async () => {
       await pauseTheWriter();
-      await expect.element(theHeading().retry).toBeInTheDocument();
+      await expect.element(theMissingFolder().retry).toBeInTheDocument();
     },
     hasNotChosenWhereToKeepProjects: () => stage({ store: inMemory() }),
     hasABrowserThatCannotKeepProjectsInAFolder: async () => {

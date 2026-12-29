@@ -25,7 +25,9 @@ import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
 import type { HeldFolder } from './ports/projects-folder';
 import type { ProjectStore } from './ports/project-store';
+import { renderBanner, type Notice } from './ui/banner/banner.dom';
 import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
+import { renderMissingFolder } from './ui/missing-folder/missing-folder.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
@@ -62,7 +64,8 @@ const keepingTheChosenFolder = (
 type NotFound = (projectsFolder: string) => void;
 
 interface UnderTheHeading {
-  readonly line?: HTMLElement | undefined;
+  readonly notConnected?: HTMLElement | undefined;
+  readonly leftOut?: HTMLElement | undefined;
   readonly notFoundIn?: string | undefined;
 }
 
@@ -74,7 +77,7 @@ const folderConnectionFor = (
   if (held.kind === 'not-found') return { notFoundIn: held.projectsFolder };
   if (held.kind === 'refused') {
     return {
-      line: renderFolderConnection({
+      notConnected: renderFolderConnection({
         title: opened.title,
         refused: true,
         reconnect: async () => 'refused',
@@ -83,7 +86,7 @@ const folderConnectionFor = (
   }
   if (held.kind !== 'disconnected') return {};
   return {
-    line: renderFolderConnection({
+    notConnected: renderFolderConnection({
       title: opened.title,
       refused: false,
       reconnect: async () => {
@@ -113,7 +116,7 @@ const openTheStoredProject = async (
 const watchingForTheFolder = (
   handles: FolderHandles,
   opened: OpenProject,
-  screen: ProjectScreen,
+  show: Frame['showNotice'],
   looking: (work: Promise<void>) => void,
 ): NotFound => {
   let shown = false;
@@ -128,15 +131,18 @@ const watchingForTheFolder = (
     if (held.kind !== 'connected') return;
     opened.reconnect(held.folder);
     shown = false;
-    screen.showMissingFolder(undefined);
+    show('missingFolder', undefined);
   };
   const notFound: NotFound = (projectsFolder) => {
     shown = true;
-    screen.showMissingFolder({
-      projectsFolder,
-      folder: opened.folderName,
-      retry: () => looking(retry()),
-    });
+    show(
+      'missingFolder',
+      renderMissingFolder({
+        projectsFolder,
+        folder: opened.folderName,
+        retry: () => looking(retry()),
+      }),
+    );
   };
   opened.watchFailedWrites(() => {
     if (shown) return;
@@ -148,33 +154,33 @@ const watchingForTheFolder = (
 };
 
 interface Frame {
-  placeHeading(next: HTMLElement): void;
-  showBelowTheHeading(line: HTMLElement | undefined): void;
-  remove(): void;
+  readonly placeHeading: (next: HTMLElement) => void;
+  readonly showNotice: (notice: Notice, content: HTMLElement | undefined) => void;
+  readonly clearProjectNotices: () => void;
+  readonly remove: () => void;
 }
 
-const frameAround = (main: HTMLElement, notification: HTMLElement | undefined): Frame => {
+const frameAround = (main: HTMLElement, newVersion: NewVersion | undefined): Frame => {
   let heading: HTMLElement | undefined;
-  let below: HTMLElement | undefined;
+  const banner = renderBanner();
+  main.before(banner.element);
+  if (newVersion !== undefined) banner.show('newVersion', renderNotification(newVersion));
 
   return {
     placeHeading: (next) => {
-      if (heading === undefined) {
-        main.before(next, ...(notification === undefined ? [] : [notification]));
-      } else {
-        heading.replaceWith(next);
-      }
+      if (heading === undefined) main.before(next);
+      else heading.replaceWith(next);
       heading = next;
     },
-    showBelowTheHeading: (line) => {
-      below?.remove();
-      below = line;
-      if (line !== undefined) main.before(line);
+    showNotice: (notice, content) => banner.show(notice, content),
+    clearProjectNotices: () => {
+      for (const notice of ['missingFolder', 'notConnected', 'changes', 'leftOut'] as const) {
+        banner.show(notice, undefined);
+      }
     },
     remove: () => {
       heading?.remove();
-      notification?.remove();
-      below?.remove();
+      banner.element.remove();
     },
   };
 };
@@ -208,7 +214,7 @@ const connectingItsFolder = async (
 ): Promise<UnderTheHeading> => {
   const found = await copy.connect(folder, copyLabels);
   if (found === 'not-found') return { notFoundIn: folder.name };
-  return { line: renderOpenedFromTheFolder(copy.opened.title, name, found, []) };
+  return { leftOut: renderOpenedFromTheFolder(copy.opened.title, name, found, []) };
 };
 
 const openWithoutTheFolder = async (
@@ -252,7 +258,7 @@ const openFromTheList = async (
   return {
     opened,
     underTheHeading: async () => ({
-      line: renderOpenedFromTheFolder(opened.title, restored.folder, unopened, rehomed),
+      leftOut: renderOpenedFromTheFolder(opened.title, restored.folder, unopened, rehomed),
     }),
   };
 };
@@ -269,8 +275,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   const main = root.querySelector<HTMLElement>('main');
   if (main === null) throw new Error('the page has no <main>');
 
-  const notification = newVersion === undefined ? undefined : renderNotification(newVersion);
-  const frame = frameAround(main, notification);
+  const frame = frameAround(main, newVersion);
   const show = fadingAfterTheFirst();
 
   const keys = new AbortController();
@@ -290,6 +295,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       screen = renderProject(main, opened, {
         enterTheCurrentPiece: entered,
         showHeading: frame.placeHeading,
+        showChanges: (element) => frame.showNotice('changes', element),
         leave: () => {
           if (leaving) return;
           leaving = true;
@@ -300,7 +306,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         },
       });
       app = screen;
-      notFound = watchingForTheFolder(handles, opened, screen, (work) => {
+      notFound = watchingForTheFolder(handles, opened, frame.showNotice, (work) => {
         connecting = work;
       });
       await screen.drawn;
@@ -312,9 +318,10 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     screen: ProjectScreen | undefined,
     underTheHeading: OpenedFromTheList['underTheHeading'],
   ): Promise<void> => {
-    const { line, notFoundIn } = await underTheHeading();
+    const { notConnected, leftOut, notFoundIn } = await underTheHeading();
     if (app !== screen) return;
-    frame.showBelowTheHeading(line);
+    frame.showNotice('notConnected', notConnected);
+    frame.showNotice('leftOut', leftOut);
     if (notFoundIn !== undefined) notFound(notFoundIn);
   };
 
@@ -367,7 +374,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       frame.placeHeading(screen.heading);
       app?.stop();
       app = undefined;
-      frame.showBelowTheHeading(undefined);
+      frame.clearProjectNotices();
       main.replaceChildren(screen.element);
     });
   };

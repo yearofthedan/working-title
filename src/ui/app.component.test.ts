@@ -38,7 +38,7 @@ import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
-import { leftOf, rightOf, topOf } from './project/test-helpers/measures';
+import { topOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
 
 describe('starting the app', () => {
@@ -46,20 +46,10 @@ describe('starting the app', () => {
     await expect(startApp(aPageWithoutAMain())).rejects.toThrow('the page has no <main>');
   });
 
-  it('places the banner before the main', async () => {
+  it('places the banner and the heading before the main', async () => {
     await theAppWithoutAProject().stage.fresh();
 
-    expect(thePageHolds()).toEqual(['header', 'main']);
-  });
-
-  it('sits the notification after the heading and before the main', async () => {
-    const waiting = Promise.withResolvers<void>();
-
-    await theAppWithoutAProject({
-      newVersion: { waiting: waiting.promise, reload: () => undefined },
-    }).stage.fresh();
-
-    expect(thePageHolds()).toEqual(['header', 'p', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
   });
 
   it('shows the app’s title in the heading before the first screen is ready', async () => {
@@ -77,18 +67,17 @@ describe('starting the app', () => {
 });
 
 describe('a new version waiting', () => {
-  it('keeps the path beside the project’s name, ahead of the notification on the heading’s line', async () => {
+  it('shows the notification above the heading', async () => {
     const waiting = Promise.withResolvers<void>();
     const store = inMemory();
     await store.save(aProject(story()));
     await theAppWaitingForANewVersion({ waiting: waiting.promise, reload: () => undefined }, store);
     waiting.resolve();
-    const { path, heading } = theHeading();
+    const { heading } = theHeading();
     const { notification } = theNotification();
     await expect.element(notification).toHaveTextContent('A new version is ready. Reload');
 
-    expect(rightOf(path.element())).toBeLessThan(leftOf(notification.element()));
-    expect(topOf(notification.element())).toBeGreaterThanOrEqual(topOf(heading.element()));
+    expect(topOf(notification.element())).toBeLessThan(topOf(heading.element()));
   });
 });
 
@@ -228,7 +217,7 @@ describe('the page drawn again', () => {
 
     await stage.reopen();
 
-    expect(thePageHolds()).toEqual(['header', 'p', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
   });
 
   it('gives the chosen folder from the path the harness holds when the page is drawn again', async () => {
@@ -382,7 +371,7 @@ describe('the folder the app kept', () => {
     await expect.element(theFolderConnection().reconnect).not.toBeInTheDocument();
   });
 
-  it('sits the line about the folder after the heading and before the main', async () => {
+  it('keeps the line about the folder in the banner', async () => {
     const { stage, writer } = theAppWithoutAProject(
       { handles: aHandleStore() },
       aPickerGivingAFolderTheBrowserAsksAbout(theFoldersThePickerGives),
@@ -395,7 +384,7 @@ describe('the folder the app kept', () => {
     await stage.reopen();
     await expect.element(theFolderConnection().line).toBeInTheDocument();
 
-    expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
   });
 
   it.each([
@@ -482,7 +471,7 @@ describe('going back to Your projects', () => {
     await expect
       .element(yourProjects().list(theProjectsFolderName).project('The Ferryman'))
       .toBeInTheDocument();
-    expect(thePageHolds()).toEqual(['header', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
   });
 
   it('takes away the line about files the app couldn’t open', async () => {
@@ -492,11 +481,11 @@ describe('going back to Your projects', () => {
     await writingIn(story, 'Another story.md', 'not a piece');
     await writer.opensTheProject('The Ferryman');
     await settleTheWriting();
-    expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
 
     await writer.goesBackToYourProjects();
 
-    expect(thePageHolds()).toEqual(['header', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
   });
 
   it('counts a project opened from the list as settled only once its line is shown', async () => {
@@ -512,7 +501,7 @@ describe('going back to Your projects', () => {
     fonts.arrive();
     await settled;
 
-    expect(thePageHolds()).toEqual(['header', 'div', 'main', 'aside']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
   });
 
   const leavingBeforeItIsDrawn = async (stage: Opening): Promise<void> => {
@@ -531,7 +520,7 @@ describe('going back to Your projects', () => {
 
     await writer.startsAProjectTitled('Salt Road');
 
-    expect(thePageHolds()).toEqual(['header', 'main', 'aside']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
   });
 
   it('shows no line about the folder of a project left before it was drawn', async () => {
@@ -546,7 +535,7 @@ describe('going back to Your projects', () => {
 
     await leavingBeforeItIsDrawn(stage);
 
-    expect(thePageHolds()).toEqual(['header', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
   });
 
   type Store = ReturnType<typeof inMemory>;

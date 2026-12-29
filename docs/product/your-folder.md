@@ -18,7 +18,7 @@ The folder holds everything the project needs, so a writer whose browser has los
 What the folder still holds comes back, and what it can't open is named rather than lost:
 
 - **A piece's file that no longer has the layout the app writes**, such as one with a heading of the writer's own, comes back as the piece, empty, with the line that says its file has changed. The file is not written over until the writer chooses, so its text is theirs to copy in.
-- **A file the app can't place in the plan**, such as one whose frontmatter was edited, or a second file for the same piece, is left as it is, and a line beside the heading names it: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is."
+- **A file the app can't place in the plan**, such as one whose frontmatter was edited, or a second file for the same piece, is left as it is, and the app names it: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is."
 - **A missing file can't be told from a piece that never was**, since nothing in the folder lists the pieces: a deleted beat comes back as one fewer beat. Scenes whose beat's file is missing come back under a new empty beat at the end, and the line says so.
 
 ## Going back to Your projects
@@ -29,7 +29,7 @@ Each project keeps its own copy in the browser, so the writer can go back to You
 - **While the projects folder isn't connected**, Your projects lists the projects this browser keeps, and says so. Reconnecting lists everything in the folder.
 - **Where the projects folder can't be opened**, such as after it was moved or its drive unplugged, or the browser no longer remembers which one it is, Your projects lists the projects this browser keeps, says why, and offers to choose the folder. Choosing it lists everything in it. A folder that takes more than 2 s to list counts as one that can't be opened, so it can't hold the writer in a project. Only where the browser keeps no projects does the app ask where to keep them, as it does the first time.
 - **The app finds a project's folder by its name in the projects folder.** Each row on Your projects shows it, as in "Writing › The Ferryman 2", which also tells two projects with the same title apart.
-- **Where an open project's folder isn't there**, a notification beside the heading says where to put it back, with **Retry**. It shows when the project is opened, and as soon as a write finds the folder gone. What was typed meanwhile is kept in the browser and written into the folder once it is found. The app doesn't go looking for the folder, or make another: it is a rare case, and saying where the folder belongs is enough.
+- **A project's folder that isn't there is for the writer to put back.** It is a rare case, so the app says where the folder belongs and looks again when asked, rather than searching for it or making another. What is typed meanwhile is kept in the browser and written once the folder is found.
 - **Removing a project's folder outside the app doesn't remove the browser's copy.** The project leaves the list while the projects folder is connected, and its copy stays in the browser.
 
 ## What the files offer
@@ -38,6 +38,6 @@ The writer's prose is readable in the folder's files, in any text editor, withou
 
 The files do not offer:
 
-- **Edits that enter the project by themselves.** An edit made to a file in another app enters the project only if the writer chooses it. The app says beside the heading that the piece's file has changed, and shows the file's text in the panel, above the piece's fields. The writer chooses **Keep mine** or, where the file still has the layout the app writes, **Use the file's**. The version not kept is saved as a copy beside the piece's file.
+- **Edits that enter the project by themselves.** An edit made to a file in another app enters the project only if the writer chooses it. The app says that the piece's file has changed, and shows the file's text in the panel, above the piece's fields. The writer chooses **Keep mine** or, where the file still has the layout the app writes, **Use the file's**. The version not kept is saved as a copy beside the piece's file.
 - **The plan's structure outside the app.** Which pieces there are, their order and their links are kept so the project can be restored, not so they read well in another app.
 - **One folder from two devices.** Keeping the projects folder in a synced drive backs it up; opening it on a second device is not offered.

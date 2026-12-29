@@ -7,10 +7,9 @@ Given the writer has started a project titled "The Ferryman" with two beats
 And beat 2's file has since been changed outside the app to read "Maren burns the log"
 When the writer types "Maren hides the log" as beat 2's one-sentence summary
 Then the app says "Beat 2’s file in your folder has changed."
-- banner:
-  - status:
-    - text: Beat 2’s file in your folder has changed.
-    - button "Compare"
+- status "Changed files":
+  - text: Beat 2’s file in your folder has changed.
+  - button "Compare"
 But beat 2's file in the project's folder still reads "Maren burns the log"
 - folder "The Ferryman":
   - folder "beat":
@@ -64,8 +63,7 @@ And the file "Beat 2 (from the folder).md" beside it reads "Maren burns the log"
       ## Paragraph
       ## Page
 And the app says "The other version is saved as “Beat 2 (from the folder).md”."
-- banner:
-  - status
+- status "Changed files"
 - complementary "Beat 2":
   - status: The other version is saved as “Beat 2 (from the folder).md”.
 ```
@@ -112,8 +110,7 @@ And the file "Beat 2 (from working-title).md" beside it reads "Maren hides the l
       ## Paragraph
       ## Page
 And the app says "The other version is saved as “Beat 2 (from working-title).md”."
-- banner:
-  - status
+- status "Changed files"
 - complementary "Beat 2":
   - status: The other version is saved as “Beat 2 (from working-title).md”.
 ```
@@ -129,10 +126,9 @@ Then the app shows the file's text, with "## Ideas", under "In your folder"
 - complementary "Beat 2":
   - group "In your folder": "--- id: \"placeholder_id_1\" definition: \"beat\" parent: \"placeholder_id_2\" order: 1 --- ## One-sentence summary ## Paragraph ## Page ## Ideas"
 And the app says "This file’s layout can’t be used. Copy what you need into the piece."
-- banner:
-  - status:
-    - text: Beat 2’s file in your folder has changed.
-    - button "Compare"
+- status "Changed files":
+  - text: Beat 2’s file in your folder has changed.
+  - button "Compare"
 - complementary "Beat 2":
   - status: This file’s layout can’t be used. Copy what you need into the piece.
 And the app offers "Keep mine" and no "Use the file’s"
@@ -158,8 +154,7 @@ Given the writer has started a project titled "The Ferryman" with two beats
 And beat 2's file was changed outside the app to read "Maren burns the log" while the app was closed
 When the writer opens the app
 Then the app says "Beat 2’s file in your folder has changed."
-- banner:
-  - status:
-    - text: Beat 2’s file in your folder has changed.
-    - button "Compare"
+- status "Changed files":
+  - text: Beat 2’s file in your folder has changed.
+  - button "Compare"
 ```

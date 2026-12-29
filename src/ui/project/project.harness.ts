@@ -30,6 +30,7 @@ const mountTheProject = async (
   await afterOpening?.(opened);
   const screen = renderProject(main, opened, {
     showHeading: (element) => main.before(element),
+    showChanges: (element) => main.before(element),
     leave: () => undefined,
   });
   mounted = screen;

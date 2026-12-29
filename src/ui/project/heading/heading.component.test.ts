@@ -7,12 +7,15 @@ import { theHeading } from './heading.page-object';
 
 const writer = headingWriterOn(vitestBrowserDriver());
 
-const aChangedPiece: ChangedPiece = {
-  id: 'beat-2',
-  name: 'Beat 2',
+const aChangedPiece = (id: string, name: string): ChangedPiece => ({
+  id,
+  name,
   text: '## One-sentence summary\n',
   usable: true,
-};
+});
+
+const changedOne = aChangedPiece('beat-1', 'Beat 1');
+const changedTwo = aChangedPiece('beat-2', 'Beat 2');
 
 const piece = (id: string, name: string): PieceView => ({
   id,
@@ -75,34 +78,48 @@ describe('the project heading', () => {
     expect(theHeading().pathButtons.elements()).toHaveLength(0);
     await expect.element(theHeading().path).toHaveTextContent('Beat 1');
   });
+});
 
-  it('names the piece whose file changed, with Compare opening it', async () => {
-    const heading = mountTheHeading();
+describe('the heading’s notice that files changed outside the app', () => {
+  it('names the one piece whose file changed, with Compare opening it', async () => {
     const compared: string[] = [];
+    const heading = mountTheHeading();
 
-    heading.setChange(aChangedPiece, (pieceId) => compared.push(pieceId));
+    heading.setChanges([changedTwo], (pieceId) => compared.push(pieceId));
 
     await expect
-      .element(theHeading().change)
+      .element(theHeading().changes)
       .toHaveTextContent('Beat 2’s file in your folder has changed. Compare');
-    await expect.element(theHeading().compare).toBeInTheDocument();
 
     await writer.compares();
 
     expect(compared).toEqual(['beat-2']);
   });
 
+  it('counts several changed files, with Compare opening the first', async () => {
+    const compared: string[] = [];
+    const heading = mountTheHeading();
+
+    heading.setChanges([changedOne, changedTwo], (pieceId) => compared.push(pieceId));
+
+    await expect
+      .element(theHeading().changes)
+      .toHaveTextContent('2 files in your folder have changed. Compare');
+
+    await writer.compares();
+
+    expect(compared).toEqual(['beat-1']);
+  });
+
   it('shows the notice only while a changed file is waiting for a choice', async () => {
     const heading = mountTheHeading();
-    await expect.element(theHeading().change).toBeEmptyDOMElement();
-    await expect.element(theHeading().compare).not.toBeInTheDocument();
+    await expect.element(theHeading().changes).toBeEmptyDOMElement();
 
-    heading.setChange(aChangedPiece, () => undefined);
+    heading.setChanges([changedOne], () => undefined);
     await expect.element(theHeading().compare).toBeInTheDocument();
 
-    heading.setChange(undefined, () => undefined);
+    heading.setChanges([], () => undefined);
 
-    await expect.element(theHeading().change).toBeEmptyDOMElement();
-    await expect.element(theHeading().compare).not.toBeInTheDocument();
+    await expect.element(theHeading().changes).toBeEmptyDOMElement();
   });
 });
