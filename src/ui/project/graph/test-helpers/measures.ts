@@ -43,5 +43,9 @@ export const offScreenFocus = (): string[] => {
   return card === undefined || insideMain(card) ? [] : [nameOf(card)];
 };
 
-export const expectRingDrawn = (part: Locator): Promise<void> =>
-  expect.element(part).toHaveStyle({ outlineStyle: 'solid' });
+export const expectRingDrawn = async (part: Locator): Promise<void> => {
+  await expect.element(part).toHaveFocus();
+  await expect
+    .element(part.getByElement('legend'))
+    .toHaveStyle({ borderTopColor: 'rgb(47, 95, 168)' });
+};

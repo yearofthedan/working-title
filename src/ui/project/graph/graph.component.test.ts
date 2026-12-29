@@ -32,7 +32,7 @@ import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { nameOf } from './card/card.page-object';
 import { type Writer } from './graph.dsl';
 import { graphScenarioSteps, graphWith, pointer } from './graph.harness';
-import { columnOf } from './layout';
+import { line } from './layout';
 import {
   altKeySeenFor,
   buttonsFocused,
@@ -79,7 +79,7 @@ describe('the graph around the current piece', () => {
       await stage.fresh();
 
       expect(widthOf(graph.on('current').card.element())).toBe(560);
-      expect(fromTheLeft(graph.on('current').card.element())).toBe(columnOf({ width }));
+      expect(fromTheLeft(graph.on('current').card.element())).toBe(line);
     },
   );
 
@@ -194,7 +194,7 @@ describe('the graph around the current piece', () => {
       const bounds = graph.pane.element();
       expect(leftOf(box)).toBeGreaterThanOrEqual(leftOf(bounds));
       expect(rightOf(box)).toBeLessThanOrEqual(rightOf(bounds));
-      expect(fromTheLeft(box)).toBe(columnOf({ width }));
+      expect(fromTheLeft(box)).toBe(line);
     }
   });
 
@@ -309,7 +309,7 @@ describe('the graph around the current piece', () => {
       fromTheLeft(graph.card('card', 'The story').card.element()),
       fromTheLeft(graph.on('current').card.element()),
       fromTheLeft(graph.card('card', 'Scene 1').card.element()),
-    ]).toEqual(Array(3).fill(columnOf({ width: 1440 })));
+    ]).toEqual([line, line, line]);
   });
 
   it("draws the current piece's parent above its row", async () => {
@@ -624,7 +624,6 @@ describe('scrolling a row', () => {
     return mounted;
   };
 
-  const line = columnOf({ width: 1440 });
   const scenesLeft = (name: string): number => fromTheLeft(graph.card('card', name).card.element());
   const opacityOf = (name: string): number =>
     Number(getComputedStyle(graph.card('card', name).card.element()).opacity);

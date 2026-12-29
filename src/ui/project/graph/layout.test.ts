@@ -4,7 +4,7 @@ import { treeOf } from './graph';
 import {
   centresOf,
   clampedShift,
-  columnOf,
+  line,
   onTheLine,
   onScreen,
   slideFor,
@@ -42,7 +42,7 @@ const eightScenes = piece('The story', [
   ),
 ]);
 
-const sizes: Sizes = { current: 560, gap: 32 };
+const sizes: Sizes = { current: 560, gap: 32, across: 12 };
 
 const pane = (over: Partial<Pane> = {}): Pane => ({
   width: 1440,
@@ -101,7 +101,7 @@ describe('the width of a piece', () => {
 
   it('gives the current piece the current width, or what main leaves right of the left line', () => {
     expect(widthOf(entries, 'Beat 2', 'Beat 2', pane(), sizes, widths)).toBe(560);
-    expect(widthOf(entries, 'Beat 2', 'Beat 2', pane({ width: 400 }), sizes, widths)).toBe(312);
+    expect(widthOf(entries, 'Beat 2', 'Beat 2', pane({ width: 400 }), sizes, widths)).toBe(352);
   });
 
   it('gives a card the width its own piece is given, so its level does not decide it', () => {
@@ -121,7 +121,6 @@ describe('the width of a piece', () => {
 describe('where the pieces are centred', () => {
   const entries = treeOf(story);
   const size = measured(storyWidths, storyHeights);
-  const line = columnOf(pane());
 
   it('starts the current piece on the left line, its middle on the pane’s middle when there is room', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
@@ -139,7 +138,7 @@ describe('where the pieces are centred', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
 
     expect(centres.get('Scene 1')).toEqual({ x: line + 60, y: 632 });
-    expect(centres.get('Scene 2')).toEqual({ x: line + 212, y: 632 });
+    expect(centres.get('Scene 2')).toEqual({ x: line + 192, y: 632 });
   });
 
   it("holds the current piece's row below the top of main and the parent when the window is too short to centre it", () => {
@@ -200,10 +199,10 @@ describe('where the pieces are centred', () => {
       sizes,
     );
 
-    expect(centres.get('Beat 2')).toEqual({ x: line + 682, y: 370 });
-    expect(centres.get('Beat 3')).toEqual({ x: line + 894, y: 370 });
-    expect(centres.get('Beat 4')).toEqual({ x: line + 1106, y: 370 });
-    expect(centres.get('Beat 5')).toEqual({ x: line + 1318, y: 370 });
+    expect(centres.get('Beat 2')).toEqual({ x: line + 662, y: 370 });
+    expect(centres.get('Beat 3')).toEqual({ x: line + 854, y: 370 });
+    expect(centres.get('Beat 4')).toEqual({ x: line + 1046, y: 370 });
+    expect(centres.get('Beat 5')).toEqual({ x: line + 1238, y: 370 });
   });
 
   it('puts a hidden piece at its shown ancestor’s centre', () => {
@@ -246,10 +245,10 @@ describe('where the pieces are centred', () => {
       sizes,
     );
 
-    expect(centres.get('Beat 1')).toEqual({ x: line - 334, y: 370 });
-    expect(centres.get('Beat 2')).toEqual({ x: line - 122, y: 370 });
-    expect(centres.get('Beat 4')).toEqual({ x: line + 682, y: 370 });
-    expect(centres.get('Beat 5')).toEqual({ x: line + 894, y: 370 });
+    expect(centres.get('Beat 1')).toEqual({ x: line - 294, y: 370 });
+    expect(centres.get('Beat 2')).toEqual({ x: line - 102, y: 370 });
+    expect(centres.get('Beat 4')).toEqual({ x: line + 662, y: 370 });
+    expect(centres.get('Beat 5')).toEqual({ x: line + 854, y: 370 });
   });
 
   it('starts a row of eight scenes on the left line and runs it past the right edge', () => {
@@ -257,16 +256,12 @@ describe('where the pieces are centred', () => {
       treeOf(eightScenes),
       'Beat 4',
       measured(eightWidths, { 'The story': 100, 'Beat 4': 200 }),
-      pane({ width: 1100 }),
+      pane({ width: 900 }),
       sizes,
     );
 
-    expect(centres.get('Scene 1')!.x - 60).toBe(columnOf({ width: 1100 }));
-    expect(centres.get('Scene 8')!.x + 60).toBeGreaterThan(1100);
-  });
-
-  it('takes the left line in from 112 px to 72 px when main is narrower than 760 px', () => {
-    expect([columnOf({ width: 760 }), columnOf({ width: 759 })]).toEqual([112, 72]);
+    expect(centres.get('Scene 1')!.x - 60).toBe(line);
+    expect(centres.get('Scene 8')!.x + 60).toBeGreaterThan(900);
   });
 });
 

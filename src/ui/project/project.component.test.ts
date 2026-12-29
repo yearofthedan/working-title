@@ -394,6 +394,7 @@ describe('a piece’s file changed outside the app', () => {
     await aPieceTyped(writer, 'Beat 1', 'Maren hides the log');
     await aPieceTyped(writer, 'Beat 2', 'Hollis hides the log');
     await settle();
+    await writer.clicks('The story');
     await writer.clicks('Beat 1');
     await settled();
 
@@ -527,6 +528,7 @@ describe('a piece’s file changed outside the app', () => {
       await aPieceTyped(writer, 'Beat 2', 'MINE TWO');
       await settle();
 
+      await writer.clicks('The story');
       await writer.clicks('Beat 1');
       await settled();
       await writer.clicksOpenBesideOn('Beat 1');
@@ -566,6 +568,7 @@ describe('a piece’s file changed outside the app', () => {
     await aPieceTyped(writer, 'Beat 2', 'MINE TWO');
     await settle();
 
+    await writer.clicks('The story');
     await writer.clicks('Beat 1');
     await settled();
     await writer.clicksOpenBesideOn('Beat 1');

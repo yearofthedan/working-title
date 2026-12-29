@@ -3,6 +3,7 @@ import { childrenOf, drawnAs, shownAncestor, type Entry } from './graph';
 export interface Sizes {
   readonly current: number;
   readonly gap: number;
+  readonly across: number;
 }
 
 export interface Pane {
@@ -19,12 +20,12 @@ export const widthOf = (
   cardWidth: (id: string) => number,
 ): number => {
   if (drawnAs(entries, current, id) === 'current') {
-    return Math.min(sizes.current, pane.width - columnOf(pane) - sizes.gap / 2);
+    return Math.min(sizes.current, pane.width - line - sizes.gap / 2);
   }
   return cardWidth(shownAncestor(entries, current, id).piece.id);
 };
 
-export const columnOf = (pane: { readonly width: number }): number => (pane.width < 760 ? 72 : 112);
+export const line = 32;
 
 export const centresOf = (
   entries: readonly Entry[],
@@ -34,7 +35,6 @@ export const centresOf = (
   sizes: Sizes,
 ): ReadonlyMap<string, { x: number; y: number }> => {
   const centres = new Map<string, { x: number; y: number }>();
-  const column = columnOf(pane);
   const placeFrom = (id: string, left: number, top: number): void => {
     const { width, height } = size(id);
     centres.set(id, { x: left + width / 2, y: top + height / 2 });
@@ -45,29 +45,29 @@ export const centresOf = (
     sizes.gap + (parentId === undefined ? 0 : size(parentId).height),
   );
 
-  placeFrom(current, column, top);
+  placeFrom(current, line, top);
   if (parentId !== undefined) {
-    placeFrom(parentId, column, top - sizes.gap - size(parentId).height);
+    placeFrom(parentId, line, top - sizes.gap - size(parentId).height);
   }
 
-  let left = column;
+  let left = line;
   for (const child of childrenOf(entries, current)) {
     placeFrom(child.piece.id, left, top + size(current).height + sizes.gap);
-    left += size(child.piece.id).width + sizes.gap;
+    left += size(child.piece.id).width + sizes.across;
   }
 
   const siblings = parentId === undefined ? [] : childrenOf(entries, parentId);
   const here = siblings.findIndex((entry) => entry.piece.id === current);
-  let before = column - sizes.gap;
+  let before = line - sizes.across;
   for (const entry of siblings.slice(0, here).reverse()) {
     before -= size(entry.piece.id).width;
     placeFrom(entry.piece.id, before, top);
-    before -= sizes.gap;
+    before -= sizes.across;
   }
-  let after = column + size(current).width + sizes.gap;
+  let after = line + size(current).width + sizes.across;
   for (const entry of siblings.slice(here + 1)) {
     placeFrom(entry.piece.id, after, top);
-    after += size(entry.piece.id).width + sizes.gap;
+    after += size(entry.piece.id).width + sizes.across;
   }
 
   for (const { piece } of entries) {

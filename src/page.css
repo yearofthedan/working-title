@@ -155,15 +155,15 @@ main:has(.your-projects) {
   }
 
   fieldset[data-away='1']:not(.hidden) {
-    opacity: 0.9;
+    opacity: 0.7;
   }
 
   fieldset[data-away='2']:not(.hidden) {
-    opacity: 0.87;
+    opacity: 0.6;
   }
 
   fieldset[data-away='3']:not(.hidden) {
-    opacity: 0.85;
+    opacity: 0.5;
   }
 
   fieldset[data-away]:not(.hidden):is([data-lifted], :focus-visible, :has(:focus-visible)) {
@@ -308,9 +308,25 @@ main:has(.your-projects) {
     outline-offset: var(--space-1);
   }
 
+  /* shortcut: the transparent outline draws nothing until forced colours paint it, where the border colours below are lost; upgrade when the card is one box that can carry its own outline. */
   fieldset:focus {
-    outline: 2px solid var(--color-focus);
-    outline-offset: var(--space-2);
+    outline: 2px solid transparent;
+  }
+
+  fieldset:focus :is(legend, .facet) {
+    border-color: var(--color-focus);
+  }
+
+  fieldset:focus legend {
+    box-shadow:
+      inset 1px 1px var(--color-focus),
+      inset -1px 0 var(--color-focus);
+  }
+
+  fieldset:focus .facet {
+    box-shadow:
+      inset 1px -1px var(--color-focus),
+      inset -1px 0 var(--color-focus);
   }
 
   .facet button {
