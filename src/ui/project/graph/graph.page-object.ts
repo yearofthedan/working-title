@@ -3,6 +3,8 @@ import type { Locator } from 'vite-plus/test/browser';
 import { inThePage, partsOf, theCard } from './card/card.page-object';
 import { type Look } from './graph';
 
+type Drawing = Look | 'sibling';
+
 export const everyCard = (): HTMLElement[] =>
   inThePage(browser.page.getByRole('group', { includeHidden: true }).elements());
 
@@ -48,10 +50,10 @@ const toolbars = (): Locator => browser.page.getByRole('toolbar', { includeHidde
 
 const theCurrentPiece = (): Locator => browser.page.getByElement('[aria-current="location"]');
 
-const looks: Readonly<Record<Look, () => Locator>> = {
+const looks: Readonly<Record<Drawing, () => Locator>> = {
   current: () => groups().and(theCurrentPiece()),
   hidden: () => groups().and(browser.page.getByElement('[inert]')),
-  chip: () =>
+  sibling: () =>
     toolbars()
       .filter({ has: theCurrentPiece() })
       .getByRole('group', { includeHidden: true })
@@ -65,13 +67,13 @@ export const holdsTheFocus = (part: Locator): boolean =>
 
 export const theGraph = () => ({
   pane: browser.page.getByRole('main'),
-  look: (look: Look): Locator => looks[look](),
-  card: (look: Look, name: string) =>
+  look: (look: Drawing): Locator => looks[look](),
+  card: (look: Drawing, name: string) =>
     partsOf(
       looks[look]().and(
         browser.page.getByRole('group', { name, exact: true, includeHidden: true }),
       ),
     ),
   piece: theCard,
-  on: (look: Look) => partsOf(looks[look]()),
+  on: (look: Drawing) => partsOf(looks[look]()),
 });

@@ -18,13 +18,13 @@ export const treeOf = (root: PieceView, level = 0, parentId?: string): readonly 
 export const childrenOf = (entries: readonly Entry[], id: string): readonly Entry[] =>
   entries.filter((entry) => entry.parentId === id);
 
-export type Look = 'current' | 'card' | 'chip' | 'hidden';
+export type Look = 'current' | 'card' | 'hidden';
 
 export const drawnAs = (entries: readonly Entry[], current: string, id: string): Look => {
   const parent = entryOf(entries, current)!.parentId;
   if (id === current) return 'current';
-  if (id === parent || entryOf(entries, id)!.parentId === current) return 'card';
-  if (entryOf(entries, id)!.parentId === parent) return 'chip';
+  const own = entryOf(entries, id)!.parentId;
+  if (id === parent || own === current || own === parent) return 'card';
   return 'hidden';
 };
 

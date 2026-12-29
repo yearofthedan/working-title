@@ -17,7 +17,7 @@ export interface Opening {
 }
 
 export const settled = async (): Promise<void> => {
-  void document.body.offsetWidth;
+  document.body.offsetWidth;
   await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
 };
 
