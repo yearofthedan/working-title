@@ -166,6 +166,7 @@ describe('what the app keeps', () => {
 
     await writer.moves('→');
     await writer.moves('↑');
+    await writer.clicks('The story');
     await writer.clicks('Beat 1');
 
     expect(await store.load()).toBe(before);

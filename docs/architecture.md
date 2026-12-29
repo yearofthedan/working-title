@@ -72,7 +72,7 @@ Design size is about 300 pieces and 2,000 links.
 | Data | Filtering and querying the whole project takes under 100 ms | nothing yet |
 | Start-up | Usable within 2 s, and fully offline after the first load | [`e2e/offline.spec.ts`](../e2e/offline.spec.ts), for offline |
 | Fidelity | Prose survives the round trip to Markdown and back unchanged | nothing yet |
-| Accessibility | Meets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA. The [markup standard](standards/markup.md) sets how elements and their names are written | Review of the accessibility tree in each story's approved files ([record 8](adr/0008-how-tests-show-what-the-writer-sees.md)), the lint's locator rules, [`e2e/contrast.spec.ts`](../e2e/contrast.spec.ts) |
+| Accessibility | Meets [WCAG 2.2](https://www.w3.org/TR/WCAG22/) at level AA, except that cards faded at rest on the graph are below its text contrast, to keep the focus on the current piece; they show in full under the pointer, a drag or keyboard focus. The [markup standard](standards/markup.md) sets how elements and their names are written | Review of the accessibility tree in each story's approved files ([record 8](adr/0008-how-tests-show-what-the-writer-sees.md)), the lint's locator rules, [`e2e/contrast.spec.ts`](../e2e/contrast.spec.ts) |
 
 ### For the code
 

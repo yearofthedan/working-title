@@ -15,6 +15,7 @@ import type { Role } from './narrowing';
 
 export interface PlaywrightDriver extends ReloadingDriver {
   readonly theHeading: Locator;
+  dragAndHold(name: string, dx: number): Promise<void>;
 }
 
 const whatOpensFirstOn = (
@@ -94,5 +95,13 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
         .evaluate((element) => element === document.activeElement),
     tree,
     theHeading: page.getByRole('heading', { level: 1 }),
+    dragAndHold: async (name, dx) => {
+      const box = await page.getByRole('heading', { name, exact: true }).boundingBox();
+      if (box === null) throw new Error(`${name} is not drawn`);
+      const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + dx, from.y, { steps: 5 });
+    },
   };
 };
