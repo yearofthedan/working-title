@@ -71,6 +71,7 @@ export interface Staged {
   hasMovedTheProjectsFolder(): Promise<void>;
   reconnectsTheProjectsFolder(answer: 'granted' | 'denied'): Promise<void>;
   reconnectsTheProject(answer: 'granted' | 'denied'): Promise<void>;
+  pauses(): Promise<void>;
 }
 
 const theFerryman = 'The Ferryman';
@@ -118,6 +119,7 @@ const nothingStaged: Staged = {
   hasMovedTheProjectsFolder: refuses,
   reconnectsTheProjectsFolder: refuses,
   reconnectsTheProject: refuses,
+  pauses: refuses,
 };
 
 export const appWriterOn = (
@@ -232,6 +234,7 @@ export const appSteps = (
 ): Record<string, StepAction> => {
   const theWordsForTheButtons: Readonly<Record<string, () => Promise<void>>> = {
     Compare: () => writer.compares(),
+    Retry: () => writer.retriesTheFolder(),
     'Keep mine': () => writer.choosesToKeepMine(),
     'Use the file’s': () => writer.choosesToUseTheFile(),
   };
@@ -357,6 +360,8 @@ export const appSteps = (
       sees.offersTheChoice(offered, notOffered),
     'beat 2\'s one-sentence summary reads "{text}"': ({ text }) =>
       sees.readsOnTheCard('beat 2', 'one-sentence summary', text),
+    'the writer pauses': () => staged.pauses(),
+    'the notification reads "{text}"': ({ text }) => sees.says(text),
     'the app says "{text}"': async ({ text }) => {
       await settleTheWriting();
       return sees.says(text);

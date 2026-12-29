@@ -25,7 +25,11 @@ project:
         workflows:
           description: Starting, opening and changing a project, and keeping its folder up to date
           files: '*.ts'
-          dependencies: [domain, ports, restore]
+          dependencies: [domain, ports, restore, timer]
+        timer:
+          description: Waiting for a while, and giving up on work that takes too long
+          dir: timer
+          dependencies: []
         restore:
           description: Rebuilds a project from the files in its folder, and says what it left out
           dir: restore

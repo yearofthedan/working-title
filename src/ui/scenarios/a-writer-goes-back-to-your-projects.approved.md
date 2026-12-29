@@ -385,9 +385,9 @@ Given the writer has started a project titled "The Ferryman"
 And the writer has gone back to Your projects
 And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
 When the writer opens "The Ferryman" from Your projects
-Then the app says "Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects."
+Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
 - banner:
-  - status
-- status "Your folder":
-  - paragraph: Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects.
+  - status:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```

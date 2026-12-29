@@ -24,7 +24,7 @@ import {
 } from './folder-writer';
 import type { HeldProject, ProjectFolder, ProjectsFolder, StartedProject } from './projects-folder';
 import { restoredFrom, unheldIn, type Rehomed } from './restore/restore';
-import { inTime, realTimer, type Timer } from './timer';
+import { inTime, realTimer, type Timer } from './timer/timer';
 
 export interface FacetView {
   readonly id: string;
@@ -66,6 +66,8 @@ export interface OpenProject {
   readonly keepMine: (pieceId: string, label: string) => Promise<string | undefined>;
   readonly useTheFiles: (pieceId: string, label: string) => Promise<string | undefined>;
   readonly connect: (folder: ProjectFolder) => void;
+  readonly reconnect: (folder: ProjectFolder) => void;
+  readonly watchFailedWrites: (listener: () => void) => void;
   readonly leave: () => Promise<void>;
 }
 
@@ -78,6 +80,7 @@ interface Opened {
   readonly settling: Map<string, Promise<string | undefined>>;
   readonly watching: Map<() => void, () => void>;
   writing?: FolderWriter;
+  readonly failedWrites: Set<() => void>;
   project: Project;
   left: boolean;
 }
@@ -298,6 +301,9 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
       await opened.store.save(opened.project);
     },
     timer: opened.timer,
+    couldNotWrite: () => {
+      for (const listener of opened.failedWrites) listener();
+    },
   });
   opened.writing = writing;
   for (const listener of opened.watching.keys()) watchingTheWriter(opened, listener);
@@ -305,6 +311,13 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
     writing.changed(piece.id);
     writing.observe(piece.id);
   }
+};
+
+const reconnecting = (opened: Opened, folder: ProjectFolder): void => {
+  if (opened.left) return;
+  opened.writing?.stop();
+  opened.writing = undefined;
+  connecting(opened, folder);
 };
 
 const everythingSettled = async (opened: Opened): Promise<void> => {
@@ -364,6 +377,10 @@ const projectOf = (opened: Opened): OpenProject => ({
   keepMine: (pieceId, label) => settle(opened, pieceId, 'mine', label),
   useTheFiles: (pieceId, label) => settle(opened, pieceId, 'file', label),
   connect: (folder) => connecting(opened, folder),
+  reconnect: (folder) => reconnecting(opened, folder),
+  watchFailedWrites: (listener) => {
+    opened.failedWrites.add(listener);
+  },
   leave: () => leaving(opened),
 });
 
@@ -380,6 +397,7 @@ const openedWith = (
   timer,
   settling: new Map(),
   watching: new Map(),
+  failedWrites: new Set(),
   project,
   left: false,
 });

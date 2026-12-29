@@ -1,7 +1,7 @@
 import type { ChangedPiece, OpenProject, PieceView } from '../../application/project';
 import { strings } from '../strings/strings';
 import { renderGraph, type Graph } from './graph/graph.dom';
-import { renderHeading, type Heading } from './heading/heading.dom';
+import { renderHeading, type Heading, type MissingFolder } from './heading/heading.dom';
 import { renderPanel, type Panel } from './panel/panel.dom';
 
 export interface ProjectHooks {
@@ -12,6 +12,7 @@ export interface ProjectHooks {
 
 export interface ProjectScreen {
   readonly drawn: Promise<void>;
+  showMissingFolder(missing: MissingFolder | undefined): void;
   keys(event: KeyboardEvent): void;
   stop(): void;
   settled(): Promise<void>;
@@ -170,6 +171,7 @@ export const renderProject = (
 
   return {
     drawn: drawing(),
+    showMissingFolder: (missing) => heading.setMissingFolder(missing),
     keys,
     settled: () => settleTheScreen(() => held.settled(), waiting),
     stop: () => {

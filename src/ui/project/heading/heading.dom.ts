@@ -3,10 +3,17 @@ import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
 
+export interface MissingFolder {
+  readonly projectsFolder: string;
+  readonly folder: string;
+  retry(): void;
+}
+
 export interface Heading {
   readonly element: HTMLElement;
   setTitle(title: string): void;
   showPath(path: readonly PieceView[], onGoTo: (pieceId: string) => void): void;
+  setMissingFolder(missing: MissingFolder | undefined): void;
   setChange(change: ChangedPiece | undefined, onCompare: (pieceId: string) => void): void;
 }
 
@@ -23,6 +30,21 @@ export const renderHeading = (leave: () => void): Heading => {
   const name = element.querySelector('h1')!;
   const notice = element.querySelector('p')!;
   let showing: string | undefined;
+  let missingFolder: MissingFolder | undefined;
+  let changed: Node[] = [];
+
+  const showTheNotice = (): void => {
+    if (missingFolder === undefined) {
+      notice.replaceChildren(...changed);
+      return;
+    }
+    const { projectsFolder, folder, retry } = missingFolder;
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = strings.missingFolder.retry;
+    again.addEventListener('click', () => retry());
+    notice.replaceChildren(strings.missingFolder.notice(projectsFolder, folder), ' ', again);
+  };
 
   element.querySelector('button')!.addEventListener('click', () => leave());
 
@@ -60,10 +82,16 @@ export const renderHeading = (leave: () => void): Heading => {
       nav.replaceChildren(list);
     },
 
+    setMissingFolder: (missing) => {
+      missingFolder = missing;
+      showTheNotice();
+    },
+
     setChange: (change, onCompare) => {
       if (change === undefined) {
         showing = undefined;
-        notice.replaceChildren();
+        changed = [];
+        showTheNotice();
         return;
       }
       if (change.id === showing) return;
@@ -72,7 +100,12 @@ export const renderHeading = (leave: () => void): Heading => {
       compare.type = 'button';
       compare.textContent = strings.changedFile.compare;
       compare.addEventListener('click', () => onCompare(change.id));
-      notice.replaceChildren(strings.changedFile.heading(change.name), ' ', compare);
+      changed = [
+        document.createTextNode(strings.changedFile.heading(change.name)),
+        document.createTextNode(' '),
+        compare,
+      ];
+      showTheNotice();
     },
   };
 };

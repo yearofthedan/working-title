@@ -247,7 +247,7 @@ const permissionIn = async (
 
 const theProjectIn = async (
   projects: FileSystemDirectoryHandle,
-  project: Project,
+  project: Pick<Project, 'title' | 'method'>,
   folder: string,
 ): Promise<ProjectFolder | undefined> => {
   let made: FileSystemDirectoryHandle;
@@ -318,7 +318,7 @@ const heldIfAllowed = async <Folder>(
 
 export const heldProjectFolder = async (
   handles: FolderHandles,
-  project: Project,
+  project: Pick<Project, 'title' | 'method' | 'folder'>,
 ): Promise<HeldFolder> => {
   const folder = project.folder;
   if (folder === undefined) return { kind: 'missing' };

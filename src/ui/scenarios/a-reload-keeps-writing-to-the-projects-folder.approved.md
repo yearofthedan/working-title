@@ -26,14 +26,28 @@ Then the story's file in the project's folder reads "A ferryman learns the river
 Given the writer has started a project titled "The Ferryman"
 And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
 When the writer reloads the app
-Then the app says "Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects."
+Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
 - banner:
-  - status
-- status "Your folder":
-  - paragraph: Couldn’t find The Ferryman’s folder in Writing. Your changes are kept in this browser. If the folder was moved or renamed, put it back as “The Ferryman”, then open the project again from Your projects.
+  - status:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```
 
-### Scenario: words typed while a folder was missing go into it once it is put back
+### Scenario: a writer is told while writing that the folder is gone
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
+When the writer types "Maren rows back" as the story's one-sentence summary
+And the writer pauses
+Then the notification reads "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
+- banner:
+  - status:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
+```
+
+### Scenario: pressing Retry once the folder is back writes what was typed meanwhile
 
 ```
 Given the writer has started a project titled "The Ferryman"
@@ -41,8 +55,7 @@ And the project's folder has since been renamed from "The Ferryman" to "Old draf
 And the writer has reloaded the app
 And the writer has typed "Maren rows back" as the story's one-sentence summary
 And the project's folder has since been renamed from "Old drafts" to "The Ferryman" outside the app
-When the writer goes back to Your projects
-And the writer opens "The Ferryman" from Your projects
+When the writer chooses "Retry"
 Then the story's file in the project's folder reads "Maren rows back"
 - folder "The Ferryman":
   - folder "story":
@@ -55,4 +68,18 @@ Then the story's file in the project's folder reads "Maren rows back"
       ---
       ## One-sentence summary
       Maren rows back
+```
+
+### Scenario: pressing Retry while the folder is still gone leaves the notification
+
+```
+Given the writer has started a project titled "The Ferryman"
+And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
+And the writer has reloaded the app
+When the writer chooses "Retry"
+Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
+- banner:
+  - status:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```
