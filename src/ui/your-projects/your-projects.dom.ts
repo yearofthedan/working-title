@@ -14,6 +14,7 @@ import {
 } from './projects-connection/projects-connection.dom';
 import { renderProjectsFolder } from './projects-folder/projects-folder.dom';
 import { renderProjectList } from './project-list/project-list.dom';
+import './your-projects.css';
 
 export interface YourProjectsHooks {
   readonly kept: KeptProjectsFolder;

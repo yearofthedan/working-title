@@ -24,6 +24,7 @@ import {
   type Pane,
   type Sizes,
 } from './layout';
+import './graph.css';
 
 export interface GraphHooks {
   moved(path: readonly PieceView[]): void;

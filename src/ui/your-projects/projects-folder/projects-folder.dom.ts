@@ -7,6 +7,7 @@ import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
 import { refusalFor } from './projects-folder';
+import './projects-folder.css';
 
 export interface ProjectsFolderHooks {
   readonly chooser: FolderChooser;

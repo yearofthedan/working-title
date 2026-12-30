@@ -1,6 +1,7 @@
 import { html, render } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
+import './projects-connection.css';
 
 export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'unlisted' | 'missing';
 

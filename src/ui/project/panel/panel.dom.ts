@@ -13,6 +13,7 @@ import {
   type ChangedFile,
   type ChangedFileChoice,
 } from './changed-file/changed-file.dom';
+import './panel.css';
 
 interface PanelHooks {
   readonly elaborate: OpenProject['elaborate'];

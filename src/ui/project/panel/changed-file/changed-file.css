@@ -1,0 +1,39 @@
+@scope (.changed-file) {
+  :scope {
+    flex: none;
+    display: grid;
+    gap: var(--space-2);
+    padding: 0 var(--space-6) var(--space-4);
+  }
+
+  :scope h3 {
+    margin: 0;
+    font-family: var(--font-interface);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .changed-file-text {
+    box-sizing: border-box;
+    max-height: calc(12lh + var(--field-box));
+    overflow: auto;
+    white-space: pre-wrap;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--space-1);
+  }
+
+  .changed-file-actions {
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  :scope :is([role='status'], [role='alert']) {
+    margin: 0;
+  }
+
+  .changed-file-text:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+}

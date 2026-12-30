@@ -1,0 +1,28 @@
+@scope (.graph) {
+  :scope {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y;
+  }
+
+  :scope.scrolling {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  [role='toolbar'] {
+    display: contents;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :scope:not(.scrolling) fieldset {
+      transition:
+        left var(--move) var(--move-ease),
+        top var(--move) var(--move-ease),
+        width var(--move) var(--move-ease),
+        height var(--move) var(--move-ease),
+        opacity var(--move) var(--move-ease),
+        visibility var(--move);
+    }
+  }
+}

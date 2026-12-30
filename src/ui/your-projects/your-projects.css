@@ -1,0 +1,45 @@
+@scope (.your-projects) {
+  :scope {
+    box-sizing: border-box;
+    width: min(38rem, 100%);
+    margin: 12vh auto 0;
+    font-family: var(--font-interface);
+    font-size: var(--text-interface);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    justify-self: start;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-edge);
+    border-radius: 0.4em;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  [role='alert'] {
+    color: var(--color-error);
+  }
+
+  [role='alert'] svg {
+    margin-right: var(--space-2);
+    vertical-align: -0.125em;
+  }
+}
