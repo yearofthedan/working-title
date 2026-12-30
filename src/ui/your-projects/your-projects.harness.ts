@@ -5,7 +5,7 @@ import {
   type ListedProject,
   type ProjectsFolder,
   type StartedProject,
-} from '../../application/projects-folder';
+} from '../../application/projects-folder/projects-folder';
 import { aChooserGivingTheFolder } from '../../test-helpers/folders/folders';
 import { root } from '../test-helpers/staging';
 import { renderYourProjects } from './your-projects.dom';

@@ -4,17 +4,18 @@ import { aNoticeSaying, mountTheBanner } from './banner.harness';
 import { theBannerNotice } from './banner.page-object';
 
 describe('the banner', () => {
-  it('shows only the most urgent notice, and the next once that one goes', async () => {
+  it('shows only the most urgent notice, in order as each one goes', async () => {
     const banner = mountTheBanner();
-    banner.show('newVersion', aNoticeSaying('A new version'));
-    banner.show('missingFolder', aNoticeSaying('A missing folder'));
+    const inOrder = ['missingFolder', 'notConnected', 'changes', 'leftOut', 'newVersion'] as const;
+    for (const notice of inOrder.toReversed()) banner.show(notice, aNoticeSaying(notice));
 
-    await expect.element(theBannerNotice('A missing folder')).toBeVisible();
-    await expect.element(theBannerNotice('A new version')).not.toBeVisible();
-
-    banner.show('missingFolder', undefined);
-
-    await expect.element(theBannerNotice('A new version')).toBeVisible();
+    for (const [at, notice] of inOrder.entries()) {
+      await expect.element(theBannerNotice(notice)).toBeVisible();
+      for (const less of inOrder.slice(at + 1)) {
+        await expect.element(theBannerNotice(less)).not.toBeVisible();
+      }
+      banner.show(notice, undefined);
+    }
   });
 
   it('passes over a notice with nothing to say yet', async () => {

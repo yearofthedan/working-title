@@ -1,12 +1,12 @@
-import type { Project } from '../domain/project';
+import type { Project } from '../../domain/project';
 import type {
   HeldProjectsFolder,
   PieceDocument,
   ProjectsFolder as PortProjectsFolder,
   ProjectsFolderChooser as PortProjectsFolderChooser,
-} from '../ports/projects-folder';
-import type { FolderContents } from './restore/restore';
-import { inTime, realTimer, type Timer } from './timer/timer';
+} from '../../ports/projects-folder';
+import type { HeldProject } from '../restore/restore';
+import { inTime, realTimer, type Timer } from '../timer/timer';
 
 export interface ProjectFolder {
   write(piece: PieceDocument, ours: readonly string[]): Promise<string>;
@@ -22,10 +22,6 @@ export interface StartedProject {
 export interface ListedProject {
   readonly title: string;
   readonly name: string;
-}
-
-export interface HeldProject extends FolderContents {
-  readonly folder: ProjectFolder;
 }
 
 export interface ProjectsFolder {

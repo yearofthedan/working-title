@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { ProjectsFolder } from '../../../../application/projects-folder';
+import type { ProjectsFolder } from '../../../../application/projects-folder/projects-folder';
 import { aProjectFolder } from '../test-helpers/folders';
 import { theNameReads, thePauseBeforeReading } from './start-a-project';
 

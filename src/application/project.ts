@@ -22,8 +22,8 @@ import {
   type PieceState,
   type WriteChange,
 } from './folder-writer';
-import type { HeldProject, ProjectFolder, ProjectsFolder, StartedProject } from './projects-folder';
-import { restoredFrom, unheldIn, type Rehomed } from './restore/restore';
+import type { ProjectFolder, StartedProject } from '../ports/projects-folder';
+import { restoredFrom, unheldIn, type HeldProject, type Rehomed } from './restore/restore';
 import { inTime, realTimer, type Timer } from './timer/timer';
 
 export interface FacetView {
@@ -49,6 +49,11 @@ export interface ChangedPiece {
   readonly usable: boolean;
 }
 
+export interface WriteListener {
+  readonly failed: () => void;
+  readonly wroteAgain: () => void;
+}
+
 export interface OpenProject {
   readonly title: string;
   readonly folderName: string;
@@ -67,7 +72,7 @@ export interface OpenProject {
   readonly useTheFiles: (pieceId: string, label: string) => Promise<string | undefined>;
   readonly connect: (folder: ProjectFolder) => void;
   readonly reconnect: (folder: ProjectFolder) => void;
-  readonly watchFailedWrites: (listener: () => void) => void;
+  readonly watchWrites: (listener: WriteListener) => void;
   readonly leave: () => Promise<void>;
 }
 
@@ -80,7 +85,7 @@ interface Opened {
   readonly settling: Map<string, Promise<string | undefined>>;
   readonly watching: Map<() => void, () => void>;
   writing?: FolderWriter;
-  readonly failedWrites: Set<() => void>;
+  readonly writeListeners: Set<WriteListener>;
   project: Project;
   left: boolean;
 }
@@ -302,7 +307,10 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
     },
     timer: opened.timer,
     couldNotWrite: () => {
-      for (const listener of opened.failedWrites) listener();
+      for (const listener of opened.writeListeners) listener.failed();
+    },
+    wroteAgain: () => {
+      for (const listener of opened.writeListeners) listener.wroteAgain();
     },
   });
   opened.writing = writing;
@@ -318,6 +326,7 @@ const reconnecting = (opened: Opened, folder: ProjectFolder): void => {
   opened.writing?.stop();
   opened.writing = undefined;
   connecting(opened, folder);
+  for (const listener of opened.watching.keys()) listener();
 };
 
 const everythingSettled = async (opened: Opened): Promise<void> => {
@@ -378,8 +387,8 @@ const projectOf = (opened: Opened): OpenProject => ({
   useTheFiles: (pieceId, label) => settle(opened, pieceId, 'file', label),
   connect: (folder) => connecting(opened, folder),
   reconnect: (folder) => reconnecting(opened, folder),
-  watchFailedWrites: (listener) => {
-    opened.failedWrites.add(listener);
+  watchWrites: (listener) => {
+    opened.writeListeners.add(listener);
   },
   leave: () => leaving(opened),
 });
@@ -397,7 +406,7 @@ const openedWith = (
   timer,
   settling: new Map(),
   watching: new Map(),
-  failedWrites: new Set(),
+  writeListeners: new Set(),
   project,
   left: false,
 });
@@ -452,10 +461,15 @@ export const openFromItsFolder = async (
   return { opened, folder: held.name, unopened: restored.unopened, rehomed: restored.rehomed };
 };
 
+interface ProjectFolders {
+  folderFor(name: string, project: Project): Promise<ProjectFolder | undefined>;
+  open(name: string): Promise<HeldProject | undefined>;
+}
+
 export interface TheBrowsersCopy {
   readonly opened: OpenProject;
   readonly connect: (
-    projects: ProjectsFolder,
+    projects: ProjectFolders,
     copyLabels: readonly string[],
   ) => Promise<readonly string[] | 'not-found'>;
 }

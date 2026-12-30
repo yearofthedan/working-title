@@ -9,6 +9,7 @@ import {
   type PieceDefinition,
   type Project,
 } from '../../domain/project';
+import type { ProjectFolder } from '../../ports/projects-folder';
 import { pieceRead, type PieceHeader } from '../../ports/piece-file';
 
 export interface FolderFile {
@@ -23,6 +24,10 @@ export interface FolderContents {
   readonly method: string;
   readonly version: number | undefined;
   readonly files: readonly FolderFile[];
+}
+
+export interface HeldProject extends FolderContents {
+  readonly folder: ProjectFolder;
 }
 
 export interface Rehomed {

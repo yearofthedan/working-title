@@ -18,6 +18,18 @@ import { seededOverAFolder, seededWith, type Seeded } from './test-helpers/seed'
 let stopTheProject = (): void => undefined;
 let mounted: ProjectScreen | undefined;
 
+interface Reported {
+  readonly ids: readonly string[];
+  readonly names: readonly string[];
+  readonly compare: (pieceId: string) => void;
+}
+
+let reported: Reported = { ids: [], names: [], compare: () => undefined };
+
+export const theChangesReported = (): readonly string[] => reported.names;
+
+export const comparesTheFirstChange = (): void => reported.compare(reported.ids[0]!);
+
 const mountTheProject = async (
   open: () => Promise<OpenProject>,
   width = 1440,
@@ -30,7 +42,13 @@ const mountTheProject = async (
   await afterOpening?.(opened);
   const screen = renderProject(main, opened, {
     showHeading: (element) => main.before(element),
-    showChanges: (element) => main.before(element),
+    showChanges: (changes, compare) => {
+      reported = {
+        ids: changes.map(({ id }) => id),
+        names: changes.map(({ name }) => name),
+        compare,
+      };
+    },
     leave: () => undefined,
   });
   mounted = screen;

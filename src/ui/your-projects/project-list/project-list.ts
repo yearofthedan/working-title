@@ -1,4 +1,4 @@
-import type { ListedProject } from '../../../application/projects-folder';
+import type { ListedProject } from '../../../application/projects-folder/projects-folder';
 import { strings } from '../../strings/strings';
 
 export const shownProjects = (projects: readonly ListedProject[]): readonly ListedProject[] =>

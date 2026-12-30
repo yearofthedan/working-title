@@ -1,29 +1,38 @@
 import { html } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 
-export type Notice = 'missingFolder' | 'notConnected' | 'changes' | 'leftOut' | 'newVersion';
+const mostUrgentFirst = [
+  'missingFolder',
+  'notConnected',
+  'changes',
+  'leftOut',
+  'newVersion',
+] as const;
+
+export type Notice = (typeof mostUrgentFirst)[number];
 
 export interface Banner {
   readonly element: HTMLElement;
-  show(notice: Notice, content: HTMLElement | undefined): void;
+  readonly show: (notice: Notice, content: HTMLElement | undefined) => void;
 }
 
 export const renderBanner = (): Banner => {
-  const element = rootOf(
-    html`<div class="banner">
-      <div data-notice="missingFolder"></div>
-      <div data-notice="notConnected"></div>
-      <div data-notice="changes"></div>
-      <div data-notice="leftOut"></div>
-      <div data-notice="newVersion"></div>
-    </div>`,
-    HTMLDivElement,
-  );
+  const element = rootOf(html`<div class="banner"></div>`, HTMLDivElement);
+  const shown = new Map<Notice, HTMLElement>();
   return {
     element,
     show: (notice, content) => {
-      const slot = element.querySelector(`[data-notice="${notice}"]`)!;
-      slot.replaceChildren(...(content === undefined ? [] : [content]));
+      const before = shown.get(notice);
+      if (before === content) return;
+      before?.remove();
+      shown.delete(notice);
+      if (content === undefined) return;
+      const next = mostUrgentFirst
+        .slice(mostUrgentFirst.indexOf(notice) + 1)
+        .map((less) => shown.get(less))
+        .find((one) => one?.isConnected === true);
+      element.insertBefore(content, next ?? null);
+      shown.set(notice, content);
     },
   };
 };

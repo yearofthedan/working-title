@@ -2,7 +2,7 @@ import type {
   ListedProject,
   ProjectsFolder,
   StartedProject,
-} from '../../../application/projects-folder';
+} from '../../../application/projects-folder/projects-folder';
 import { aProjectsFolder } from './test-helpers/folders';
 import { root } from '../../test-helpers/staging';
 import { renderProjectList } from './project-list.dom';

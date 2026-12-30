@@ -3,7 +3,7 @@ import type {
   ProjectsFolder,
   StartedProject,
   TheBrowsersProjects,
-} from '../../../application/projects-folder';
+} from '../../../application/projects-folder/projects-folder';
 import { errorIcon } from '../../icons/error.dom';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';

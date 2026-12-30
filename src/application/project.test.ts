@@ -15,7 +15,12 @@ import {
   startProject,
   type OpenProject,
 } from './project';
-import type { HeldProject, ProjectFolder, ProjectsFolder, StartedProject } from './projects-folder';
+import type {
+  ProjectFolder,
+  ProjectsFolder,
+  StartedProject,
+} from './projects-folder/projects-folder';
+import type { HeldProject } from './restore/restore';
 
 const aFolder: ProjectFolder = {
   write: async () => '',
@@ -599,11 +604,37 @@ describe('connecting a folder to an open project', () => {
       timer,
     );
     const told = vi.fn();
-    opened.watchFailedWrites(told);
+    opened.watchWrites({ failed: told, wroteAgain: () => undefined });
 
     timer.advance(2000);
 
     await vi.waitFor(() => expect(told).toHaveBeenCalled());
+  });
+
+  it('tells whoever watches once a write that failed has gone through', async () => {
+    const timer = aFakeTimer();
+    let gone = true;
+    const folder = aFakeFolder(timer, () =>
+      gone ? Promise.reject(new Error('the folder is gone')) : undefined,
+    );
+    const opened = await openingTheKept(
+      toyMethod,
+      storeOf(twoItems()),
+      ids(),
+      folder.folder,
+      timer,
+    );
+    const failed = vi.fn();
+    const wroteAgain = vi.fn();
+    opened.watchWrites({ failed, wroteAgain });
+    timer.advance(2000);
+    await vi.waitFor(() => expect(failed).toHaveBeenCalled());
+    expect(wroteAgain).not.toHaveBeenCalled();
+
+    gone = false;
+    timer.advance(2000);
+
+    await vi.waitFor(() => expect(wroteAgain).toHaveBeenCalled());
   });
 
   it('keeps writing into the first folder where a second is connected', async () => {
@@ -1231,6 +1262,18 @@ describe('a piece’s file changed outside the app', () => {
 
     expect(opened.changes().map(({ id }) => id)).toEqual(['id-2']);
     expect(told).toBe(0);
+  });
+
+  it('tells a listener that the changes are gone once reconnected to a folder without them', async () => {
+    const { timer, opened } = await aChangedFileFoundOnOpen();
+    let held = opened.changes().length;
+    opened.watchChanges(() => {
+      held = opened.changes().length;
+    });
+
+    opened.reconnect(aFakeFolder(timer).folder);
+
+    expect(held).toBe(0);
   });
 
   it('tells a listener when the changed piece settles, and stops when it is asked to', async () => {

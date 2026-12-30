@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { folderOf, type StartedProject } from '../../../../application/projects-folder';
+import {
+  folderOf,
+  type StartedProject,
+} from '../../../../application/projects-folder/projects-folder';
 import {
   aChosenFolderAt,
   anEmptyFolderNamed,

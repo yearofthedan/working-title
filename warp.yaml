@@ -26,6 +26,10 @@ project:
           description: Starting, opening and changing a project, and keeping its folder up to date
           files: '*.ts'
           dependencies: [domain, ports, restore, timer]
+        projectsFolder:
+          description: The folder the writer keeps their projects in, as they choose it, reconnect it and list it
+          dir: projects-folder
+          dependencies: [domain, ports, restore, timer]
         timer:
           description: Waiting for a while, and giving up on work that takes too long
           dir: timer

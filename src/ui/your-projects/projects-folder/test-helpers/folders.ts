@@ -1,4 +1,4 @@
-import { folderChooser } from '../../../../application/projects-folder';
+import { folderChooser } from '../../../../application/projects-folder/projects-folder';
 import { fileSystemFolders, type DirectoryPicker } from '../../../../adapters/file-system-folders';
 import { snowflakeExtended } from '../../../../methods/snowflake-extended';
 

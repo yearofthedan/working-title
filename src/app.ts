@@ -19,13 +19,14 @@ import {
   keptProjectsFolder,
   type KeptProjectsFolder,
   type ProjectsFolder,
-} from './application/projects-folder';
+} from './application/projects-folder/projects-folder';
 import { realTimer, type Timer } from './application/timer/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
 import type { HeldFolder } from './ports/projects-folder';
 import type { ProjectStore } from './ports/project-store';
 import { renderBanner, type Notice } from './ui/banner/banner.dom';
+import { renderChangedFiles } from './ui/changed-files/changed-files.dom';
 import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
 import { renderMissingFolder } from './ui/missing-folder/missing-folder.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
@@ -61,9 +62,9 @@ const keepingTheChosenFolder = (
   };
 };
 
-type NotFound = (projectsFolder: string) => void;
+type NotFound = (projectsFolder: string, of: OpenProject) => void;
 
-interface UnderTheHeading {
+interface FolderNotices {
   readonly notConnected?: HTMLElement | undefined;
   readonly leftOut?: HTMLElement | undefined;
   readonly notFoundIn?: string | undefined;
@@ -73,7 +74,7 @@ const folderConnectionFor = (
   held: HeldFolder,
   opened: OpenProject,
   notFound: NotFound,
-): UnderTheHeading => {
+): FolderNotices => {
   if (held.kind === 'not-found') return { notFoundIn: held.projectsFolder };
   if (held.kind === 'refused') {
     return {
@@ -92,7 +93,7 @@ const folderConnectionFor = (
       reconnect: async () => {
         const answer = await held.reconnect();
         if (answer.kind === 'connected') opened.connect(answer.folder);
-        if (answer.kind === 'not-found') notFound(held.projectsFolder);
+        if (answer.kind === 'not-found') notFound(held.projectsFolder, opened);
         return answer.kind;
       },
     }),
@@ -104,7 +105,7 @@ const openTheStoredProject = async (
   handles: FolderHandles,
   timer: Timer,
   notFound: NotFound,
-): Promise<{ readonly opened: OpenProject; readonly under: UnderTheHeading } | undefined> => {
+): Promise<{ readonly opened: OpenProject; readonly under: FolderNotices } | undefined> => {
   const stored = await store.load();
   if (stored === undefined) return undefined;
   const held = await heldProjectFolder(handles, stored);
@@ -116,6 +117,7 @@ const openTheStoredProject = async (
 const watchingForTheFolder = (
   handles: FolderHandles,
   opened: OpenProject,
+  onScreen: () => boolean,
   show: Frame['showNotice'],
   looking: (work: Promise<void>) => void,
 ): NotFound => {
@@ -126,14 +128,19 @@ const watchingForTheFolder = (
       method: snowflakeExtended.name,
       folder: opened.folderName,
     });
-  const retry = async (): Promise<void> => {
-    const held = await look();
-    if (held.kind !== 'connected') return;
-    opened.reconnect(held.folder);
+  const found = (): void => {
+    if (!shown || !onScreen()) return;
     shown = false;
     show('missingFolder', undefined);
   };
-  const notFound: NotFound = (projectsFolder) => {
+  const retry = async (): Promise<void> => {
+    const held = await look();
+    if (held.kind !== 'connected' || !onScreen()) return;
+    opened.reconnect(held.folder);
+    found();
+  };
+  const notFound: NotFound = (projectsFolder, of) => {
+    if (of !== opened || !onScreen()) return;
     shown = true;
     show(
       'missingFolder',
@@ -144,11 +151,17 @@ const watchingForTheFolder = (
       }),
     );
   };
-  opened.watchFailedWrites(() => {
-    if (shown) return;
-    void look().then((held) => {
-      if (held.kind === 'not-found') notFound(held.projectsFolder);
-    });
+  opened.watchWrites({
+    failed: () => {
+      if (shown) return;
+      // shortcut: a kept folder that cannot be read leaves the writer untold; upgrade when the app has words for that.
+      void look()
+        .then((held) => {
+          if (held.kind === 'not-found') notFound(held.projectsFolder, opened);
+        })
+        .catch(() => undefined);
+    },
+    wroteAgain: found,
   });
   return notFound;
 };
@@ -202,18 +215,26 @@ const fadingAfterTheFirst = (): ChangeOfScreen => {
 
 interface OpenedFromTheList {
   readonly opened: OpenProject;
-  readonly underTheHeading: () => Promise<UnderTheHeading>;
+  readonly folderNotices: () => Promise<FolderNotices>;
 }
 
 const copyLabels = Object.values(strings.changedFile.labels);
 
 const connectingItsFolder = async (
+  handles: FolderHandles,
   copy: TheBrowsersCopy,
   folder: ProjectsFolder,
   name: string,
-): Promise<UnderTheHeading> => {
+): Promise<FolderNotices> => {
   const found = await copy.connect(folder, copyLabels);
-  if (found === 'not-found') return { notFoundIn: folder.name };
+  if (found === 'not-found') {
+    const held = await heldProjectFolder(handles, {
+      title: copy.opened.title,
+      method: snowflakeExtended.name,
+      folder: name,
+    });
+    return held.kind === 'not-found' ? { notFoundIn: folder.name } : {};
+  }
   return { leftOut: renderOpenedFromTheFolder(copy.opened.title, name, found, []) };
 };
 
@@ -227,7 +248,7 @@ const openWithoutTheFolder = async (
   await store.show(name);
   const opening = await openTheStoredProject(store, handles, timer, notFound);
   if (opening === undefined) return undefined;
-  return { opened: opening.opened, underTheHeading: async () => opening.under };
+  return { opened: opening.opened, folderNotices: async () => opening.under };
 };
 
 const openFromTheList = async (
@@ -241,7 +262,10 @@ const openFromTheList = async (
   if (folder === undefined) return openWithoutTheFolder(store, handles, timer, name, notFound);
   const copy = await openTheBrowsersCopy(snowflakeExtended, store, name, undefined, timer);
   if (copy !== undefined) {
-    return { opened: copy.opened, underTheHeading: () => connectingItsFolder(copy, folder, name) };
+    return {
+      opened: copy.opened,
+      folderNotices: () => connectingItsFolder(handles, copy, folder, name),
+    };
   }
   const held = await folder.open(name);
   if (held === undefined) return undefined;
@@ -257,7 +281,7 @@ const openFromTheList = async (
   const { opened, unopened, rehomed } = restored;
   return {
     opened,
-    underTheHeading: async () => ({
+    folderNotices: async () => ({
       leftOut: renderOpenedFromTheFolder(opened.title, restored.folder, unopened, rehomed),
     }),
   };
@@ -292,10 +316,12 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     let leaving = false;
     let screen: ProjectScreen | undefined;
     await show(async () => {
+      const changedFiles = renderChangedFiles();
+      frame.showNotice('changes', changedFiles.element);
       screen = renderProject(main, opened, {
         enterTheCurrentPiece: entered,
         showHeading: frame.placeHeading,
-        showChanges: (element) => frame.showNotice('changes', element),
+        showChanges: changedFiles.show,
         leave: () => {
           if (leaving) return;
           leaving = true;
@@ -306,23 +332,29 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         },
       });
       app = screen;
-      notFound = watchingForTheFolder(handles, opened, frame.showNotice, (work) => {
-        connecting = work;
-      });
+      notFound = watchingForTheFolder(
+        handles,
+        opened,
+        () => app === screen,
+        frame.showNotice,
+        (work) => {
+          connecting = work;
+        },
+      );
       await screen.drawn;
     });
     return screen;
   };
 
-  const showTheLineOn = async (
+  const showTheFolderNoticesOn = async (
     screen: ProjectScreen | undefined,
-    underTheHeading: OpenedFromTheList['underTheHeading'],
+    { opened, folderNotices }: OpenedFromTheList,
   ): Promise<void> => {
-    const { notConnected, leftOut, notFoundIn } = await underTheHeading();
+    const { notConnected, leftOut, notFoundIn } = await folderNotices();
     if (app !== screen) return;
     frame.showNotice('notConnected', notConnected);
     frame.showNotice('leftOut', leftOut);
-    if (notFoundIn !== undefined) notFound(notFoundIn);
+    if (notFoundIn !== undefined) notFound(notFoundIn, opened);
   };
 
   const namesKept = async (): Promise<readonly string[]> =>
@@ -347,13 +379,13 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         await showTheProject(opened, true);
       },
       open: async (folder, { name }) => {
-        const found = await openFromTheList(store, handles, timer, folder, name, (where) =>
-          notFound(where),
+        const found = await openFromTheList(store, handles, timer, folder, name, (where, of) =>
+          notFound(where, of),
         );
         if (found === undefined) return false;
         const shown = showTheProject(found.opened);
         connecting = shown.then(
-          (screen) => showTheLineOn(screen, found.underTheHeading),
+          (screen) => showTheFolderNoticesOn(screen, found),
           () => undefined,
         );
         await shown;
@@ -388,12 +420,17 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
 
   frame.placeHeading(yourProjectsIn({ kind: 'missing' }).heading);
 
-  const opening = await openTheStoredProject(store, handles, timer, (where) => notFound(where));
+  const opening = await openTheStoredProject(store, handles, timer, (where, of) =>
+    notFound(where, of),
+  );
   if (opening === undefined) {
     await showYourProjects(await theProjectsFolderKept());
   } else {
     const screen = await showTheProject(opening.opened);
-    await showTheLineOn(screen, async () => opening.under);
+    await showTheFolderNoticesOn(screen, {
+      opened: opening.opened,
+      folderNotices: async () => opening.under,
+    });
   }
 
   return {

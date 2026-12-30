@@ -16,6 +16,8 @@ import {
   projectScenarioSteps,
   projectWith,
   type OverAFolder,
+  comparesTheFirstChange,
+  theChangesReported,
 } from './project.harness';
 import type { FakeFolder } from '../../test-helpers/folders/fake-folder';
 import {
@@ -363,7 +365,7 @@ const theChoices: ReadonlyArray<{
 ];
 
 describe('a piece’s file changed outside the app', () => {
-  it('names the changed piece in the notice, and shows the file in the panel the card opens', async () => {
+  it('reports the changed piece, and shows the file in the panel the card opens', async () => {
     const { stage, writer, folder, settle } = aProjectWithTwoBeats();
     await stage.fresh();
     await settle();
@@ -372,9 +374,7 @@ describe('a piece’s file changed outside the app', () => {
     await writer.types('Maren hides the log', { piece: 'Beat 1', facet: 'One-sentence summary' });
     await settle();
 
-    await expect
-      .element(theHeading().changes)
-      .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
+    await expect.poll(theChangesReported).toEqual(['Beat 1']);
 
     await writer.clicksOpenBesideOn('Beat 1');
     await settled();
@@ -397,9 +397,7 @@ describe('a piece’s file changed outside the app', () => {
     await writer.clicks('Beat 1');
     await settled();
 
-    await expect
-      .element(theHeading().changes)
-      .toHaveTextContent('2 files in your folder have changed. Compare');
+    await expect.poll(theChangesReported).toEqual(['Beat 1', 'Beat 2']);
 
     await writer.clicksOpenBesideOn('Beat 1');
     await settled();
@@ -409,9 +407,7 @@ describe('a piece’s file changed outside the app', () => {
       .toHaveTextContent('The other version is saved as “Beat 1 (from the folder).md”.');
     await settle();
 
-    await expect
-      .element(theHeading().changes)
-      .toHaveTextContent('Beat 2’s file in your folder has changed. Compare');
+    await expect.poll(theChangesReported).toEqual(['Beat 2']);
     expect(folder.files.get('beat/Beat 1.md')).toContain('Maren hides the log');
     expect(folder.files.get('beat/Beat 1 (from the folder).md')).toContain('Maren burns the log');
   });
@@ -426,7 +422,7 @@ describe('a piece’s file changed outside the app', () => {
     await writer.clicksOpenBesideOn('Beat 1');
     await settled();
 
-    await writer.compares();
+    comparesTheFirstChange();
     await settled();
 
     await expect.element(thePanelOn('Beat 1').panel).toBeVisible();
@@ -461,9 +457,7 @@ describe('a piece’s file changed outside the app', () => {
     await stage.reopen();
     await settle();
 
-    await expect
-      .element(theHeading().changes)
-      .toHaveTextContent('Beat 1’s file in your folder has changed. Compare');
+    await expect.poll(theChangesReported).toEqual(['Beat 1']);
   });
 
   it('shows only the copy the other version was saved as, once the panel is opened again', async () => {
@@ -628,7 +622,7 @@ describe('a piece’s file changed outside the app', () => {
     await settled();
     await writer.choosesToKeepMine();
 
-    await writer.compares();
+    comparesTheFirstChange();
     await settled();
     copy.release();
     await settle();

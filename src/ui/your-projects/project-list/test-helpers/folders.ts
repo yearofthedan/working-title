@@ -1,5 +1,8 @@
 import { untitledProjectTitle } from '../../../../domain/folder-name';
-import type { ProjectFolder, ProjectsFolder } from '../../../../application/projects-folder';
+import type {
+  ProjectFolder,
+  ProjectsFolder,
+} from '../../../../application/projects-folder/projects-folder';
 import { theProjectsFolderName } from '../../../test-helpers/folders';
 
 export const aProjectFolder: ProjectFolder = {

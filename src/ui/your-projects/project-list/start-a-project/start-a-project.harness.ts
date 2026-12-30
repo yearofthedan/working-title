@@ -1,4 +1,7 @@
-import type { ProjectsFolder, StartedProject } from '../../../../application/projects-folder';
+import type {
+  ProjectsFolder,
+  StartedProject,
+} from '../../../../application/projects-folder/projects-folder';
 import { aProjectsFolder } from '../test-helpers/folders';
 import { root } from '../../../test-helpers/staging';
 import { renderStartAProject } from './start-a-project.dom';

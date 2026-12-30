@@ -4,7 +4,7 @@ import type {
   ListedProject,
   ProjectsFolder,
   StartedProject,
-} from '../../application/projects-folder';
+} from '../../application/projects-folder/projects-folder';
 import { html } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
