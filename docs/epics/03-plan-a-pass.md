@@ -31,7 +31,7 @@ A writer can plan a whole pass of their story with the method leading the way. E
 - Tags the story offers its beats, each with its guidance. A beat may carry any of them, or none.
 - Characters: creating them, working through their stages, and seeing them on the graph.
 - The stage each piece has reached, such as Sentence or Page, named on its card.
-- A card whose piece has a page or prose always shows the icon that opens the panel, not only under the pointer or with focus.
+- The icon that opens the panel, always shown on a card whose piece has a page or prose.
 
 ## Is not
 
@@ -40,11 +40,10 @@ A writer can plan a whole pass of their story with the method leading the way. E
 - A scene's characters shown alongside it, even though context is shown (epic 7).
 - "Draft here" as a move, even though moves are offered (epic 5).
 - Moves that come from links, such as "this character has no description yet" (after v1).
-- Whether a stage is done, even though the card names the stage.
 - Changing the stages or their guidance, even though they are data (deferred with modify the flow).
 
 ## Risks to resolve
 
 - **Guidance that helps rather than nags.** What each stage says, and how much room it takes. The same holds for a tag's guidance on a beat, and for a tag offer the writer dismissed: whether it stays gone. At stake: wording the writer learns to skip is noise on every screen, and too little leaves them facing a blank box.
 - **Splitting a facet into children.** How a split part shows inside the parent's facet. How the writer picks the text to split, whether one part per sentence is offered, and whether a tag is offered during the split. What an edit, a paste or the caret does at a part's edge, and one undo across both places a part shows. Where a child added from the graph puts its part. At stake: if the paragraph and its beats ever disagree, the writer stops trusting both and keeps the beats by hand.
-- **Characters on the graph.** Where pieces outside the story tree sit. One idea is a band under the tree. At stake: the graph must stay readable and instant with them, without the cast crowding the story, and leave room for places, which follow in epic 4.
+- **Characters on the graph.** Where pieces outside the story tree sit. At stake: the graph must stay readable and instant with them, without the cast crowding the story, and leave room for places, which follow in epic 4.
