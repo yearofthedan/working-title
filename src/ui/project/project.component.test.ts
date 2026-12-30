@@ -274,6 +274,21 @@ describe('opening a piece beside the graph', () => {
     await expect.element(theCard('The story').actions.openBeside).not.toBeInTheDocument();
   });
 
+  it('keeps a row faded when the current piece moves after the pointer has left the graph', async () => {
+    const { stage, writer } = projectWith(
+      aProject(story(beat(scene()), beat(), beat(), beat(), beat())),
+    );
+    await stage.fresh();
+    await writer.clicks('Beat 1');
+    await writer.hovers('Scene 1');
+
+    await writer.clicksThePathTo('The story');
+    await settled();
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect.element(theCard('Beat 5').card).toHaveStyle({ opacity: '0.5' });
+  });
+
   it('keeps a scene open beside the graph while the focus moves off it', async () => {
     const { stage, writer, sees } = projectWith(aProject(story(beat(scene()))));
     await stage.fresh();

@@ -659,6 +659,8 @@ describe('scrolling a row', () => {
 
   it('fades cards further from the left line, and lifts the row the pointer is on', async () => {
     const { writer } = await eightScenesUnderTheBeat();
+    await writer.hovers('Beat 1');
+    await settled();
 
     expect(opacityOf('Scene 1')).toBe(1);
     expect(opacityOf('Scene 2')).toBeLessThan(1);
@@ -667,6 +669,73 @@ describe('scrolling a row', () => {
     await writer.hovers('Scene 2');
     await settled();
 
+    expect(opacityOf('Scene 4')).toBe(1);
+  });
+
+  it('scrolls a row past the card that has the focus', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await settled();
+
+    await writer.scrollsTheRowSideways('Scene 8', -10_000);
+
+    await expect.poll(() => scenesLeft('Scene 1')).toBeCloseTo(32, 0);
+  });
+
+  it('starts a scroll from where the focus has brought the row', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await settled();
+
+    await writer.scrollsTheRowSideways('Scene 8', 1);
+
+    await expect.poll(() => scenesLeft('Scene 3')).toBeCloseTo(32, 0);
+  });
+
+  it('drags a row past the card that has the focus', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 1');
+    await settled();
+
+    await writer.dragsTheRow('Scene 3', 'Scene 2');
+    await settled();
+
+    expect(scenesLeft('Scene 2')).toBeCloseTo(32, 0);
+  });
+
+  it('brings a card into view when the keyboard reaches it in a scrolled row', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.scrollsTheRowSideways('Scene 1', 10_000);
+    await expect.poll(() => scenesLeft('Scene 8')).toBeCloseTo(32, 0);
+
+    await writer.presses('Tab');
+    await settled();
+
+    await expect.element(graph.card('card', 'Scene 1').nameButton).toHaveFocus();
+    expect(inMain(graph.card('card', 'Scene 1').card)).toBe(true);
+  });
+
+  it('keeps a card the keyboard reaches in view when the row was still being scrolled', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.presses('Tab');
+    await writer.scrollsTheRowSideways('Scene 1', 1);
+
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await expect.element(graph.scrolling).not.toBeInTheDocument();
+    await settled();
+
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(true);
+  });
+
+  it('lifts the row under a resting pointer after the current piece moves', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.hovers('Scene 2');
+
+    await writer.moves('↑');
+    await writer.moves('↓');
+    await settled();
+
+    await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
     expect(opacityOf('Scene 4')).toBe(1);
   });
 });

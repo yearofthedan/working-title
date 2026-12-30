@@ -67,6 +67,7 @@ export const holdsTheFocus = (part: Locator): boolean =>
 
 export const theGraph = () => ({
   pane: browser.page.getByRole('main'),
+  scrolling: browser.page.getByElement('.graph.scrolling'),
   look: (look: Drawing): Locator => looks[look](),
   card: (look: Drawing, name: string) =>
     partsOf(
