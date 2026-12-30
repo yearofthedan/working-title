@@ -10,7 +10,7 @@ const refuses = (): never => {
   throw new Error('this browser keeps no storage');
 };
 
-describe('preferences that cannot be read', () => {
+describe('preferences the browser cannot read or keep', () => {
   it.each([
     { kept: 'text that is not JSON', text: '{"helpShown":' },
     { kept: 'null', text: 'null' },
@@ -32,7 +32,7 @@ describe('preferences that cannot be read', () => {
     });
   });
 
-  it('stop no caller that saves where the browser refuses to write', () => {
+  it('do not throw when the browser refuses to write', () => {
     const full = localStoragePreferences(() => ({ getItem: () => null, setItem: refuses }));
 
     expect(() => full.save({ helpShown: false, footerFolded: true })).not.toThrow();

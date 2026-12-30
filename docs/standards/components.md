@@ -8,5 +8,6 @@
 - **A component never looks up, listens on or writes to an element outside its root.** It may read global state, such as focus (`document.activeElement`) and the viewport's size (`window.innerHeight`).
 - **A component's `*.dom.ts` exports one function, `render<Component>`, and types.**
 - **A component that measures itself is placed first, then asked to draw**, because it can measure only once its element is attached and its parent gives it a size. Its harness does the same.
+- **An action for the whole app goes in the footer, a piece's action on its card, and an action for the panel in the panel.**
 
 What would show these rules are wrong: a parent wrapping a component's element in a host of its own to place it, or a component that needs to know where it is placed to work.

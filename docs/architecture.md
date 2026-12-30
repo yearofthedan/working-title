@@ -23,11 +23,11 @@ Pieces, facets, links, chapters and the engine that runs a method, named in the 
 
 ### Ports
 
-What the application asks of storage: the **project store**, which keeps the browser's copy of each project and which one is on screen; the **projects folder**, which the writer chooses; the **folder handles**, which keep that folder's handle so the app can write in it again after a reload; and the **preferences**, which keep how the writer left the app: whether help is shown, and whether the footer is folded.
+What the application asks of storage: the **project store**, which keeps the browser's copy of each project and which one is on screen; the **projects folder**, which the writer chooses; the **folder handles**, which keep that folder's handle so the app can write in it again after a reload; and the **preferences**, which keep whether help is shown and whether the footer is folded.
 
 ### Adapters
 
-The **browser working copy** implements the project store: every change is saved there first, so typing never waits on a file. The **file system folders** adapter makes each project's folder in the projects folder and writes each change to it in the background, one Markdown file per piece, leaving a file the writer changed alone until they choose a version ([your folder](product/your-folder.md)). When the browser no longer lets the app write in the folder, or the folder names another project, the browser copy is the only one kept up to date until the writer reconnects the folder, which then catches up ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md), [record 12](adr/0012-which-format-holds-the-prose.md), [record 14](adr/0014-how-a-projects-folder-is-laid-out.md)). The **local storage preferences** keep those choices in the browser, and fall back to help shown and the footer open when the browser can't keep or read them.
+The **browser working copy** implements the project store: every change is saved there first, so typing never waits on a file. The **file system folders** adapter makes each project's folder in the projects folder and writes each change to it in the background, one Markdown file per piece, leaving a file the writer changed alone until they choose a version ([your folder](product/your-folder.md)). When the browser no longer lets the app write in the folder, or the folder names another project, the browser copy is the only one kept up to date until the writer reconnects the folder, which then catches up ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md), [record 12](adr/0012-which-format-holds-the-prose.md), [record 14](adr/0014-how-a-projects-folder-is-laid-out.md)). The **local storage preferences** adapter keeps the preferences in the browser's local storage.
 
 ## Outside the layers
 

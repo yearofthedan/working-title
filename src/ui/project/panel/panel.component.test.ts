@@ -279,7 +279,7 @@ describe('the panel mounted alone', () => {
     await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
   });
 
-  it('says nothing of what the fields ask for while help is hidden, in a panel opened again too', async () => {
+  it('hides what the fields ask for while help is hidden, and keeps it hidden when the panel is opened again', async () => {
     const panel = mountThePanel(aGuidedBeat);
     const { guidance, field } = thePanelOn('Beat 2');
     await writer.putsTheFocusIn(theSentence);
