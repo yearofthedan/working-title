@@ -5,6 +5,7 @@ import {
   nameOf,
   newProject,
   recorded,
+  type FacetDefinition,
   type Method,
   type Piece,
   type PieceDefinition,
@@ -30,6 +31,7 @@ export interface FacetView {
   readonly id: string;
   readonly label: string;
   readonly text: string;
+  readonly guidance?: string;
 }
 
 export interface PieceView {
@@ -98,15 +100,22 @@ const saveUnlessLeft = async (opened: Opened, project: Project): Promise<void> =
 const listed = (project: Project, method: Method): PieceView => {
   const definitions = definitionsOf(method);
 
+  const viewOf = (piece: Piece, { id, label, guidance }: FacetDefinition): FacetView => ({
+    id,
+    label,
+    text: piece.facets[id] ?? '',
+    ...(guidance === undefined ? {} : { guidance }),
+  });
+
   const listedUnder = (piece: Piece, definition: PieceDefinition, name: string): PieceView => ({
     id: piece.id,
     name,
     facets: definition.facets
       .filter(({ long }) => long !== true)
-      .map(({ id, label }) => ({ id, label, text: piece.facets[id] ?? '' })),
+      .map((facet) => viewOf(piece, facet)),
     longFacets: definition.facets
       .filter(({ long }) => long === true)
-      .map(({ id, label }) => ({ id, label, text: piece.facets[id] ?? '' })),
+      .map((facet) => viewOf(piece, facet)),
     ...(definition.plural === undefined ? {} : { plural: definition.plural }),
     ...(definition.childDefinition === undefined
       ? {}

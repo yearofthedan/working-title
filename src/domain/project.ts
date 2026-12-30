@@ -4,6 +4,7 @@ export interface FacetDefinition {
   readonly id: string;
   readonly label: string;
   readonly long?: boolean;
+  readonly guidance?: string;
 }
 
 export interface PieceDefinition {

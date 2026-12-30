@@ -132,6 +132,33 @@ describe('opening a project', () => {
     expect(item?.longFacets).toEqual([{ id: 'body', label: 'Body', text: '' }]);
   });
 
+  it('lists what a facet asks for, on the card and in the panel, and nothing for a facet whose definition does not say', async () => {
+    const guided: Method = {
+      ...toyMethod,
+      rootDefinition: {
+        id: 'root',
+        label: 'Root',
+        facets: [
+          { id: 'note', label: 'Note', guidance: 'Say it in a line.' },
+          { id: 'title', label: 'Title' },
+          { id: 'body', label: 'Body', long: true, guidance: 'Say it in a page.' },
+          { id: 'rest', label: 'Rest', long: true },
+        ],
+      },
+    };
+
+    const project = await openingTheKept(guided, storeOf(), ids());
+
+    expect(project.root.facets).toStrictEqual([
+      { id: 'note', label: 'Note', text: '', guidance: 'Say it in a line.' },
+      { id: 'title', label: 'Title', text: '' },
+    ]);
+    expect(project.root.longFacets).toStrictEqual([
+      { id: 'body', label: 'Body', text: '', guidance: 'Say it in a page.' },
+      { id: 'rest', label: 'Rest', text: '' },
+    ]);
+  });
+
   it('reads one piece of the project as it is now, holding the text typed since', async () => {
     const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const item2 = item2Of(project.root.children).id;
