@@ -110,6 +110,7 @@ const showHelpWhereTheFocusIs = (element: HTMLElement): void => {
   element.addEventListener('focusout', showUnlessPressed);
   element.addEventListener('pointerup', show);
   element.addEventListener('pointercancel', show);
+  element.addEventListener('dragend', show);
   element.addEventListener('pointerleave', (event) => {
     if (isPressed()) element.setPointerCapture(event.pointerId);
   });

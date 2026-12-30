@@ -18,6 +18,7 @@ import { panelWriterOn, type PanelWriter } from './panel.dsl';
 import {
   aGuidedBeat,
   mountThePanel,
+  placeAFieldBesideThePanel,
   placeTheGraphBesideThePanel,
   theAppClosesThePanel,
   theAppOpensThePanelAgain,
@@ -25,9 +26,10 @@ import {
   theAppShowsAChangedFile,
   theAppShowsHelp,
   theBeat,
+  theFieldBesideThePanel,
   theGraphBesideThePanel,
 } from './panel.harness';
-import { keysHeardOnThePage, thePanelOn } from './panel.page-object';
+import { keysHeardOnThePage, theFieldOutsideThePanel, thePanelOn } from './panel.page-object';
 import {
   bottomOf,
   caretOf,
@@ -110,6 +112,11 @@ She rows out before first light with the chart under a stone.
 The bell buoy rings, and there is no hand on the rope.
 She ties the knot her husband taught her and lets it down.
 The water takes the crate, and the harbour keeps its dead.`;
+
+const aGuidedBeatSaying = (sentence: string): PieceView => ({
+  ...aGuidedBeat,
+  facets: aGuidedBeat.facets.map((facet) => ({ ...facet, text: sentence })),
+});
 
 const holdingALongPage = (paragraph: string, page: string): PieceView => ({
   ...holding(theText, paragraph),
@@ -360,10 +367,7 @@ describe('the panel mounted alone', () => {
   );
 
   it('keeps the caret on the line pressed when the pointer moves a pixel before its release, in a field above the one with the focus', async () => {
-    mountThePanel({
-      ...aGuidedBeat,
-      facets: aGuidedBeat.facets.map((facet) => ({ ...facet, text: 'one\ntwo\nthree\nfour' })),
-    });
+    mountThePanel(aGuidedBeatSaying('one\ntwo\nthree\nfour'));
     await settled();
     const { panel, field, guidance } = thePanelOn('Beat 2');
     const sentence = field(theSentence);
@@ -384,6 +388,42 @@ describe('the panel mounted alone', () => {
     expect(caretOf(sentence)).toBe(8);
     await expect.element(guidance('Say it in a line.')).toBeVisible();
     await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('says what the field asks for that selected text was dragged into, and no longer what the field it came from asks for', async () => {
+    mountThePanel(aGuidedBeatSaying(longParagraph));
+    await settled();
+    const { field, guidance } = thePanelOn('Beat 2');
+
+    await writer.dragsTheTextOf(theSentence, thePage);
+
+    await expect.element(field(thePage)).toHaveFocus();
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+  });
+
+  it('stops saying what a field asks for once its text was dragged into a field outside the panel', async () => {
+    mountThePanel(aGuidedBeatSaying(longParagraph));
+    placeAFieldBesideThePanel('');
+    await settled();
+    const { guidance } = thePanelOn('Beat 2');
+
+    await writer.dragsTheTextOf(theSentence, theFieldBesideThePanel);
+
+    await expect.element(theFieldOutsideThePanel(theFieldBesideThePanel)).toHaveFocus();
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+  });
+
+  it('says what the field asks for that text from outside the panel was dragged into', async () => {
+    mountThePanel(aGuidedBeat);
+    placeAFieldBesideThePanel(longParagraph);
+    await settled();
+    const { field, guidance } = thePanelOn('Beat 2');
+
+    await writer.dragsTheTextOf(theFieldBesideThePanel, thePage);
+
+    await expect.element(field(thePage)).toHaveFocus();
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
   });
 
   it('says what the field pressed asks for once the pointer is released outside the panel', async () => {

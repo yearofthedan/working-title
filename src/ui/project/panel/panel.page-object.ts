@@ -17,6 +17,9 @@ export const thePanelOn = (name: string) => {
   };
 };
 
+export const theFieldOutsideThePanel = (label: string): Locator =>
+  browser.page.getByRole('textbox', { name: label, exact: true });
+
 export const keysHeardOnThePage = (): { readonly keys: readonly string[]; stop(): void } => {
   const keys: string[] = [];
   const listener = (event: KeyboardEvent): void => {

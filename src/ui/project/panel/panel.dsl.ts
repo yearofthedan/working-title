@@ -14,6 +14,7 @@ export interface PanelWriter extends ChangedFileWriter {
 export interface PanelWriterOn extends PanelWriter {
   scrollsToTheEnd(): Promise<void>;
   dragsFromTheField(label: string, at: DragPoints): Promise<void>;
+  dragsTheTextOf(label: string, onto: string): Promise<void>;
   dragsOutOfThePanelFrom(label: string, onto: Within): Promise<void>;
   dragsFromTheFileText(at: DragPoints): Promise<void>;
 }
@@ -42,6 +43,11 @@ export function panelWriterOn(driver: Driver, piece?: string): PanelWriter | Pan
     scrollsToTheEnd: () => driver.scrollToTheEnd('heading', piece, thePanel),
     dragsFromTheField: (label, at) =>
       driver.drag({ role: 'textbox', name: label, within: thePanel }, thePanel, at),
+    dragsTheTextOf: async (label, onto) => {
+      await driver.focus('textbox', label);
+      await driver.press('ControlOrMeta+a');
+      await driver.drag({ role: 'textbox', name: label }, { role: 'textbox', name: onto });
+    },
     dragsOutOfThePanelFrom: (label, onto) =>
       driver.drag({ role: 'textbox', name: label, within: thePanel }, onto),
     dragsFromTheFileText: (at) =>

@@ -57,6 +57,15 @@ export const placeTheGraphBesideThePanel = (): void => {
   document.body.append(graph);
 };
 
+export const theFieldBesideThePanel = 'Beside the panel';
+
+export const placeAFieldBesideThePanel = (text: string): void => {
+  const field = document.createElement('textarea');
+  field.setAttribute('aria-label', theFieldBesideThePanel);
+  field.value = text;
+  document.body.append(field);
+};
+
 export const theAppSetsAField = (panel: Panel, facetId: string, text: string): void => {
   panel.show(facetId, text);
 };
