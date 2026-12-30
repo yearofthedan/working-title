@@ -3,7 +3,7 @@
 **Audience:** anyone changing code or deciding where something new belongs.
 **Purpose:** what the system is, the principle its code is arranged by, and the quality targets every change is held to.
 
-working-title is a web app that runs entirely in the writer's desktop Chromium browser, with no server and no account ([record 1](adr/0001-whether-the-app-runs-a-server.md)). The writer chooses once where their projects are kept; each project is a folder there ([record 14](adr/0014-how-a-projects-folder-is-laid-out.md)) holding readable Markdown ([record 12](adr/0012-which-format-holds-the-prose.md)), and the app saves their work in browser storage as they type and writes it to the folder in the background ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md)). What the writer plans with (piece definitions, their facets, the stages of the method) comes from a method definition the app reads, not from code ([record 5](adr/0005-how-the-app-knows-the-writing-method.md)).
+working-title is a web app that runs entirely in the writer's desktop Chromium browser ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md)), with no server and no account ([record 1](adr/0001-whether-the-app-runs-a-server.md)). The writer chooses once where their projects are kept; each project is a folder there ([record 14](adr/0014-how-a-projects-folder-is-laid-out.md)) holding readable Markdown ([record 12](adr/0012-which-format-holds-the-prose.md)), and the app saves their work in browser storage as they type and writes it to the folder in the background ([record 11](adr/0011-which-copy-of-the-work-the-app-trusts.md)). What the writer plans with (piece definitions and their facets) comes from a method definition the app reads, not from code ([record 5](adr/0005-how-the-app-knows-the-writing-method.md)).
 
 Why each technical choice was made is in the [records](adr/README.md); terms are in the [ubiquitous language](domain/ubiquitous-language.md).
 
@@ -37,8 +37,8 @@ Design size is about 300 pieces and 2,000 links.
 
 | Attribute | What it guards against |
 | --- | --- |
-| Security of the development environment: integrity and resistance | A malicious release running, when it is installed, on the builder's machine or in CI, with that machine's credentials. The release cutoff and trust policy are in `pnpm-workspace.yaml`, and a dependency is added only through `./do add` |
-| Security of the development environment: confidentiality | A credential leaking, committed to the repository or read off the machine by an install script or an agent. Both run with the machine's credentials, which the app never holds |
+| Security of the development environment: integrity and resistance | A malicious release running with the machine's credentials when it is installed, on the builder's machine or in CI. The release cutoff and trust policy are in `pnpm-workspace.yaml`, and a dependency is added only through `./do add` |
+| Security of the development environment: confidentiality | A credential leaking, committed to the repository or read off the machine by an install script or an agent |
 | Security of the app: integrity | A compromised dependency shipping into the writer's tab, which holds their manuscript and their folder's permission. The runtime dependencies the tab loads are exact-pinned |
 | Modifiability | Moving storage, replacing the editor or changing the method forcing a change in the domain ([the layers](#the-layers), [record 5](adr/0005-how-the-app-knows-the-writing-method.md)) |
 | Testability | Behaviour that can only be checked in a browser, and tests that pass while the code is wrong ([testing](standards/testing.md), [record 13](adr/0013-where-knowledge-of-the-page-sits-in-test-code.md)) |
