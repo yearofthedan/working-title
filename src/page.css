@@ -308,7 +308,7 @@ main:has(.your-projects) {
     outline-offset: var(--space-1);
   }
 
-  /* shortcut: the transparent outline draws nothing until forced colours paint it, where the border colours below are lost; upgrade when the card is one box that can carry its own outline. */
+  /* shortcut: the focus edge is drawn on the legend and the facet, and forced colours drop it, so this outline stands in there; use one outline when the card is one box. */
   fieldset:focus {
     outline: 2px solid transparent;
   }

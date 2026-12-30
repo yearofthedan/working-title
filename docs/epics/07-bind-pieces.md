@@ -25,8 +25,7 @@ A writer can tie pieces together, such as who appears in a scene and where it is
 
 - Linking any two pieces by hand, and removing a link.
 - POV choosing a character from the cast, which links the scene to them.
-- A focused piece's links shown beside it, and drawn on the graph for that piece only.
-- Pieces linked to the focused piece, shown as cards.
+- A focused piece's links shown beside it as cards, and drawn on the graph for that piece only.
 - Adding a character or place from wherever you are, linked to the focused piece from the start, without leaving the prose.
 - A character or place added this way sits on the graph with the others from the start, like any other character or place.
 
