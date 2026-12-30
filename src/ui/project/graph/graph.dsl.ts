@@ -346,6 +346,8 @@ const aBeatWithTwoScenes = story(beat(scene(), scene()));
 export const graphSteps = (writer: Writer, sees: Sees): Record<string, StepAction> => ({
   'a new project': () => writer.opensANewProject(),
   'the writer opens the app': () => writer.opensANewProject(),
+  'the story\'s card reads "{text}"': () =>
+    reporting({ role: 'paragraph', within: { role: 'group', name: 'The story' } }),
   'the story is on screen': () => writer.startsFrom(aProject(story())),
   '{piece} is in focus': ({ piece }) => sees.focusIsOn(piece),
   'the writer types "{text}" as {piece}\'s {facet}': ({ text, piece, facet }) =>

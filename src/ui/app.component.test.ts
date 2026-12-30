@@ -44,7 +44,7 @@ import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
-import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
+import { aPageWithoutAMain, fading, moving } from './project/test-helpers/staging';
 
 describe('starting the app', () => {
   it('refuses a page with no main', async () => {
@@ -278,6 +278,23 @@ describe('hiding help', () => {
       await expect.element(place.guidance(theBeatsLine)).toBeVisible();
       await expect.element(place.field(theSentence)).toHaveAccessibleDescription(theBeatsLine);
     }
+  });
+
+  it.each([
+    { what: 'hiding help', before: [] },
+    { what: 'showing help', before: ['hidesHelp'] },
+  ] as const)('eases the cards to their new height on $what', async ({ before }) => {
+    const { stage, writer } = pageWith(aProject(story(beat())));
+    await stage.fresh();
+    for (const step of before) await writer[step]();
+    await settled();
+
+    await (before.length === 0 ? writer.hidesHelp() : writer.showsHelp());
+
+    const animations = moving().filter(
+      (animation) => animation.effect!.getComputedTiming().endTime! !== 0,
+    );
+    expect(animations.length).toBeGreaterThan(0);
   });
 
   it('leaves the cursor in the sentence the writer is typing', async () => {

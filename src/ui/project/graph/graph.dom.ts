@@ -691,7 +691,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     },
     showHelp: (shown) => {
       st.helpShown = shown;
-      pushAll(st);
+      if (st.cards.size > 0) place(st);
     },
     closedBeside: (pieceId) => {
       st.open = undefined;

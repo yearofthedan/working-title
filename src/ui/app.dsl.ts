@@ -253,6 +253,7 @@ export const appSteps = (
     Retry: () => writer.retriesTheFolder(),
     'Keep mine': () => writer.choosesToKeepMine(),
     'Use the file’s': () => writer.choosesToUseTheFile(),
+    'Hide help': () => writer.hidesHelp(),
   };
   const choosing = async (choice: string): Promise<void> => {
     const said = theWordsForTheButtons[choice];
@@ -377,6 +378,8 @@ export const appSteps = (
     'beat 2\'s one-sentence summary reads "{text}"': ({ text }) =>
       sees.readsOnTheCard('beat 2', 'one-sentence summary', text),
     'the writer pauses': () => staged.pauses(),
+    "the story's card shows no help": () => reporting({ role: 'group', name: 'The story' }),
+    'the footer reads "{button}"': ({ button }) => reporting({ role: 'button', name: button }),
     'the notification reads "{text}"': ({ text }) => sees.says(text),
     'the app says "{text}"': async ({ text }) => {
       await settleTheWriting();
