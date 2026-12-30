@@ -10,6 +10,8 @@ export const thePanelOn = (name: string) => {
     actions: {
       close: panel.getByRole('button', { name: 'Close', exact: true, includeHidden: true }),
     },
+    guidance: (line: string): Locator => panel.getByText(line, { exact: true }),
+    everyGuidance: panel.getByElement('.help'),
     field: (label: string): Locator => panel.getByLabelText(label, { exact: true }),
     changedFile: partsOfTheChangedFile(panel.getByElement('.changed-file')),
   };

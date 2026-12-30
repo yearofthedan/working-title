@@ -144,6 +144,7 @@ And the app offers "Keep mine" and no "Use the file’s"
   - text: One-sentence summary
   - textbox "One-sentence summary": Maren hides the log
   - text: Paragraph
+  - paragraph: "Grow the sentence: how it starts, what goes wrong, where it ends."
   - textbox "Paragraph"
   - text: Page
   - textbox "Page"

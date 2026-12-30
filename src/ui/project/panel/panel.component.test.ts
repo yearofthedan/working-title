@@ -13,10 +13,17 @@ import {
 import { settled } from '../../../test-helpers/drivers/driver';
 import { theViewport } from '../test-helpers/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
-import { panelWriterOn } from './panel.dsl';
-import { mountThePanel, theAppClosesThePanel, theAppSetsAField, theBeat } from './panel.harness';
+import { panelWriterOn, type PanelWriter } from './panel.dsl';
+import {
+  aGuidedBeat,
+  mountThePanel,
+  theAppClosesThePanel,
+  theAppSetsAField,
+  theAppShowsAChangedFile,
+  theBeat,
+} from './panel.harness';
 import { keysHeardOnThePage, thePanelOn } from './panel.page-object';
-import { caretOf, heightOf, widthOf } from '../test-helpers/measures';
+import { bottomOf, caretOf, heightOf, widthOf } from '../test-helpers/measures';
 
 const writer = panelWriterOn(vitestBrowserDriver(), theBeat.name);
 
@@ -219,6 +226,93 @@ describe('the panel mounted alone', () => {
 
     await expect.element(thePanelOn('Beat 2').field(theParagraph)).toHaveFocus();
   });
+
+  it('says what a field asks for while the focus is in it, and in no other field', async () => {
+    mountThePanel(aGuidedBeat);
+    const { guidance } = thePanelOn('Beat 2');
+
+    await writer.putsTheFocusIn(theSentence);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+
+    await writer.putsTheFocusIn(thePage);
+
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+
+    await writer.putsTheFocusOnClose();
+
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('describes each field by what it asks for, with the focus in it or not', async () => {
+    mountThePanel(aGuidedBeat);
+    const { field } = thePanelOn('Beat 2');
+
+    await writer.putsTheFocusIn(theSentence);
+
+    await expect.element(field(theSentence)).toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(field(thePage)).toHaveAccessibleDescription('Say it in a page.');
+  });
+
+  it('draws no line for a field that does not say what it asks for', async () => {
+    mountThePanel(aGuidedBeat);
+    const { everyGuidance, field } = thePanelOn('Beat 2');
+
+    expect(everyGuidance.elements().map((line) => line.textContent)).toEqual([
+      'Say it in a line.',
+      'Say it in a page.',
+    ]);
+    await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('fills the panel to its foot with the last field while its line shows', async () => {
+    mountThePanel(aGuidedBeat);
+    await settled();
+    const { panel, field, guidance } = thePanelOn('Beat 2');
+    const theGapBelow = 16;
+
+    await writer.putsTheFocusIn(thePage);
+
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+    expect(bottomOf(field(thePage).element())).toBeCloseTo(
+      bottomOf(panel.element()) - theGapBelow,
+      0,
+    );
+    expect(scrollHeightOf(panel.element())).toBeLessThanOrEqual(
+      heightOf(panel.element()) + onePixelOfRounding,
+    );
+  });
+
+  it.each([
+    { choice: 'mine', chosen: (as: PanelWriter) => as.choosesToKeepMine() },
+    { choice: 'file', chosen: (as: PanelWriter) => as.choosesToUseTheFile() },
+  ])(
+    'takes "$choice" for the changed file on one press, with the panel scrolled to its end and the focus in a field that says what it asks for',
+    async ({ choice, chosen }) => {
+      const { innerWidth, innerHeight } = window;
+      await theViewport(innerWidth, 800);
+      try {
+        const chosenThe: string[] = [];
+        const panel = mountThePanel(aGuidedBeat, {
+          choose: (_pieceId, which) => {
+            chosenThe.push(which);
+            return Promise.resolve('Beat 2 (from the folder).md');
+          },
+        });
+        theAppShowsAChangedFile(panel);
+        await writer.putsTheFocusIn(thePage);
+        await writer.scrollsToTheEnd();
+
+        await chosen(writer);
+
+        expect(chosenThe).toEqual([choice]);
+      } finally {
+        await theViewport(innerWidth, innerHeight);
+      }
+    },
+  );
 
   it('stands 560 px wide open, and takes no width at all when it is closed', async () => {
     const panel = mountThePanel();

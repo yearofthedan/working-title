@@ -43,14 +43,24 @@ const aFieldIn = (
   elaborate: OpenProject['elaborate'],
   fields: Map<string, HTMLTextAreaElement>,
   pieceId: string,
-  { id, label, text }: FacetView,
+  { id, label, text, guidance }: FacetView,
 ): HTMLElement => {
   const fieldId = `panel-${pieceId}-${id}`;
+  const helpId = `${fieldId}-help`;
+  const name = html`<label for=${fieldId}>${label}</label>`;
   const wrapper = rootOf(
-    html`<div class="facet">
-      <label for=${fieldId}>${label}</label>
-      <textarea id=${fieldId}></textarea>
-    </div>`,
+    guidance === undefined
+      ? html`<div class="facet">
+          ${name}
+          <textarea id=${fieldId}></textarea>
+        </div>`
+      : html`<div class="facet">
+          <div class="name-line">
+            ${name}
+            <p class="help" id=${helpId}>${guidance}</p>
+          </div>
+          <textarea id=${fieldId} aria-describedby=${helpId}></textarea>
+        </div>`,
     HTMLDivElement,
   );
   const input = wrapper.querySelector('textarea')!;

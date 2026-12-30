@@ -1,6 +1,7 @@
 import type { OpenProject, PieceView } from '../../../application/project/project';
 import { renderPanel, type Panel } from './panel.dom';
 import type { ChangedFileChoice } from './changed-file/changed-file.dom';
+import { aChangedFile } from './changed-file/changed-file.harness';
 
 export const theBeat: PieceView = {
   id: 'beat-2',
@@ -12,6 +13,22 @@ export const theBeat: PieceView = {
   ],
   children: [],
   childLabel: 'Scene',
+};
+
+export const aGuidedBeat: PieceView = {
+  ...theBeat,
+  facets: [
+    {
+      id: 'one-sentence-summary',
+      label: 'One-sentence summary',
+      text: '',
+      guidance: 'Say it in a line.',
+    },
+  ],
+  longFacets: [
+    { id: 'paragraph', label: 'Paragraph', text: '' },
+    { id: 'page', label: 'Page', text: '', guidance: 'Say it in a page.' },
+  ],
 };
 
 export interface PanelHooks {
@@ -37,4 +54,8 @@ export const theAppSetsAField = (panel: Panel, facetId: string, text: string): v
 
 export const theAppClosesThePanel = (panel: Panel): void => {
   panel.close();
+};
+
+export const theAppShowsAChangedFile = (panel: Panel): void => {
+  panel.showChange(aChangedFile.id, aChangedFile);
 };

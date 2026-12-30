@@ -10,6 +10,7 @@ Then beat 1 is open beside the graph, with its paragraph and then its page
   - heading "Beat 1" [level=2]
   - button "Close"
   - text: One-sentence summary
+  - paragraph: What changes in this part of the story, in one sentence.
   - textbox "One-sentence summary"
   - text: Paragraph
   - textbox "Paragraph"
@@ -78,6 +79,7 @@ Then beat 2's paragraph is open beside the graph
   - heading "Beat 2" [level=2]
   - button "Close"
   - text: One-sentence summary
+  - paragraph: What changes in this part of the story, in one sentence.
   - textbox "One-sentence summary"
   - text: Paragraph
   - textbox "Paragraph"
@@ -159,6 +161,7 @@ Then scene 1 under beat 1 is open beside the graph, with its narrative and then 
   - heading "Scene 1" [level=2]
   - button "Close"
   - text: List line
+  - paragraph: Who the scene follows and what happens, in one line.
   - textbox "List line"
   - text: Narrative
   - textbox "Narrative"
