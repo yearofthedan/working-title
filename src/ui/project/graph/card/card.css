@@ -90,30 +90,8 @@
     color: var(--color-text-muted);
   }
 
-  .name-line {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-1);
-  }
-
   .help {
-    position: relative;
-    margin: 0;
-    padding: 2px var(--space-2) 2px calc(var(--space-2) + 16px);
-    border-radius: var(--space-1);
-    font-family: var(--font-interface);
-    font-size: var(--text-small);
-    line-height: 1.6;
-    color: var(--color-help);
-    background: var(--color-help-surface);
-  }
-
-  .help svg {
-    position: absolute;
-    top: 5px;
-    left: 6px;
-    width: 13px;
-    height: 13px;
+    margin-bottom: 0;
   }
 
   :where(:scope).card .name-line,

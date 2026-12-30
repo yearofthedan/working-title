@@ -51,7 +51,7 @@ project:
     ui:
       description: What the writer sees and does
       dir: src/ui
-      provides: { uiToolkit: [strings, icons, markup, motion] }
+      provides: { uiToolkit: [strings, icons, markup, motion, toolkit] }
       ruleset:
         rules:
           scattered-use: { ignore: [strings, markup] }
@@ -67,6 +67,12 @@ project:
             ruleset: { rules: { overshared-export: off } },
           }
         motion: { files: transition.ts }
+        toolkit:
+          description: Small parts of the page that any component may use, such as the line under a field
+          dir: toolkit
+          dependencies: [icons, markup]
+          modules:
+            everyPart: { dir: '*', dependencies: [icons, markup] }
         everyOtherFolder:
           description: A part of the page, such as a screen or the notification
           dir: '*'
@@ -152,8 +158,8 @@ project:
 archetypes:
   component:
     marker: '{name}.dom.ts'
-    requires: [application, strings, icons, markup, motion]
-    provides: { uiToolkit: [strings, icons, markup, motion] }
+    requires: [application, strings, icons, markup, motion, toolkit]
+    provides: { uiToolkit: [strings, icons, markup, motion, toolkit] }
     exposes: [render]
     modules:
       subcomponent:

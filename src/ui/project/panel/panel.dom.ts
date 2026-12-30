@@ -4,10 +4,10 @@ import type {
   OpenProject,
   PieceView,
 } from '../../../application/project/project';
-import { helpIcon } from '../../icons/help.dom';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
+import { renderHelpLine, type HelpLine } from '../../toolkit/help-line/help-line.dom';
 import { fieldsFor } from './panel';
 import {
   renderChangedFile,
@@ -41,50 +41,34 @@ const theTitleOf = (piece: PieceView): HTMLElement =>
     HTMLDivElement,
   );
 
-const nameLine = (fieldId: string, { label, guidance }: FacetView) => {
-  const name = html`<label for=${fieldId}>${label}</label>`;
-  if (guidance === undefined) return name;
-  return html`<div class="name-line">
-    ${name}
-    <p class="help" id="${fieldId}-help">${helpIcon()}${guidance}</p>
-  </div>`;
-};
+interface PanelField {
+  readonly element: HTMLElement;
+  readonly input: HTMLTextAreaElement;
+  readonly help: HelpLine;
+}
 
-const aFieldIn = (
+const aFieldFor = (
   elaborate: OpenProject['elaborate'],
-  fields: Map<string, HTMLTextAreaElement>,
   pieceId: string,
-  facet: FacetView,
-): HTMLElement => {
-  const { id, text } = facet;
+  { id, text, label, guidance }: FacetView,
+): PanelField => {
   const fieldId = `panel-${pieceId}-${id}`;
-  const wrapper = rootOf(
+  const help = renderHelpLine({ fieldId, label, guidance });
+  const element = rootOf(
     html`<div class="facet">
-      ${nameLine(fieldId, facet)}
+      ${help.element}
       <textarea id=${fieldId}></textarea>
     </div>`,
     HTMLDivElement,
   );
-  const input = wrapper.querySelector('textarea')!;
+  const input = element.querySelector('textarea')!;
   input.value = text;
   input.addEventListener('input', () => void elaborate(pieceId, id, input.value));
-  fields.set(id, input);
-  return wrapper;
+  return { element, input, help };
 };
 
-const showTheHelpIn = (element: HTMLElement, shown: boolean): void => {
-  for (const facet of element.querySelectorAll('.facet')) {
-    const help = facet.querySelector<HTMLElement>('.help');
-    if (help === null) continue;
-    help.hidden = !shown;
-    const input = facet.querySelector('textarea')!;
-    if (shown) input.setAttribute('aria-describedby', help.id);
-    else input.removeAttribute('aria-describedby');
-  }
-};
-
-const focusTheFieldIn = (fields: ReadonlyMap<string, HTMLTextAreaElement>): void => {
-  const inputs = [...fields.values()];
+const focusTheFieldIn = (fields: ReadonlyMap<string, PanelField>): void => {
+  const inputs = [...fields.values()].map(({ input }) => input);
   const opens = inputs.find((input) => input.value === '') ?? inputs.at(-1);
   opens?.focus();
 };
@@ -96,24 +80,41 @@ const closeThePanelOnEsc = (element: HTMLElement, close: () => void): void => {
   });
 };
 
-const showHelpWhereTheFocusIs = (element: HTMLElement): void => {
-  const show = (): void => {
-    for (const facet of element.querySelectorAll('.facet')) {
-      facet.classList.toggle('with-focus', facet.contains(document.activeElement));
+interface PanelHelp {
+  draw(): void;
+  showHelp(shown: boolean): void;
+}
+
+const helpWhereTheFocusIs = (
+  element: HTMLElement,
+  fields: () => Iterable<PanelField>,
+): PanelHelp => {
+  let helpShown = true;
+  const draw = (): void => {
+    for (const { input, help } of fields()) {
+      help.describe(input, helpShown);
+      help.show(helpShown && input === document.activeElement);
     }
   };
   const isPressed = (): boolean => element.matches(':active');
-  const showUnlessPressed = (): void => {
-    if (!isPressed()) show();
+  const drawUnlessPressed = (): void => {
+    if (!isPressed()) draw();
   };
-  element.addEventListener('focusin', showUnlessPressed);
-  element.addEventListener('focusout', showUnlessPressed);
-  element.addEventListener('pointerup', show);
-  element.addEventListener('pointercancel', show);
-  element.addEventListener('dragend', show);
+  element.addEventListener('focusin', drawUnlessPressed);
+  element.addEventListener('focusout', drawUnlessPressed);
+  element.addEventListener('pointerup', draw);
+  element.addEventListener('pointercancel', draw);
+  element.addEventListener('dragend', draw);
   element.addEventListener('pointerleave', (event) => {
     if (isPressed()) element.setPointerCapture(event.pointerId);
   });
+  return {
+    draw,
+    showHelp: (shown) => {
+      helpShown = shown;
+      draw();
+    },
+  };
 };
 
 const childrenWith = (block: ChangedFile | undefined): readonly HTMLElement[] =>
@@ -123,13 +124,12 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
   const element = rootOf(html`<aside></aside>`, HTMLElement);
   let openOn: string | undefined;
   let heading: HTMLElement | undefined;
-  let fields = new Map<string, HTMLTextAreaElement>();
+  let fields = new Map<string, PanelField>();
   let block: ChangedFile | undefined;
   let blockOn: string | undefined;
-  let helpShown = true;
 
   closeThePanelOnEsc(element, () => hooks.close());
-  showHelpWhereTheFocusIs(element);
+  const help = helpWhereTheFocusIs(element, () => fields.values());
 
   const theBlock = (pieceId: string): ChangedFile => {
     const made = renderChangedFile({
@@ -153,7 +153,6 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
 
     open: (piece) => {
       openOn = piece.id;
-      fields = new Map();
       if (blockOn !== piece.id) {
         block?.element.remove();
         block = undefined;
@@ -162,15 +161,16 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
       const title = theTitleOf(piece);
       title.querySelector('button')!.addEventListener('click', () => hooks.close());
       element.setAttribute('aria-labelledby', title.querySelector('h2')!.id);
-      const wrappers = fieldsFor(piece).map((facet) =>
-        aFieldIn(hooks.elaborate, fields, piece.id, facet),
+      fields = new Map(
+        fieldsFor(piece).map((facet) => [facet.id, aFieldFor(hooks.elaborate, piece.id, facet)]),
       );
+      const wrappers = [...fields.values()].map((field) => field.element);
       wrappers.at(-1)?.classList.add('fills');
       element.replaceChildren(title, ...childrenWith(block), ...wrappers);
-      showTheHelpIn(element, helpShown);
       element.classList.add('open');
       heading = title;
       focusTheFieldIn(fields);
+      help.draw();
     },
 
     close: () => {
@@ -179,14 +179,11 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
     },
 
     show: (facetId, text) => {
-      const input = fields.get(facetId);
-      if (input !== undefined) input.value = text;
+      const field = fields.get(facetId);
+      if (field !== undefined) field.input.value = text;
     },
 
-    showHelp: (shown) => {
-      helpShown = shown;
-      showTheHelpIn(element, shown);
-    },
+    showHelp: (shown) => help.showHelp(shown),
 
     isOpenOn: (pieceId) => openOn === pieceId,
 

@@ -1,9 +1,9 @@
 import type { FacetView, OpenProject, PieceView } from '../../../../application/project/project';
-import { helpIcon } from '../../../icons/help.dom';
 import { openBesideIcon } from '../../../icons/open-beside.dom';
 import { headingFor, html } from '../../../markup/lit';
 import { rootOf } from '../../../markup/render-template.dom';
 import { strings } from '../../../strings/strings';
+import { renderHelpLine, type HelpLine } from '../../../toolkit/help-line/help-line.dom';
 import { whileMeasuring } from '../../../transition';
 import { keyOnTheCard, type CardLook } from './card';
 import './card.css';
@@ -80,28 +80,20 @@ interface FacetField extends FacetView {
   readonly element: HTMLElement;
   readonly input: HTMLTextAreaElement;
   readonly shown: HTMLElement;
-  readonly help: HTMLElement | undefined;
+  readonly help: HelpLine;
 }
-
-const nameLine = (fieldId: string, { label, guidance }: FacetView) => {
-  const name = html`<label for=${fieldId}>${label}</label>`;
-  if (guidance === undefined) return name;
-  return html`<div class="name-line">
-    ${name}
-    <p class="help" id="${fieldId}-help">${helpIcon()}${guidance}</p>
-  </div>`;
-};
 
 const field = (
   pieceId: string,
   facet: FacetView,
   elaborate: OpenProject['elaborate'],
 ): FacetField => {
-  const { id, text } = facet;
+  const { id, text, label, guidance } = facet;
   const fieldId = `facet-${pieceId}-${id}`;
+  const help = renderHelpLine({ fieldId, label, guidance });
   const element = rootOf(
     html`<div class="facet">
-      ${nameLine(fieldId, facet)}
+      ${help.element}
       <textarea id=${fieldId} tabindex="-1"></textarea>
       <div class="shown" aria-hidden="true">${text}</div>
     </div>`,
@@ -109,20 +101,12 @@ const field = (
   );
   const input = element.querySelector('textarea')!;
   const shown = element.querySelector<HTMLElement>('.shown')!;
-  const help = element.querySelector<HTMLElement>('.help') ?? undefined;
   input.value = text;
   input.addEventListener('input', () => {
     shown.textContent = input.value;
     void elaborate(pieceId, id, input.value);
   });
   return { ...facet, element, input, shown, help };
-};
-
-const showHelp = ({ input, help }: FacetField, on: boolean): void => {
-  if (help === undefined) return;
-  help.hidden = !on;
-  if (on) input.setAttribute('aria-describedby', help.id);
-  else input.removeAttribute('aria-describedby');
 };
 
 const openBesideButton = (openBeside: () => void): HTMLElement => {
@@ -232,7 +216,10 @@ const markCurrent = (
   else element.removeAttribute('aria-current');
   if (current) element.setAttribute('aria-describedby', keys.id);
   else element.removeAttribute('aria-describedby');
-  for (const facet of facets) showHelp(facet, current && helpShown);
+  for (const { input, help } of facets) {
+    help.describe(input, current && helpShown);
+    help.show(current && helpShown);
+  }
 };
 
 const applyState = (parts: CardParts, state: CardState): void => {
