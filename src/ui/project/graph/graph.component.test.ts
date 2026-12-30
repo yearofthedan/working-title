@@ -679,7 +679,7 @@ describe('scrolling a row', () => {
 
     await writer.scrollsTheRowSideways('Scene 8', -10_000);
 
-    await expect.poll(() => scenesLeft('Scene 1')).toBeCloseTo(32, 0);
+    await expect.poll(() => scenesLeft('Scene 1')).toBeCloseTo(line, 0);
   });
 
   it('starts a scroll from where the focus has brought the row', async () => {
@@ -689,7 +689,7 @@ describe('scrolling a row', () => {
 
     await writer.scrollsTheRowSideways('Scene 8', 1);
 
-    await expect.poll(() => scenesLeft('Scene 3')).toBeCloseTo(32, 0);
+    await expect.poll(() => scenesLeft('Scene 3')).toBeCloseTo(line, 0);
   });
 
   it('drags a row past the card that has the focus', async () => {
@@ -700,13 +700,13 @@ describe('scrolling a row', () => {
     await writer.dragsTheRow('Scene 3', 'Scene 2');
     await settled();
 
-    expect(scenesLeft('Scene 2')).toBeCloseTo(32, 0);
+    expect(scenesLeft('Scene 2')).toBeCloseTo(line, 0);
   });
 
   it('brings a card into view when the keyboard reaches it in a scrolled row', async () => {
     const { writer } = await eightScenesUnderTheBeat();
     await writer.scrollsTheRowSideways('Scene 1', 10_000);
-    await expect.poll(() => scenesLeft('Scene 8')).toBeCloseTo(32, 0);
+    await expect.poll(() => scenesLeft('Scene 8')).toBeCloseTo(line, 0);
 
     await writer.presses('Tab');
     await settled();
@@ -715,12 +715,25 @@ describe('scrolling a row', () => {
     expect(inMain(graph.card('card', 'Scene 1').card)).toBe(true);
   });
 
-  it('keeps a card the keyboard reaches in view when the row was still being scrolled', async () => {
+  it('keeps a card in view when the keyboard reaches it while the row is still being scrolled', async () => {
     const { writer } = await eightScenesUnderTheBeat();
     await writer.presses('Tab');
     await writer.scrollsTheRowSideways('Scene 1', 1);
 
     await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await expect.element(graph.scrolling).not.toBeInTheDocument();
+    await settled();
+
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(true);
+  });
+
+  it('brings the card with the focus back into view when the pointer leaves the row while it is still being scrolled', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await settled();
+    await writer.scrollsTheRowSideways('Scene 8', -10_000);
+
+    await writer.hovers('Beat 1');
     await expect.element(graph.scrolling).not.toBeInTheDocument();
     await settled();
 

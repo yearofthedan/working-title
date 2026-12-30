@@ -267,14 +267,16 @@ const settle = (st: State, row: Row): void => {
 
 const goBack = (st: State, but?: string): void => {
   if (st.hovered !== but) st.hovered = undefined;
-  let moved = false;
+  let dropped = false;
   for (const name of [...st.shifts.keys()]) {
     if (name === but) continue;
     st.shifts.delete(name);
-    moved = true;
+    dropped = true;
   }
-  if (moved) slide(st);
-  else fade(st);
+  if (dropped) {
+    stopScrolling(st);
+    slide(st);
+  } else fade(st);
 };
 
 interface Grab {
