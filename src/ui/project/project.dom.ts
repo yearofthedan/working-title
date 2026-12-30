@@ -17,6 +17,7 @@ export interface ProjectHooks {
 export interface ProjectScreen {
   readonly drawn: Promise<void>;
   keys(event: KeyboardEvent): void;
+  showHelp(shown: boolean): void;
   stop(): void;
   settled(): Promise<void>;
 }
@@ -174,6 +175,10 @@ export const renderProject = (
   return {
     drawn: drawing(),
     keys,
+    showHelp: (shown) => {
+      graph.showHelp(shown);
+      panel.showHelp(shown);
+    },
     settled: () => settleTheScreen(() => held.settled(), waiting),
     stop: () => {
       stopTheChanges();

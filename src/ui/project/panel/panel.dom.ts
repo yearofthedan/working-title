@@ -27,6 +27,7 @@ export interface Panel {
   open(piece: PieceView): void;
   close(): void;
   show(facetId: string, text: string): void;
+  showHelp(shown: boolean): void;
   isOpenOn(pieceId: string): boolean;
   showChange(pieceId: string, change: ChangedPiece | undefined): void;
 }
@@ -65,12 +66,21 @@ const aFieldIn = (
     HTMLDivElement,
   );
   const input = wrapper.querySelector('textarea')!;
-  const help = wrapper.querySelector('.help');
-  if (help !== null) input.setAttribute('aria-describedby', help.id);
   input.value = text;
   input.addEventListener('input', () => void elaborate(pieceId, id, input.value));
   fields.set(id, input);
   return wrapper;
+};
+
+const showTheHelpIn = (element: HTMLElement, shown: boolean): void => {
+  for (const facet of element.querySelectorAll('.facet')) {
+    const help = facet.querySelector<HTMLElement>('.help');
+    if (help === null) continue;
+    help.hidden = !shown;
+    const input = facet.querySelector('textarea')!;
+    if (shown) input.setAttribute('aria-describedby', help.id);
+    else input.removeAttribute('aria-describedby');
+  }
 };
 
 const focusTheFieldIn = (fields: ReadonlyMap<string, HTMLTextAreaElement>): void => {
@@ -115,6 +125,7 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
   let fields = new Map<string, HTMLTextAreaElement>();
   let block: ChangedFile | undefined;
   let blockOn: string | undefined;
+  let helpShown = true;
 
   closeThePanelOnEsc(element, () => hooks.close());
   showHelpWhereTheFocusIs(element);
@@ -155,6 +166,7 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
       );
       wrappers.at(-1)?.classList.add('fills');
       element.replaceChildren(title, ...childrenWith(block), ...wrappers);
+      showTheHelpIn(element, helpShown);
       element.classList.add('open');
       heading = title;
       focusTheFieldIn(fields);
@@ -168,6 +180,11 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
     show: (facetId, text) => {
       const input = fields.get(facetId);
       if (input !== undefined) input.value = text;
+    },
+
+    showHelp: (shown) => {
+      helpShown = shown;
+      showTheHelpIn(element, shown);
     },
 
     isOpenOn: (pieceId) => openOn === pieceId,

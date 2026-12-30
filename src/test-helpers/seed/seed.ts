@@ -6,6 +6,7 @@ import {
   type Project,
 } from '../../domain/project';
 import { snowflakeExtended } from '../../methods/snowflake-extended';
+import type { Preferences } from '../../ports/preferences';
 import type { ProjectStore } from '../../ports/project-store';
 import { ids } from './ids';
 
@@ -78,6 +79,16 @@ export const inMemory = (): ProjectStore => {
     },
     close: async () => {
       onScreen = undefined;
+    },
+  };
+};
+
+export const preferencesInMemory = (): Preferences => {
+  let kept: ReturnType<Preferences['read']> = { helpShown: true, footerFolded: false };
+  return {
+    read: () => kept,
+    save: (changed) => {
+      kept = { ...kept, ...changed };
     },
   };
 };

@@ -65,6 +65,15 @@ export const theAppClosesThePanel = (panel: Panel): void => {
   panel.close();
 };
 
+export const theAppShowsHelp = (panel: Panel, shown: boolean): void => {
+  panel.showHelp(shown);
+};
+
+export const theAppOpensThePanelAgain = (panel: Panel, piece: PieceView): void => {
+  panel.close();
+  panel.open(piece);
+};
+
 export const theAppShowsAChangedFile = (panel: Panel): void => {
   panel.showChange(aChangedFile.id, aChangedFile);
 };

@@ -34,13 +34,16 @@ import {
 import { filesIn } from './app.dsl';
 import { headingWriterOn } from './project/heading/heading.dsl';
 import { yourProjectsWriterOn } from './your-projects/your-projects.dsl';
+import { theFooter } from './footer/footer.page-object';
+import { thePanelOn } from './project/panel/panel.page-object';
+import { theGraph } from './project/graph/graph.page-object';
 import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
 import { theBanner } from './banner/banner.page-object';
 import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the-folder.page-object';
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
-import { topOf } from './project/test-helpers/measures';
+import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { aPageWithoutAMain, fading } from './project/test-helpers/staging';
 
 describe('starting the app', () => {
@@ -48,10 +51,10 @@ describe('starting the app', () => {
     await expect(startApp(aPageWithoutAMain())).rejects.toThrow('the page has no <main>');
   });
 
-  it('places the banner and the heading before the main', async () => {
+  it('places the banner and the heading before the main, and the footer after it', async () => {
     await theAppWithoutAProject().stage.fresh();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'footer']);
   });
 
   it('shows the app’s title in the heading before the first screen is ready', async () => {
@@ -233,7 +236,7 @@ describe('the page drawn again', () => {
 
     await stage.reopen();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'footer']);
   });
 
   it('gives the chosen folder from the path the harness holds when the page is drawn again', async () => {
@@ -244,6 +247,181 @@ describe('the page drawn again', () => {
     await staged.choosesTheFolderNamed('Elsewhere');
 
     await expect.element(yourProjects().list('Elsewhere').startAProject).toBeInTheDocument();
+  });
+});
+
+describe('hiding help', () => {
+  const theSentence = 'One-sentence summary';
+  const theStorysLine = 'Your whole story in one line, under about 25 words.';
+  const theBeatsLine = 'What changes in this part of the story, in one sentence.';
+
+  it('takes what a field asks for off the card and the panel, and brings it back', async () => {
+    const { stage, writer } = pageWith(aProject(story(beat())));
+    await stage.fresh();
+    await writer.opensBeside('Beat 1');
+    await settled();
+    const card = theCard('Beat 1');
+    const panel = thePanelOn('Beat 1');
+    await expect.element(card.guidance(theBeatsLine)).toBeVisible();
+    await expect.element(panel.guidance(theBeatsLine)).toBeVisible();
+
+    await writer.hidesHelp();
+
+    for (const place of [card, panel]) {
+      await expect.element(place.guidance(theBeatsLine)).not.toBeVisible();
+      await expect.element(place.field(theSentence)).not.toHaveAttribute('aria-describedby');
+    }
+
+    await writer.showsHelp();
+
+    for (const place of [card, panel]) {
+      await expect.element(place.guidance(theBeatsLine)).toBeVisible();
+      await expect.element(place.field(theSentence)).toHaveAccessibleDescription(theBeatsLine);
+    }
+  });
+
+  it('leaves the cursor in the sentence the writer is typing', async () => {
+    const { stage, writer } = pageWith(aProject(story()));
+    await stage.fresh();
+    const sentence = theCard('The story').field(theSentence);
+    await writer.types('Maren', { piece: 'The story', facet: theSentence });
+
+    await writer.hidesHelp();
+
+    await expect.element(theCard('The story').guidance(theStorysLine)).not.toBeVisible();
+    await expect.element(sentence).toHaveFocus();
+  });
+
+  it('gives the card back the height of the line', async () => {
+    const { stage, writer } = pageWith(aProject(story()));
+    await stage.fresh();
+    await settled();
+    const { card, guidance } = theCard('The story');
+    const withHelp = heightOf(card.element());
+
+    await writer.hidesHelp();
+
+    await expect.element(guidance(theStorysLine)).not.toBeVisible();
+    await laidOut();
+    await settled();
+    expect(heightOf(card.element())).toBeLessThan(withHelp);
+  });
+
+  it('holds for the piece the writer moves to and for a beat they add', async () => {
+    const { stage, writer } = pageWith(aProject(story(beat())));
+    await stage.fresh();
+    await writer.hidesHelp();
+
+    await writer.clicks('Beat 1');
+
+    await expect.element(theCard('Beat 1').card).toBeCurrent();
+    await expect.element(theCard('Beat 1').guidance(theBeatsLine)).not.toBeVisible();
+
+    await writer.addsUnder('The story', 'beat');
+
+    await expect.element(theCard('Beat 2').card).toBeCurrent();
+    await expect.element(theCard('Beat 2').guidance(theBeatsLine)).not.toBeVisible();
+
+    await writer.showsHelp();
+
+    await expect.element(theCard('Beat 2').guidance(theBeatsLine)).toBeVisible();
+    await expect.element(theCard('Beat 1').guidance(theBeatsLine)).not.toBeVisible();
+  });
+
+  it('still holds when the app opens again', async () => {
+    const { stage, writer } = pageWith(aProject(story()));
+    await stage.fresh();
+    await writer.hidesHelp();
+
+    await stage.reopen();
+
+    await expect.element(theFooter().showHelp).toBeVisible();
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect.element(theCard('The story').guidance(theStorysLine)).not.toBeVisible();
+  });
+
+  it('holds for a project started after it was chosen on Your projects', async () => {
+    const { writer } = theAppWithoutAProject();
+    await writer.opensANewProject();
+    await writer.choosesAFolder();
+    await writer.hidesHelp();
+
+    await writer.startsAProjectTitled('The Ferryman');
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect.element(theCard('The story').guidance(theStorysLine)).not.toBeVisible();
+  });
+
+  it('holds for a project opened after the writer goes back to Your projects', async () => {
+    const { writer } = theAppWithoutAProject();
+    await writer.opensANewProject();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await writer.goesBackToYourProjects();
+    await writer.hidesHelp();
+
+    await writer.opensTheProject('The Ferryman');
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect.element(theCard('The story').guidance(theStorysLine)).not.toBeVisible();
+  });
+});
+
+describe('the footer', () => {
+  it('runs along the foot of Your projects', async () => {
+    const { writer } = theAppWithoutAProject();
+    await writer.opensANewProject();
+    const { footer } = theFooter();
+
+    await expect.element(footer).toBeVisible();
+    expect(bottomOf(footer.element())).toBe(window.innerHeight);
+    expect(rightOf(footer.element())).toBe(window.innerWidth);
+  });
+
+  it('sits under the graph and beside the panel', async () => {
+    const { stage, writer } = pageWith(aProject(story(beat())));
+    await stage.fresh();
+    await writer.opensBeside('Beat 1');
+    await settled();
+    const { footer } = theFooter();
+    const { panel } = thePanelOn('Beat 1');
+
+    expect(topOf(footer.element())).toBe(bottomOf(theGraph().pane.element()));
+    expect(bottomOf(footer.element())).toBe(window.innerHeight);
+    expect(rightOf(footer.element())).toBe(leftOf(panel.element()));
+    expect(bottomOf(panel.element())).toBe(window.innerHeight);
+  });
+
+  it('gives its height to the graph when it is folded, and stays folded when the app opens again', async () => {
+    const { stage, writer } = pageWith(aProject(story()));
+    await stage.fresh();
+    expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight - 40);
+
+    await writer.foldsTheFooter();
+
+    await expect.element(theFooter().hideHelp).not.toBeVisible();
+    expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight);
+
+    await stage.reopen();
+
+    await expect.element(theFooter().actions).toHaveAttribute('aria-expanded', 'false');
+    expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight);
+  });
+
+  it('leaves only its arrow when folded, in the bottom left corner, clear of the current card', async () => {
+    const { stage, writer } = pageWith(aProject(story()));
+    await stage.fresh();
+
+    await writer.foldsTheFooter();
+    await settled();
+
+    const { actions, footer } = theFooter();
+    await expect.element(actions).toBeVisible();
+    expect(leftOf(footer.element())).toBe(0);
+    expect(bottomOf(footer.element())).toBe(window.innerHeight);
+    expect(rightOf(footer.element())).toBeLessThanOrEqual(
+      leftOf(theCard('The story').card.element()),
+    );
   });
 });
 
@@ -487,7 +665,7 @@ describe('going back to Your projects', () => {
     await expect
       .element(yourProjects().list(theProjectsFolderName).project('The Ferryman'))
       .toBeInTheDocument();
-    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'footer']);
   });
 
   it('takes away the line about files the app couldn’t open', async () => {
@@ -536,7 +714,7 @@ describe('going back to Your projects', () => {
 
     await writer.startsAProjectTitled('Salt Road');
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside', 'footer']);
   });
 
   it('shows no line about the folder of a project left before it was drawn', async () => {

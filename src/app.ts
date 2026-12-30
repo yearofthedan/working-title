@@ -6,6 +6,7 @@ import {
 } from './adapters/file-system-folders';
 import { folderHandles } from './adapters/folder-handles';
 import { projectStore } from './adapters/indexed-db-project-store';
+import { localStoragePreferences } from './adapters/local-storage-preferences';
 import {
   openFromItsFolder,
   openProject,
@@ -23,11 +24,13 @@ import {
 import { realTimer, type Timer } from './application/utils/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
+import type { Preferences } from './ports/preferences';
 import type { HeldFolder } from './ports/projects-folder';
 import type { ProjectStore } from './ports/project-store';
 import { renderBanner, type Notice } from './ui/banner/banner.dom';
 import { renderChangedFiles } from './ui/changed-files/changed-files.dom';
 import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
+import { renderFooter } from './ui/footer/footer.dom';
 import { renderMissingFolder } from './ui/missing-folder/missing-folder.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
@@ -41,6 +44,7 @@ export interface StartUp {
   readonly picker?: DirectoryPicker;
   readonly handles?: FolderHandles;
   readonly timer?: Timer;
+  readonly preferences?: Preferences;
 }
 
 export interface StartedApp {
@@ -173,10 +177,15 @@ interface Frame {
   readonly remove: () => void;
 }
 
-const frameAround = (main: HTMLElement, newVersion: NewVersion | undefined): Frame => {
+const frameAround = (
+  main: HTMLElement,
+  footer: HTMLElement,
+  newVersion: NewVersion | undefined,
+): Frame => {
   let heading: HTMLElement | undefined;
   const banner = renderBanner();
   main.before(banner.element);
+  main.after(footer);
   if (newVersion !== undefined) banner.show('newVersion', renderNotification(newVersion));
 
   return {
@@ -194,8 +203,33 @@ const frameAround = (main: HTMLElement, newVersion: NewVersion | undefined): Fra
     remove: () => {
       heading?.remove();
       banner.element.remove();
+      footer.remove();
     },
   };
+};
+
+interface HelpSwitch {
+  readonly footer: HTMLElement;
+  readonly helpShown: () => boolean;
+}
+
+const switchingHelp = (
+  preferences: Preferences,
+  showHelp: (shown: boolean) => void,
+): HelpSwitch => {
+  const { footerFolded, ...kept } = preferences.read();
+  let { helpShown } = kept;
+  const { element } = renderFooter({
+    helpShown,
+    folded: footerFolded,
+    showHelp: (shown) => {
+      helpShown = shown;
+      preferences.save({ helpShown });
+      showHelp(shown);
+    },
+    fold: (folded) => preferences.save({ footerFolded: folded }),
+  });
+  return { footer: element, helpShown: () => helpShown };
 };
 
 type ChangeOfScreen = (update: () => void | Promise<void>) => Promise<void>;
@@ -294,12 +328,14 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     picker = window,
     handles = folderHandles(),
     timer = realTimer,
+    preferences = localStoragePreferences(),
   } = startUp;
 
   const main = root.querySelector<HTMLElement>('main');
   if (main === null) throw new Error('the page has no <main>');
 
-  const frame = frameAround(main, newVersion);
+  const help = switchingHelp(preferences, (shown) => app?.showHelp(shown));
+  const frame = frameAround(main, help.footer, newVersion);
   const show = fadingAfterTheFirst();
 
   const keys = new AbortController();
@@ -331,6 +367,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
           });
         },
       });
+      screen.showHelp(help.helpShown());
       app = screen;
       notFound = watchingForTheFolder(
         handles,

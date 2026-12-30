@@ -77,7 +77,7 @@
     height: 13px;
   }
 
-  .facet.with-focus .help {
+  .facet.with-focus .help:not([hidden]) {
     display: block;
   }
 

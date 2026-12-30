@@ -164,6 +164,17 @@ describe('the card mounted alone', () => {
     },
   );
 
+  it('says nothing of what the fields ask for on the current card while help is hidden', async () => {
+    mountTheCard('current', { piece: aGuidedBeat, helpShown: false });
+
+    const { guidance, field } = theCard(theBeat.name);
+
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+    await expect.element(guidance('Say how it feels.')).not.toBeVisible();
+    await expect.element(field('One-sentence summary')).not.toHaveAttribute('aria-describedby');
+    await expect.element(field('Mood')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('leaves no gap on a card for the line it does not show', () => {
     const plain = mountTheCard('card').size();
 

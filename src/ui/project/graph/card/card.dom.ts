@@ -28,6 +28,7 @@ export interface CardState {
   readonly look: CardLook;
   readonly focus: Focus;
   readonly open: boolean;
+  readonly helpShown: boolean;
   readonly shown: { readonly facetId: string; readonly text: string } | undefined;
 }
 
@@ -222,12 +223,16 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
   return { element, facets, open, keys };
 };
 
-const markCurrent = ({ element, facets, keys }: CardParts, current: boolean): void => {
+const markCurrent = (
+  { element, facets, keys }: CardParts,
+  current: boolean,
+  helpShown: boolean,
+): void => {
   if (current) element.setAttribute('aria-current', 'location');
   else element.removeAttribute('aria-current');
   if (current) element.setAttribute('aria-describedby', keys.id);
   else element.removeAttribute('aria-describedby');
-  for (const facet of facets) showHelp(facet, current);
+  for (const facet of facets) showHelp(facet, current && helpShown);
 };
 
 const applyState = (parts: CardParts, state: CardState): void => {
@@ -236,7 +241,7 @@ const applyState = (parts: CardParts, state: CardState): void => {
   setHeading(element, state.piece, current);
   element.className = state.look;
   element.inert = state.look === 'hidden';
-  markCurrent(parts, current);
+  markCurrent(parts, current, state.helpShown);
   element.tabIndex = state.focus.element ? 0 : -1;
   for (const one of fieldsOf(element)) one.tabIndex = state.focus.fields ? 0 : -1;
   const name = nameButtonIn(element);

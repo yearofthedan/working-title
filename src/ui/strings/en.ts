@@ -20,6 +20,14 @@ export const en = {
       `Editing ${title}’s folder wasn’t allowed, so your changes are kept in this browser. Close the app and open it again to reconnect.`,
   },
 
+  footer: {
+    actions: 'Actions',
+    foldAway: 'Fold away',
+    open: 'Open',
+    hideHelp: 'Hide help',
+    showHelp: 'Show help',
+  },
+
   project: {
     untitledTitle: 'Untitled project',
     yourProjects: 'Your projects',

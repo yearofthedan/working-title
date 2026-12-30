@@ -20,8 +20,10 @@ import {
   mountThePanel,
   placeTheGraphBesideThePanel,
   theAppClosesThePanel,
+  theAppOpensThePanelAgain,
   theAppSetsAField,
   theAppShowsAChangedFile,
+  theAppShowsHelp,
   theBeat,
   theGraphBesideThePanel,
 } from './panel.harness';
@@ -274,6 +276,39 @@ describe('the panel mounted alone', () => {
       'Say it in a line.',
       'Say it in a page.',
     ]);
+    await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('says nothing of what the fields ask for while help is hidden, in a panel opened again too', async () => {
+    const panel = mountThePanel(aGuidedBeat);
+    const { guidance, field } = thePanelOn('Beat 2');
+    await writer.putsTheFocusIn(theSentence);
+
+    theAppShowsHelp(panel, false);
+
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+    await expect.element(field(theSentence)).not.toHaveAttribute('aria-describedby');
+    await expect.element(field(thePage)).not.toHaveAttribute('aria-describedby');
+
+    theAppOpensThePanelAgain(panel, aGuidedBeat);
+    await writer.putsTheFocusIn(thePage);
+
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+    await expect.element(field(thePage)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('says what the field with the focus asks for as soon as help is shown again', async () => {
+    const panel = mountThePanel(aGuidedBeat);
+    const { guidance, field } = thePanelOn('Beat 2');
+    theAppShowsHelp(panel, false);
+    await writer.putsTheFocusIn(theSentence);
+
+    theAppShowsHelp(panel, true);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(field(theSentence)).toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+    await expect.element(field(thePage)).toHaveAccessibleDescription('Say it in a page.');
     await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
   });
 

@@ -28,6 +28,7 @@ export const aGuidedBeat: PieceView = {
 
 export interface CardHooks {
   readonly piece?: PieceView;
+  readonly helpShown?: boolean;
   readonly elaborate?: OpenProject['elaborate'];
   readonly addChild?: () => void;
   readonly openBeside?: () => void;
@@ -50,6 +51,7 @@ export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
     focus: { element: true, fields: true, name: false },
     open: false,
     shown: undefined,
+    helpShown: hooks.helpShown ?? true,
   });
   main.append(card.element);
   return card;

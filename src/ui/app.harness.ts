@@ -1,7 +1,7 @@
 import { expect } from 'vite-plus/test';
 import * as browser from 'vite-plus/test/browser';
 import { type Driver, type Opening } from '../test-helpers/drivers/driver';
-import { inMemory, type SeededProject } from '../test-helpers/seed/seed';
+import { inMemory, preferencesInMemory, type SeededProject } from '../test-helpers/seed/seed';
 import {
   aPickerGivingAFolderWithPermission,
   aPickerGivingWhatIsStaged,
@@ -196,7 +196,10 @@ export const appScenarioHarness = (driver: Driver) => {
   const reopen = (): Promise<void> => reopenTheApp(picker, onADrivenClock({ handles }));
   const clear = (): Promise<void> => {
     handles = aHandleStore();
-    return reopenTheApp(picker, onADrivenClock({ handles, store: inMemory() }));
+    return reopenTheApp(
+      picker,
+      onADrivenClock({ handles, store: inMemory(), preferences: preferencesInMemory() }),
+    );
   };
   const writer = appWriterOn(
     driver,
