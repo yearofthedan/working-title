@@ -1,6 +1,6 @@
 import * as browser from 'vite-plus/test/browser';
 
-const theNotice = browser.page.getByRole('status', { name: 'Changed files', includeHidden: true });
+const theNotice = browser.page.getByElement('.changed-files');
 
 export const theChangedFiles = () => ({
   notice: theNotice,

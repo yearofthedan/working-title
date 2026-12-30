@@ -6,6 +6,7 @@ Rule: a writer whose browser can't keep work in a folder is told on arrival.
 Given the writer's browser can't keep projects in a folder
 When the writer opens the app
 Then the writer sees
+- status
 - banner:
   - heading "working-title" [level=1]
 - main:

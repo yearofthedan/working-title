@@ -41,8 +41,7 @@ And the browser's data has since been cleared
 When the writer chooses "Writing" to keep their projects in
 And the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
-- status "Changed files"
-- status "Opened from your folder":
+- status:
   - paragraph:
     - text: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
     - button "Dismiss"
@@ -62,9 +61,10 @@ And the browser's data has since been cleared
 When the writer chooses "Writing" to keep their projects in
 And the writer opens "The Ferryman" from Your projects
 Then the app says "Beat 2’s file in your folder has changed."
-- status "Changed files":
-  - text: Beat 2’s file in your folder has changed.
-  - button "Compare"
+- status:
+  - paragraph:
+    - text: Beat 2’s file in your folder has changed.
+    - button "Compare"
 But beat 2's file in the project's folder still reads "Notes of my own"
 - folder "The Ferryman":
   - folder "beat":

@@ -8,9 +8,9 @@ Serves: a private build
 Given a new project
 When a new version is installed
 Then a notification says a new version is ready
-- status "Changed files"
 - status:
-  - text: A new version is ready.
-  - button "Reload"
-  - button "Dismiss"
+  - paragraph:
+    - text: A new version is ready.
+    - button "Reload"
+    - button "Dismiss"
 ```

@@ -11,7 +11,6 @@ export const en = {
   },
 
   folderConnection: {
-    name: 'Your folder',
     notConnected: (title: string) =>
       `${title}’s folder isn’t connected. Your changes are kept in this browser until you reconnect it.`,
     reconnect: 'Reconnect…',
@@ -70,7 +69,6 @@ export const en = {
   },
 
   openedFromTheFolder: {
-    name: 'Opened from your folder',
     leftOut: (title: string, paths: readonly string[]) =>
       paths.length === 1
         ? `Couldn’t open 1 file in ${title}’s folder: ${paths[0]}. It’s left as it is.`
@@ -117,14 +115,12 @@ export const en = {
   },
 
   missingFolder: {
-    name: 'Missing folder',
     notice: (projectsFolder: string, folder: string) =>
       `Couldn’t find this project’s folder. Put it back in ${projectsFolder} as “${folder}”.`,
     retry: 'Retry',
   },
 
   changedFile: {
-    name: 'Changed files',
     several: (count: number) => `${count} files in your folder have changed.`,
     heading: (piece: string) => `${piece}’s file in your folder has changed.`,
     compare: 'Compare',

@@ -36,6 +36,8 @@ import { headingWriterOn } from './project/heading/heading.dsl';
 import { yourProjectsWriterOn } from './your-projects/your-projects.dsl';
 import { theHeading } from './project/heading/heading.page-object';
 import { thePageHolds } from './project/project.page-object';
+import { theBanner } from './banner/banner.page-object';
+import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the-folder.page-object';
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { topOf } from './project/test-helpers/measures';
@@ -67,6 +69,19 @@ describe('starting the app', () => {
 });
 
 describe('a new version waiting', () => {
+  it('puts the notification into the banner’s region, already on the page and empty', async () => {
+    const waiting = Promise.withResolvers<void>();
+    await theAppWaitingForANewVersion({ waiting: waiting.promise, reload: () => undefined });
+    const { region } = theBanner();
+    await expect.element(region).toBeEmptyDOMElement();
+    const alreadyThere = region.element();
+
+    waiting.resolve();
+
+    await expect.element(region).toHaveTextContent('A new version is ready. Reload Dismiss');
+    expect(region.element()).toBe(alreadyThere);
+  });
+
   it('shows the notification above the heading', async () => {
     const waiting = Promise.withResolvers<void>();
     const store = inMemory();
@@ -385,7 +400,7 @@ describe('the folder the app kept', () => {
     await stage.reopen();
     await expect.element(theFolderConnection().line).toBeInTheDocument();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
+    expect(theBanner().region.element().contains(theFolderConnection().line.element())).toBe(true);
   });
 
   it.each([
@@ -482,11 +497,11 @@ describe('going back to Your projects', () => {
     await writingIn(story, 'Another story.md', 'not a piece');
     await writer.opensTheProject('The Ferryman');
     await settleTheWriting();
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
+    await expect.element(theOpenedFromTheFolder().notice).toBeInTheDocument();
 
     await writer.goesBackToYourProjects();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
+    await expect.element(theOpenedFromTheFolder().notice).not.toBeInTheDocument();
   });
 
   it('counts a project opened from the list as settled only once its line is shown', async () => {
@@ -502,7 +517,7 @@ describe('going back to Your projects', () => {
     fonts.arrive();
     await settled;
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside']);
+    expect(theOpenedFromTheFolder().notice.elements()).toHaveLength(1);
   });
 
   const leavingBeforeItIsDrawn = async (stage: Opening): Promise<void> => {
@@ -536,7 +551,7 @@ describe('going back to Your projects', () => {
 
     await leavingBeforeItIsDrawn(stage);
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main']);
+    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
   });
 
   type Store = ReturnType<typeof inMemory>;

@@ -9,8 +9,8 @@ export interface ChangedFiles {
 }
 
 export const renderChangedFiles = (): ChangedFiles => {
-  const { name, heading, several, compare } = strings.changedFile;
-  const element = rootOf(html`<p role="status" aria-label=${name}></p>`, HTMLParagraphElement);
+  const { heading, several, compare } = strings.changedFile;
+  const element = rootOf(html`<p class="changed-files"></p>`, HTMLParagraphElement);
   let showing = '';
 
   return {

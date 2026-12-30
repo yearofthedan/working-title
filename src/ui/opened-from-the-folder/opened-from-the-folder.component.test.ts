@@ -7,7 +7,7 @@ import { theOpenedFromTheFolder } from './opened-from-the-folder.page-object';
 const writer = openedFromTheFolderWriterOn(vitestBrowserDriver());
 
 describe('the notification about what opened from the folder', () => {
-  it('removes every line when the writer clicks Dismiss', async () => {
+  it('empties itself of every line when the writer clicks Dismiss', async () => {
     mountOpenedFromTheFolder(
       'The Ferryman',
       'The Ferryman',
@@ -30,6 +30,6 @@ describe('the notification about what opened from the folder', () => {
 
     await writer.dismissesTheNotification();
 
-    await expect.element(theOpenedFromTheFolder().notice).not.toBeInTheDocument();
+    await expect.element(theOpenedFromTheFolder().notice).toBeEmptyDOMElement();
   });
 });
