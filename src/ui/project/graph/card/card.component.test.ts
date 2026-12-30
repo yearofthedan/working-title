@@ -145,7 +145,7 @@ describe('the card mounted alone', () => {
 
     const { everyGuidance, field } = theCard(theBeat.name);
 
-    expect(everyGuidance.elements().map((line) => line.textContent)).toEqual([
+    expect(everyGuidance.elements().map((line) => line.textContent.trim())).toEqual([
       'Say it in a line.',
       'Say how it feels.',
     ]);

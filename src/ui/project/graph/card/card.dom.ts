@@ -1,4 +1,5 @@
 import type { FacetView, OpenProject, PieceView } from '../../../../application/project/project';
+import { helpIcon } from '../../../icons/help.dom';
 import { openBesideIcon } from '../../../icons/open-beside.dom';
 import { headingFor, html } from '../../../markup/lit';
 import { rootOf } from '../../../markup/render-template.dom';
@@ -86,7 +87,7 @@ const nameLine = (fieldId: string, { label, guidance }: FacetView) => {
   if (guidance === undefined) return name;
   return html`<div class="name-line">
     ${name}
-    <p class="help" id="${fieldId}-help">${guidance}</p>
+    <p class="help" id="${fieldId}-help">${helpIcon()}${guidance}</p>
   </div>`;
 };
 

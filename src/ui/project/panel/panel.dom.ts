@@ -4,6 +4,7 @@ import type {
   OpenProject,
   PieceView,
 } from '../../../application/project/project';
+import { helpIcon } from '../../icons/help.dom';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
@@ -39,31 +40,33 @@ const theTitleOf = (piece: PieceView): HTMLElement =>
     HTMLDivElement,
   );
 
+const nameLine = (fieldId: string, { label, guidance }: FacetView) => {
+  const name = html`<label for=${fieldId}>${label}</label>`;
+  if (guidance === undefined) return name;
+  return html`<div class="name-line">
+    ${name}
+    <p class="help" id="${fieldId}-help">${helpIcon()}${guidance}</p>
+  </div>`;
+};
+
 const aFieldIn = (
   elaborate: OpenProject['elaborate'],
   fields: Map<string, HTMLTextAreaElement>,
   pieceId: string,
-  { id, label, text, guidance }: FacetView,
+  facet: FacetView,
 ): HTMLElement => {
+  const { id, text } = facet;
   const fieldId = `panel-${pieceId}-${id}`;
-  const helpId = `${fieldId}-help`;
-  const name = html`<label for=${fieldId}>${label}</label>`;
   const wrapper = rootOf(
-    guidance === undefined
-      ? html`<div class="facet">
-          ${name}
-          <textarea id=${fieldId}></textarea>
-        </div>`
-      : html`<div class="facet">
-          <div class="name-line">
-            ${name}
-            <p class="help" id=${helpId}>${guidance}</p>
-          </div>
-          <textarea id=${fieldId} aria-describedby=${helpId}></textarea>
-        </div>`,
+    html`<div class="facet">
+      ${nameLine(fieldId, facet)}
+      <textarea id=${fieldId}></textarea>
+    </div>`,
     HTMLDivElement,
   );
   const input = wrapper.querySelector('textarea')!;
+  const help = wrapper.querySelector('.help');
+  if (help !== null) input.setAttribute('aria-describedby', help.id);
   input.value = text;
   input.addEventListener('input', () => void elaborate(pieceId, id, input.value));
   fields.set(id, input);

@@ -270,7 +270,7 @@ describe('the panel mounted alone', () => {
     mountThePanel(aGuidedBeat);
     const { everyGuidance, field } = thePanelOn('Beat 2');
 
-    expect(everyGuidance.elements().map((line) => line.textContent)).toEqual([
+    expect(everyGuidance.elements().map((line) => line.textContent.trim())).toEqual([
       'Say it in a line.',
       'Say it in a page.',
     ]);
