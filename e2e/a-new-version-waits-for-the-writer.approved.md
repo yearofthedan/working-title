@@ -12,4 +12,5 @@ Then a notification says a new version is ready
 - status:
   - text: A new version is ready.
   - button "Reload"
+  - button "Dismiss"
 ```

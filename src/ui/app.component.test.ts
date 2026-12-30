@@ -75,7 +75,7 @@ describe('a new version waiting', () => {
     waiting.resolve();
     const { heading } = theHeading();
     const { notification } = theNotification();
-    await expect.element(notification).toHaveTextContent('A new version is ready. Reload');
+    await expect.element(notification).toHaveTextContent('A new version is ready. Reload Dismiss');
 
     expect(topOf(notification.element())).toBeLessThan(topOf(heading.element()));
   });

@@ -7,6 +7,7 @@ export const en = {
   notification: {
     newVersionIsReady: 'A new version is ready.',
     reload: 'Reload',
+    dismiss: 'Dismiss',
   },
 
   folderConnection: {

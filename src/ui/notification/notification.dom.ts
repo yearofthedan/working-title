@@ -8,11 +8,15 @@ export interface NewVersion {
 }
 
 export const renderNotification = (newVersion: NewVersion): HTMLElement => {
-  const { newVersionIsReady, reload } = strings.notification;
+  const { newVersionIsReady, reload, dismiss } = strings.notification;
   const element = rootOf(html`<p role="status"></p>`, HTMLParagraphElement);
   void newVersion.waiting.then(() => {
-    render(html`${newVersionIsReady} <button type="button">${reload}</button>`, element);
-    element.querySelector('button')!.addEventListener('click', () => newVersion.reload());
+    render(
+      html`${newVersionIsReady}
+        <button type="button" @click=${() => newVersion.reload()}>${reload}</button>
+        <button type="button" @click=${() => element.remove()}>${dismiss}</button>`,
+      element,
+    );
   });
   return element;
 };
