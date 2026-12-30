@@ -45,6 +45,25 @@ export const buttonsFocused = async (what: () => Promise<void>): Promise<string[
   return focused;
 };
 
+export const scrollingThroughout = async (
+  passTime: () => void,
+  what: () => Promise<void>,
+): Promise<boolean[]> => {
+  const seen: boolean[] = [];
+  const watch = (event: PointerEvent): void => {
+    if (event.buttons === 0) return;
+    passTime();
+    seen.push(document.querySelector('.graph.scrolling') !== null);
+  };
+  document.addEventListener('pointermove', watch);
+  try {
+    await what();
+  } finally {
+    document.removeEventListener('pointermove', watch);
+  }
+  return seen;
+};
+
 const groups = (): Locator => browser.page.getByRole('group', { includeHidden: true });
 const toolbars = (): Locator => browser.page.getByRole('toolbar', { includeHidden: true });
 

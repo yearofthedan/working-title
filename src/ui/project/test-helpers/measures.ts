@@ -28,6 +28,13 @@ const textareaIn = (field: Locator): HTMLTextAreaElement => {
 
 export const caretOf = (field: Locator): number => textareaIn(field).selectionStart!;
 
+export const selectedIn = (field: Locator): string => {
+  const { value, selectionStart, selectionEnd } = textareaIn(field);
+  return value.slice(selectionStart, selectionEnd);
+};
+
+export const selectedOnThePage = (): string => document.getSelection()?.toString() ?? '';
+
 export const expectVisuallyShown = (part: Locator): Promise<void> =>
   expect.element(part).toHaveStyle({ opacity: '1' });
 
