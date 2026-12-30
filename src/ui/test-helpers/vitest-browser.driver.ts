@@ -6,6 +6,7 @@ import {
   linesOf,
   marksIn,
   settled,
+  stepsInADrag,
   typing,
   wholeNameAnyCase,
   type Driver,
@@ -75,7 +76,11 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
       await found(role, name, group).wheel({ delta: { x: dx } });
     },
     drag: async (from, onto) => {
-      await browser.userEvent.dragAndDrop(found(from.role, from.name), found(onto.role, onto.name));
+      await browser.userEvent.dragAndDrop(
+        found(from.role, from.name, from.within),
+        found(onto.role, onto.name),
+        { steps: stepsInADrag },
+      );
     },
     type: typing(within),
     clickAway: async () => {

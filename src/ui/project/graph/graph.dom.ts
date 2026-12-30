@@ -77,6 +77,16 @@ interface State {
   hovered: string | undefined;
   mouseY: number | undefined;
   settling: ReturnType<typeof setTimeout> | undefined;
+  grab: Grab | undefined;
+}
+
+interface Grab {
+  readonly x: number;
+  readonly y: number;
+  readonly row: Row;
+  readonly shift: number;
+  readonly giveTheFocusBack: () => void;
+  dragged: boolean;
 }
 
 const remember = (st: State): void => {
@@ -205,7 +215,7 @@ const focusOffset = (st: State, row: Row): number => {
 };
 
 const offsetOf = (st: State, row: Row): number =>
-  st.shifts.get(nameOfRow(row)) ?? focusOffset(st, row);
+  st.shifts.get(nameOfRow(row)) ?? (st.grab?.row === row ? st.grab.shift : focusOffset(st, row));
 
 const slide = (st: State): void => {
   const offsets = new Map(st.rows.map((row) => [row, offsetOf(st, row)]));
@@ -265,6 +275,11 @@ const settle = (st: State, row: Row): void => {
   slide(st);
 };
 
+const settleSoon = (st: State, row: Row): void => {
+  clearTimeout(st.settling);
+  st.settling = setTimeout(() => settle(st, row), 150);
+};
+
 const goBack = (st: State, but?: string): void => {
   if (st.hovered !== but) st.hovered = undefined;
   let dropped = false;
@@ -279,19 +294,21 @@ const goBack = (st: State, but?: string): void => {
   } else fade(st);
 };
 
-interface Grab {
-  readonly x: number;
-  readonly y: number;
-  readonly row: Row;
-  readonly shift: number;
-  dragged: boolean;
-}
-
 const dragThreshold = 6;
 
 const rowNameAt = (st: State, clientY: number): string | undefined => {
   const row = rowAt(st, clientY);
   return row === undefined ? undefined : nameOfRow(row);
+};
+
+const givingTheFocusBackFrom = (sentence: HTMLTextAreaElement): (() => void) => {
+  const held = document.activeElement;
+  const caret = sentence.selectionEnd;
+  return () => {
+    sentence.setSelectionRange(caret, caret);
+    sentence.blur();
+    if (held instanceof HTMLElement) held.focus({ preventScroll: true });
+  };
 };
 
 const grabbed = (st: State, event: PointerEvent): Grab | undefined => {
@@ -302,8 +319,17 @@ const grabbed = (st: State, event: PointerEvent): Grab | undefined => {
   const id = pieceHolding(st, target);
   const card = id === undefined ? undefined : st.cards.get(id);
   if (card?.pressStays(target, mouse && id === st.current) === true) return undefined;
-  if (mouse && card !== undefined) event.preventDefault();
-  return { x: event.clientX, y: event.clientY, row, shift: offsetOf(st, row), dragged: false };
+  const sentence = mouse && target instanceof HTMLTextAreaElement ? target : undefined;
+  if (mouse && card !== undefined && sentence === undefined) event.preventDefault();
+  stopScrolling(st);
+  return {
+    x: event.clientX,
+    y: event.clientY,
+    row,
+    shift: offsetOf(st, row),
+    giveTheFocusBack: sentence === undefined ? () => undefined : givingTheFocusBackFrom(sentence),
+    dragged: false,
+  };
 };
 
 const drag = (st: State, grab: Grab, event: PointerEvent): void => {
@@ -312,6 +338,7 @@ const drag = (st: State, grab: Grab, event: PointerEvent): void => {
     const down = Math.abs(event.clientY - grab.y);
     if (Math.abs(dx) < dragThreshold || Math.abs(dx) < down) return;
     grab.dragged = true;
+    grab.giveTheFocusBack();
     st.element.setPointerCapture(event.pointerId);
     st.hovered = nameOfRow(grab.row);
   }
@@ -328,25 +355,28 @@ const hover = (st: State, clientY: number): void => {
 
 const dragRows = (st: State): void => {
   const { element, signal } = st;
-  let grab: Grab | undefined;
   const release = (): void => {
+    const grab = st.grab;
+    st.grab = undefined;
     if (grab?.dragged === true) settle(st, grab.row);
-    grab = undefined;
+    else if (grab !== undefined && st.shifts.has(nameOfRow(grab.row))) settleSoon(st, grab.row);
   };
   const down = (event: PointerEvent): void => {
     goBack(st, rowNameAt(st, event.clientY));
-    grab = grabbed(st, event);
+    st.grab = grabbed(st, event);
   };
   const move = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse') st.mouseY = event.clientY;
     if (event.buttons === 0) release();
-    if (grab !== undefined) drag(st, grab, event);
+    if (st.grab !== undefined) drag(st, st.grab, event);
     else if (event.pointerType === 'mouse') hover(st, event.clientY);
   };
   const leave = (event: PointerEvent): void => {
     if (event.pointerType !== 'mouse') return;
     st.mouseY = undefined;
-    if (grab === undefined) goBack(st);
+    if (st.grab?.dragged === true) return;
+    st.grab = undefined;
+    goBack(st);
   };
   element.addEventListener('pointerdown', down, { signal, capture: true });
   element.addEventListener('pointermove', move, { signal });
@@ -368,8 +398,7 @@ const wheelRows = (st: State): void => {
     event.preventDefault();
     st.hovered = nameOfRow(row);
     shiftTo(st, row, offsetOf(st, row) - dx);
-    clearTimeout(st.settling);
-    st.settling = setTimeout(() => settle(st, row), 150);
+    settleSoon(st, row);
   };
   st.element.addEventListener('wheel', onWheel, { signal: st.signal, passive: false });
 };
@@ -629,6 +658,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     hovered: undefined,
     mouseY: undefined,
     settling: undefined,
+    grab: undefined,
   };
   dragRows(st);
   wheelRows(st);

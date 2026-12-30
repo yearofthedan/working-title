@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
 import { printing } from '../../../test-helpers/drivers/aria-tree';
 import { settled } from '../../../test-helpers/drivers/driver';
@@ -11,6 +11,7 @@ import {
   inMain,
   middleOf,
   offScreenFocus,
+  pointOn,
   showsAllItsText,
 } from './test-helpers/measures';
 import { movedBy } from './test-helpers/frames';
@@ -37,10 +38,21 @@ import {
   altKeySeenFor,
   buttonsFocused,
   holdsTheFocus,
+  scrollingThroughout,
   theBodyHolds,
   theGraph,
 } from './graph.page-object';
-import { bottomOf, heightOf, leftOf, rightOf, topOf, widthOf } from '../test-helpers/measures';
+import {
+  bottomOf,
+  caretOf,
+  heightOf,
+  leftOf,
+  rightOf,
+  selectedIn,
+  selectedOnThePage,
+  topOf,
+  widthOf,
+} from '../test-helpers/measures';
 import { moving, narrowThePane, theViewport } from '../test-helpers/staging';
 
 const graph = theGraph();
@@ -616,6 +628,21 @@ describe('the rows of the graph', () => {
 });
 
 describe('scrolling a row', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const fiveBeatsWritten = async (current: string) => {
+    const facets = { 'one-sentence-summary': aSentence };
+    const mounted = graphWith(
+      aProject(story(...Array.from({ length: 5 }, () => ({ ...beat(), facets })))),
+    );
+    await mounted.stage.fresh();
+    await mounted.writer.clicks(current);
+    await settled();
+    return mounted;
+  };
+
   const eightScenesUnderTheBeat = async () => {
     const mounted = graphWith(aProject(story(beat(...Array.from({ length: 8 }, () => scene())))));
     await mounted.stage.fresh();
@@ -624,6 +651,7 @@ describe('scrolling a row', () => {
     return mounted;
   };
 
+  const beatLeft = (name: string): number => fromTheLeft(graph.piece(name).card.element());
   const scenesLeft = (name: string): number => fromTheLeft(graph.card('card', name).card.element());
   const opacityOf = (name: string): number =>
     Number(getComputedStyle(graph.card('card', name).card.element()).opacity);
@@ -636,6 +664,67 @@ describe('scrolling a row', () => {
 
     expect(scenesLeft('Scene 2')).toBeCloseTo(line, 0);
     await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
+  });
+
+  it.each([
+    { what: 'child', current: 'The story', first: 'Beat 3' },
+    { what: 'sibling', current: 'Beat 1', first: 'Beat 2' },
+  ])(
+    'scrolls the row when a drag starts on the sentence of a $what, leaving the focus and the writer where they were',
+    async ({ current, first }) => {
+      const { writer } = await fiveBeatsWritten(current);
+      const { sentence } = graph.piece('Beat 3');
+
+      await writer.dragsTheRowByTheSentenceOf('Beat 3', 'Beat 1');
+      await settled();
+
+      expect(beatLeft(first)).toBeCloseTo(line, 0);
+      expect(selectedIn(sentence)).toBe('');
+      expect(caretOf(sentence)).toBe(49);
+      expect(selectedOnThePage()).toBe('');
+      await expect.element(graph.card('current', current).card).toBeCurrent();
+      await expect.element(graph.card('current', current).card).toHaveFocus();
+    },
+  );
+
+  it('keeps a scrolled row still while a sentence in it is clicked', async () => {
+    await commands.emulateReducedMotion('reduce');
+    try {
+      const { writer } = await fiveBeatsWritten('The story');
+      await writer.scrollsTheRowSideways('Beat 1', 10_000);
+      await expect.element(graph.scrolling).not.toBeInTheDocument();
+
+      await writer.clicksTheSentenceOf('Beat 5');
+
+      await expect.element(graph.card('current', 'Beat 5').card).toBeCurrent();
+      await expect.element(graph.card('current', 'Beat 5').sentence).toHaveFocus();
+    } finally {
+      await commands.emulateReducedMotion('no-preference');
+    }
+  });
+
+  it('keeps a row with the pointer when it is dragged just after the wheel scrolled it', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await writer.scrollsTheRowSideways('Scene 2', 20);
+
+    const scrolling = await scrollingThroughout(
+      () => vi.advanceTimersByTime(150),
+      () => writer.dragsTheRow('Scene 3', 'Scene 2'),
+    );
+    await settled();
+
+    expect(scrolling).toContain(true);
+    expect(scrolling).not.toContain(false);
+    await expect.element(graph.scrolling).not.toBeInTheDocument();
+  });
+
+  it('settles a row the wheel scrolled when a press on it does not become a drag', async () => {
+    const { writer } = await fiveBeatsWritten('Beat 1');
+    await writer.scrollsTheRowSideways('Beat 1', 40);
+
+    await writer.clicks('Beat 1');
+    await expect.poll(() => beatLeft('Beat 1')).toBeCloseTo(line, 0);
   });
 
   it('scrolls a row sideways with the wheel, stopping at its last card', async () => {
@@ -934,6 +1023,27 @@ describe('moving the current piece', () => {
 
     await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
     await sees.focusIsIn('Beat 1', 'One-sentence summary');
+  });
+
+  // shortcut: a click lands by the letters of the field, set larger than the words shown over it, so the ninth letter shown is the field's sixth; expect 8 when the two are set alike.
+  it.each([
+    { what: 'child', current: 'The story' },
+    { what: 'sibling', current: 'Beat 1' },
+  ])('puts the cursor in the sentence of a $what where it is clicked', async ({ current }) => {
+    const facets = { 'one-sentence-summary': aSentence };
+    const { stage, writer } = graphWith(
+      aProject(story({ ...beat(), facets }, { ...beat(), facets })),
+    );
+    await stage.fresh();
+    await writer.clicks(current);
+    await settled();
+    const { shown, sentence } = graph.piece('Beat 2');
+
+    await writer.clicksTheSentenceOf('Beat 2', pointOn(shown(aSentence), 8, sentence));
+
+    await expect.element(graph.card('current', 'Beat 2').card).toBeCurrent();
+    await expect.element(sentence).toHaveFocus();
+    expect(caretOf(sentence)).toBe(5);
   });
 
   it("never tabs into a sentence that is not the current piece's", async () => {

@@ -6,6 +6,7 @@ import {
   linesOf,
   marksIn,
   settled,
+  stepsInADrag,
   typing,
   wholeNameAnyCase,
   type ReloadingDriver,
@@ -88,7 +89,9 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
       await page.mouse.wheel(dx, 0);
     },
     drag: async (from, onto) => {
-      await found(from.role, from.name).dragTo(found(onto.role, onto.name));
+      await found(from.role, from.name, from.within).dragTo(found(onto.role, onto.name), {
+        steps: stepsInADrag,
+      });
     },
     type: typing(page),
     clickAway: async () => {

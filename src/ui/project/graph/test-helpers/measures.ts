@@ -1,6 +1,7 @@
 import { expect } from 'vite-plus/test';
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
+import type { Point } from '../../../../test-helpers/drivers/driver';
 import { boxOf } from '../../test-helpers/measures';
 import { nameOf } from '../card/card.page-object';
 import { everyCard } from '../graph.page-object';
@@ -31,6 +32,16 @@ const insideMain = (element: Element): boolean => {
     box.top >= pane.top &&
     box.bottom <= pane.bottom
   );
+};
+
+export const pointOn = (words: Locator, letter: number, within: Locator): Point => {
+  const range = document.createRange();
+  const text = [...words.element().childNodes].find((node) => node instanceof Text)!;
+  range.setStart(text, letter);
+  range.setEnd(text, letter + 1);
+  const { left, top, height } = range.getBoundingClientRect();
+  const from = within.element().getBoundingClientRect();
+  return { x: left + 1 - from.left, y: top + height / 2 - from.top };
 };
 
 export const inMain = (part: Locator): boolean => insideMain(part.element());
