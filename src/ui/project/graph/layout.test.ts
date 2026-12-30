@@ -310,14 +310,14 @@ describe('the offset that brings a piece wholly inside main', () => {
 });
 
 describe('a row scrolled along the left line', () => {
-  const lefts = [-160, 112, 384];
+  const lefts = [-240, 32, 304];
 
   it.each([
     { shift: 0, at: 1 },
     { shift: 200, at: 0 },
     { shift: -200, at: 2 },
   ])('reads card $at as on the line when shifted $shift px', ({ shift, at }) => {
-    expect(onTheLine(lefts, 112, shift)).toBe(at);
+    expect(onTheLine(lefts, shift)).toBe(at);
   });
 
   it.each([
@@ -327,7 +327,7 @@ describe('a row scrolled along the left line', () => {
   ])(
     'goes no further than its end cards reaching the line, asked for $shift px',
     ({ shift, to }) => {
-      expect(clampedShift(lefts, 112, shift)).toBe(to);
+      expect(clampedShift(lefts, shift)).toBe(to);
     },
   );
 });

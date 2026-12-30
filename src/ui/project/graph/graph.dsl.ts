@@ -32,6 +32,9 @@ export interface Writer {
   clicksTheNameOf(piece: string): Promise<void>;
   clicksTheBorderOf(piece: string): Promise<void>;
   addsUnder(piece: string, child: string): Promise<void>;
+  hovers(piece: string): Promise<void>;
+  scrollsTheRowSideways(piece: string, dx: number): Promise<void>;
+  dragsTheRow(piece: string, onto: string): Promise<void>;
   presses(key: string): Promise<void>;
   moves(direction: string): Promise<void>;
   tabsForward(): Promise<void>;
@@ -122,6 +125,13 @@ export const writerOn = (
       await clicking(driver, piece);
       await driver.click('button', `Add a ${child}`, { role: 'group', name: pieceNamed(piece) });
     },
+    hovers: (piece) => driver.hover('group', pieceNamed(piece)),
+    scrollsTheRowSideways: (piece, dx) => driver.scrollSideways('heading', pieceNamed(piece), dx),
+    dragsTheRow: (piece, onto) =>
+      driver.drag(
+        { role: 'heading', name: pieceNamed(piece) },
+        { role: 'heading', name: pieceNamed(onto) },
+      ),
     presses: (key) => driver.press(key === 'Esc' ? 'Escape' : key),
     moves: (direction) => driver.press(keys[direction] ?? direction),
     tabsForward: () => driver.press('Tab'),

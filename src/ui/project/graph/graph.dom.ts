@@ -221,7 +221,7 @@ const leftsOf = (st: State, row: Row): readonly number[] =>
 
 const fade = (st: State): void => {
   for (const row of st.rows) {
-    const from = onTheLine(leftsOf(st, row), line, shiftOf(st, row));
+    const from = onTheLine(leftsOf(st, row), shiftOf(st, row));
     row.ids.forEach((id, at) => {
       const away = id === st.current || row.ids.length === 1 ? 0 : Math.min(Math.abs(at - from), 3);
       st.cards.get(id)?.fade(away, st.hovered === nameOfRow(row));
@@ -243,7 +243,7 @@ const scrolls = (row: Row | undefined): row is Row => row !== undefined && row.i
 
 const shiftTo = (st: State, row: Row, shift: number): void => {
   st.element.classList.add('scrolling');
-  st.shifts.set(nameOfRow(row), clampedShift(leftsOf(st, row), line, shift));
+  st.shifts.set(nameOfRow(row), clampedShift(leftsOf(st, row), shift));
   slide(st);
 };
 
@@ -255,7 +255,7 @@ const stopScrolling = (st: State): void => {
 const settle = (st: State, row: Row): void => {
   stopScrolling(st);
   const lefts = leftsOf(st, row);
-  st.shifts.set(nameOfRow(row), line - lefts[onTheLine(lefts, line, shiftOf(st, row))]!);
+  st.shifts.set(nameOfRow(row), line - lefts[onTheLine(lefts, shiftOf(st, row))]!);
   slide(st);
 };
 

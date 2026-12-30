@@ -81,18 +81,6 @@ export const graphWith = (
   };
 };
 
-const sceneName = (name: string) =>
-  browser.page
-    .getByRole('group', { name, exact: true })
-    .getByRole('heading', { name, exact: true });
-
-export const pointer = {
-  drags: (from: string, to: string): Promise<void> =>
-    browser.userEvent.dragAndDrop(sceneName(from), sceneName(to)),
-  swipes: (over: string, x: number): Promise<void> => sceneName(over).wheel({ delta: { x } }),
-  rests: (on: string): Promise<void> => sceneName(on).hover(),
-};
-
 export const graphScenarioSteps = (driver: Driver) =>
   graphSteps(
     writerOn(

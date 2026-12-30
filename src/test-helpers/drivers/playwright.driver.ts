@@ -83,6 +83,13 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
       await found(role, name, within).hover();
       await page.mouse.wheel(0, farEnoughToReachTheEnd);
     },
+    scrollSideways: async (role, name, dx, within) => {
+      await found(role, name, within).hover();
+      await page.mouse.wheel(dx, 0);
+    },
+    drag: async (from, onto) => {
+      await found(from.role, from.name).dragTo(found(onto.role, onto.name));
+    },
     type: typing(page),
     clickAway: async () => {
       await page.mouse.click(0, 0);

@@ -31,7 +31,7 @@ import { setStyleOn } from '../../../test-helpers/staging/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { nameOf } from './card/card.page-object';
 import { type Writer } from './graph.dsl';
-import { graphScenarioSteps, graphWith, pointer } from './graph.harness';
+import { graphScenarioSteps, graphWith } from './graph.harness';
 import { line } from './layout';
 import {
   altKeySeenFor,
@@ -629,9 +629,9 @@ describe('scrolling a row', () => {
     Number(getComputedStyle(graph.card('card', name).card.element()).opacity);
 
   it('settles a dragged row with a card on the left line, without moving the writer', async () => {
-    await eightScenesUnderTheBeat();
+    const { writer } = await eightScenesUnderTheBeat();
 
-    await pointer.drags('Scene 3', 'Scene 2');
+    await writer.dragsTheRow('Scene 3', 'Scene 2');
     await settled();
 
     expect(scenesLeft('Scene 2')).toBeCloseTo(line, 0);
@@ -639,32 +639,32 @@ describe('scrolling a row', () => {
   });
 
   it('scrolls a row sideways with the wheel, stopping at its last card', async () => {
-    await eightScenesUnderTheBeat();
+    const { writer } = await eightScenesUnderTheBeat();
 
-    await pointer.swipes('Scene 1', 10_000);
+    await writer.scrollsTheRowSideways('Scene 1', 10_000);
 
     await expect.poll(() => scenesLeft('Scene 8')).toBeCloseTo(line, 0);
   });
 
   it('gives a scrolled row back its place when the pointer leaves it', async () => {
-    await eightScenesUnderTheBeat();
-    await pointer.drags('Scene 3', 'Scene 2');
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.dragsTheRow('Scene 3', 'Scene 2');
     await settled();
 
-    await pointer.rests('Beat 1');
+    await writer.hovers('Beat 1');
     await settled();
 
     expect(scenesLeft('Scene 1')).toBeCloseTo(line, 0);
   });
 
   it('fades cards further from the left line, and lifts the row the pointer is on', async () => {
-    await eightScenesUnderTheBeat();
+    const { writer } = await eightScenesUnderTheBeat();
 
     expect(opacityOf('Scene 1')).toBe(1);
     expect(opacityOf('Scene 2')).toBeLessThan(1);
     expect(opacityOf('Scene 4')).toBeLessThan(opacityOf('Scene 2'));
 
-    await pointer.rests('Scene 2');
+    await writer.hovers('Scene 2');
     await settled();
 
     expect(opacityOf('Scene 4')).toBe(1);

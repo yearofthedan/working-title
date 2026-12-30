@@ -71,6 +71,12 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
     scrollToTheEnd: async (role, name, group) => {
       await found(role, name, group).wheel({ delta: { y: farEnoughToReachTheEnd } });
     },
+    scrollSideways: async (role, name, dx, group) => {
+      await found(role, name, group).wheel({ delta: { x: dx } });
+    },
+    drag: async (from, onto) => {
+      await browser.userEvent.dragAndDrop(found(from.role, from.name), found(onto.role, onto.name));
+    },
     type: typing(within),
     clickAway: async () => {
       await browser.userEvent.click(browser.page.getByRole('banner').first());
