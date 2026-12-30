@@ -90,6 +90,28 @@
     color: var(--color-text-muted);
   }
 
+  .name-line {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+  }
+
+  .help {
+    margin: 0;
+    padding: 2px var(--space-2) 2px calc(var(--space-2) + 16px);
+    border-radius: var(--space-1);
+    font-family: var(--font-interface);
+    font-size: var(--text-small);
+    line-height: 1.6;
+    color: var(--color-help);
+    background: var(--color-help-surface) var(--image-help) 6px 5px / 13px 13px no-repeat;
+  }
+
+  :where(:scope).card .name-line,
+  :where(:scope).hidden .name-line {
+    display: contents;
+  }
+
   :where(:scope).card .facet label,
   :where(:scope).hidden .facet label {
     position: absolute;

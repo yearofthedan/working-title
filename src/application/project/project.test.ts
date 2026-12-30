@@ -206,10 +206,9 @@ describe('opening a project', () => {
 
     const reopened = await openingTheKept(snowflakeExtended, store, ids());
 
-    expect(reopened.root.children[0]?.children[0]?.longFacets).toEqual([
-      { id: 'narrative', label: 'Narrative', text: typed },
-      { id: 'prose', label: 'Prose', text: '' },
-    ]);
+    const [narrative, prose] = reopened.root.children[0]!.children[0]!.longFacets;
+    expect(narrative).toMatchObject({ id: 'narrative', label: 'Narrative', text: typed });
+    expect(prose).toMatchObject({ id: 'prose', label: 'Prose', text: '' });
   });
 
   it("saves a scene's prose, line breaks and all, and reads it back on the next open", async () => {
@@ -221,10 +220,9 @@ describe('opening a project', () => {
 
     const reopened = await openingTheKept(snowflakeExtended, store, ids());
 
-    expect(reopened.root.children[0]?.children[0]?.longFacets).toEqual([
-      { id: 'narrative', label: 'Narrative', text: '' },
-      { id: 'prose', label: 'Prose', text: typed },
-    ]);
+    const [narrative, prose] = reopened.root.children[0]!.children[0]!.longFacets;
+    expect(narrative).toMatchObject({ id: 'narrative', label: 'Narrative', text: '' });
+    expect(prose).toMatchObject({ id: 'prose', label: 'Prose', text: typed });
   });
 
   it('lists the root first and its children by their order, however the store holds them', async () => {

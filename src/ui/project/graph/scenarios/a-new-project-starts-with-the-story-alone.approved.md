@@ -11,6 +11,7 @@ Then the writer sees the story, with its one-sentence summary and a button to ad
     - group "The story" [current]:
       - heading "The story" [level=2]
       - text: One-sentence summary
+      - paragraph: Your whole story in one line, under about 25 words.
       - textbox "One-sentence summary"
       - button "Add a beat"
 ```
@@ -32,6 +33,7 @@ Then a beat appears under the story, with its one-sentence summary
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"

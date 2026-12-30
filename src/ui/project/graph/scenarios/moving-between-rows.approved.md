@@ -21,6 +21,7 @@ But beat one stays current
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"
@@ -46,6 +47,7 @@ But beat one stays current
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"

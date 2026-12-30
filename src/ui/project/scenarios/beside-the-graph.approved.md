@@ -51,6 +51,7 @@ Then beat 2 is in focus
     - group "Beat 2" [active] [current]:
       - heading "Beat 2" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"
@@ -109,6 +110,7 @@ Then nothing is open beside the graph
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"
@@ -139,6 +141,7 @@ Then nothing is open beside the graph
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"

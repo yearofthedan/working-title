@@ -19,6 +19,7 @@ Then the writer sees
     - group "Scene 1" [current]:
       - heading "Scene 1" [level=4]
       - text: List line
+      - paragraph: Who the scene follows and what happens, in one line.
       - textbox "List line"
       - button "Open beside"
 ```

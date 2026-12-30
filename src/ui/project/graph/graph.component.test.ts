@@ -225,6 +225,38 @@ describe('the graph around the current piece', () => {
     expect(rowTop).toBeGreaterThanOrEqual(bottomOf(graph.on('current').card.element()));
   });
 
+  it("fits the line that says what the current piece's sentence asks for between the rows, and moves it with the current piece", async () => {
+    const storyLine = 'Your whole story in one line, under about 25 words.';
+    const beatLine = 'What changes in this part of the story, in one sentence.';
+    const { stage, writer } = graphWith(aProject(story(beat(scene()))));
+    await stage.fresh();
+
+    const theStory = graph.card('current', 'The story');
+    await expect.element(theStory.guidance(storyLine)).toBeVisible();
+    expect(topOf(theStory.sentence.element())).toBeGreaterThanOrEqual(
+      bottomOf(theStory.guidance(storyLine).element()),
+    );
+    expect(topOf(graph.card('card', 'Beat 1').card.element())).toBeGreaterThanOrEqual(
+      bottomOf(theStory.card.element()),
+    );
+
+    await writer.clicks('Beat 1');
+    await settled();
+
+    const theBeat = graph.card('current', 'Beat 1');
+    const theParent = graph.card('card', 'The story');
+    await expect.element(theBeat.guidance(beatLine)).toBeVisible();
+    await expect.element(theBeat.sentence).toHaveAccessibleDescription(beatLine);
+    await expect.element(theParent.guidance(storyLine)).not.toBeVisible();
+    await expect.element(theParent.sentence).not.toHaveAttribute('aria-describedby');
+    expect(topOf(theBeat.card.element())).toBeGreaterThanOrEqual(
+      bottomOf(theParent.card.element()),
+    );
+    expect(topOf(graph.card('card', 'Scene 1').card.element())).toBeGreaterThanOrEqual(
+      bottomOf(theBeat.card.element()),
+    );
+  });
+
   it.each([1440, 1100])(
     "centres the current piece's row on the window, with the parent inside it, at %i px",
     async (width) => {

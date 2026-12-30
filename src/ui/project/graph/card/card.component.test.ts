@@ -5,6 +5,7 @@ import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver
 import type { CardLook } from './card';
 import { theCard, timesDrawn } from './card.page-object';
 import {
+  aGuidedBeat,
   mountTheCard,
   placeInTheMiddle,
   stageTheCard,
@@ -124,6 +125,53 @@ describe('the card mounted alone', () => {
     expect(keys.element().textContent?.replace(/\n\s*/g, '')).toBe(
       'Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level',
     );
+  });
+
+  it('says what each field asks for on the current card, to the eye and as its description', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+
+    const { guidance, field } = theCard(theBeat.name);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect
+      .element(field('One-sentence summary'))
+      .toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(guidance('Say how it feels.')).toBeVisible();
+    await expect.element(field('Mood')).toHaveAccessibleDescription('Say how it feels.');
+  });
+
+  it('draws no line for a field that does not say what it asks for', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+
+    const { everyGuidance, field } = theCard(theBeat.name);
+
+    expect(everyGuidance.elements().map((line) => line.textContent)).toEqual([
+      'Say it in a line.',
+      'Say how it feels.',
+    ]);
+    await expect.element(field('Setting')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it.each(cardLooks.filter((look) => look !== 'current'))(
+    'says nothing of what the fields ask for on a %s card',
+    async (as) => {
+      mountTheCard(as, { piece: aGuidedBeat });
+
+      const { guidance, field } = theCard(theBeat.name);
+
+      await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+      await expect.element(field('One-sentence summary')).not.toHaveAttribute('aria-describedby');
+    },
+  );
+
+  it('leaves no gap on a card for the line it does not show', () => {
+    const plain = mountTheCard('card').size();
+
+    const guided = mountTheCard('card', {
+      piece: { ...theBeat, facets: aGuidedBeat.facets.slice(0, 1) },
+    }).size();
+
+    expect(guided).toEqual(plain);
   });
 
   it('elaborates the field with its text on each keystroke', async () => {

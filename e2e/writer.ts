@@ -115,7 +115,7 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
       )?.name;
       if (current === undefined) throw new Error('the graph draws no current piece');
       await driver.focus('group', current);
-      const paragraph = nodesIn(await driver.tree()).find((node) => node.role === 'paragraph');
+      const paragraph = nodesIn(await driver.tree()).findLast((node) => node.role === 'paragraph');
       if (paragraph === undefined) throw new Error(`${current}'s card prints no keys line`);
       return printing([paragraph])[0]!.trim();
     },

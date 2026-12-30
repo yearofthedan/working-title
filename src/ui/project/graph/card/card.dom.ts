@@ -78,17 +78,28 @@ interface FacetField extends FacetView {
   readonly element: HTMLElement;
   readonly input: HTMLTextAreaElement;
   readonly shown: HTMLElement;
+  readonly help: HTMLElement | undefined;
 }
+
+const nameLine = (fieldId: string, { label, guidance }: FacetView) => {
+  const name = html`<label for=${fieldId}>${label}</label>`;
+  if (guidance === undefined) return name;
+  return html`<div class="name-line">
+    ${name}
+    <p class="help" id="${fieldId}-help">${guidance}</p>
+  </div>`;
+};
 
 const field = (
   pieceId: string,
-  { id, label, text }: FacetView,
+  facet: FacetView,
   elaborate: OpenProject['elaborate'],
 ): FacetField => {
+  const { id, text } = facet;
   const fieldId = `facet-${pieceId}-${id}`;
   const element = rootOf(
     html`<div class="facet">
-      <label for=${fieldId}>${label}</label>
+      ${nameLine(fieldId, facet)}
       <textarea id=${fieldId} tabindex="-1"></textarea>
       <div class="shown" aria-hidden="true">${text}</div>
     </div>`,
@@ -96,12 +107,20 @@ const field = (
   );
   const input = element.querySelector('textarea')!;
   const shown = element.querySelector<HTMLElement>('.shown')!;
+  const help = element.querySelector<HTMLElement>('.help') ?? undefined;
   input.value = text;
   input.addEventListener('input', () => {
     shown.textContent = input.value;
     void elaborate(pieceId, id, input.value);
   });
-  return { id, label, text, element, input, shown };
+  return { ...facet, element, input, shown, help };
+};
+
+const showHelp = ({ input, help }: FacetField, on: boolean): void => {
+  if (help === undefined) return;
+  help.hidden = !on;
+  if (on) input.setAttribute('aria-describedby', help.id);
+  else input.removeAttribute('aria-describedby');
 };
 
 const openBesideButton = (openBeside: () => void): HTMLElement => {
@@ -202,15 +221,21 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
   return { element, facets, open, keys };
 };
 
-const applyState = ({ element, facets, open, keys }: CardParts, state: CardState): void => {
-  const current = state.look === 'current';
-  setHeading(element, state.piece, current);
-  element.className = state.look;
-  element.inert = state.look === 'hidden';
+const markCurrent = ({ element, facets, keys }: CardParts, current: boolean): void => {
   if (current) element.setAttribute('aria-current', 'location');
   else element.removeAttribute('aria-current');
   if (current) element.setAttribute('aria-describedby', keys.id);
   else element.removeAttribute('aria-describedby');
+  for (const facet of facets) showHelp(facet, current);
+};
+
+const applyState = (parts: CardParts, state: CardState): void => {
+  const { element, facets, open } = parts;
+  const current = state.look === 'current';
+  setHeading(element, state.piece, current);
+  element.className = state.look;
+  element.inert = state.look === 'hidden';
+  markCurrent(parts, current);
   element.tabIndex = state.focus.element ? 0 : -1;
   for (const one of fieldsOf(element)) one.tabIndex = state.focus.fields ? 0 : -1;
   const name = nameButtonIn(element);

@@ -12,6 +12,20 @@ export const theBeat: PieceView = {
   childLabel: 'Scene',
 };
 
+export const aGuidedBeat: PieceView = {
+  ...theBeat,
+  facets: [
+    {
+      id: 'one-sentence-summary',
+      label: 'One-sentence summary',
+      text: '',
+      guidance: 'Say it in a line.',
+    },
+    { id: 'mood', label: 'Mood', text: '', guidance: 'Say how it feels.' },
+    { id: 'setting', label: 'Setting', text: '' },
+  ],
+};
+
 export interface CardHooks {
   readonly piece?: PieceView;
   readonly elaborate?: OpenProject['elaborate'];
