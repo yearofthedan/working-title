@@ -50,7 +50,7 @@ describe('the line saying the project’s folder isn’t connected', () => {
 
     await writer.clicksReconnect();
 
-    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+    await expect.element(theFolderConnection().line).toBeEmptyDOMElement();
     expect(connection.asked()).toBe(1);
   });
 
@@ -59,7 +59,7 @@ describe('the line saying the project’s folder isn’t connected', () => {
 
     await writer.clicksReconnect();
 
-    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+    await expect.element(theFolderConnection().line).toBeEmptyDOMElement();
   });
 
   it('says how to reconnect, and offers no button, where the writer does not allow it', async () => {
@@ -82,7 +82,7 @@ describe('the line saying the project’s folder isn’t connected', () => {
       .toHaveTextContent(notConnected('The Ferryman'));
     await writer.clicksReconnect();
 
-    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+    await expect.element(theFolderConnection().line).toBeEmptyDOMElement();
     expect(connection.asked()).toBe(2);
   });
 
@@ -91,7 +91,7 @@ describe('the line saying the project’s folder isn’t connected', () => {
 
     await writer.clicksReconnect();
 
-    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+    await expect.element(theFolderConnection().line).toBeEmptyDOMElement();
   });
 
   it('says how to reconnect from the start where the browser has already refused', async () => {
@@ -110,7 +110,7 @@ describe('the line saying the project’s folder isn’t connected', () => {
 
     await expect.element(theFolderConnection().reconnect).toBeDisabled();
     asked.resolve('connected');
-    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+    await expect.element(theFolderConnection().line).toBeEmptyDOMElement();
     expect(reconnect).toHaveBeenCalledOnce();
   });
 });

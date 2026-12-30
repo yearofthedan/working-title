@@ -33,7 +33,7 @@ describe('the notification', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('goes, without reloading, when the writer clicks Dismiss', async () => {
+  it('empties itself, without reloading, when the writer clicks Dismiss', async () => {
     const waiting = Promise.withResolvers<void>();
     const reload = vi.fn();
     mountTheNotification({ waiting: waiting.promise, reload });
@@ -42,7 +42,7 @@ describe('the notification', () => {
 
     await writer.dismissesTheNotification();
 
-    await expect.element(theNotification().notification).not.toBeInTheDocument();
+    await expect.element(theNotification().notification).toBeEmptyDOMElement();
     expect(reload).not.toHaveBeenCalled();
   });
 });

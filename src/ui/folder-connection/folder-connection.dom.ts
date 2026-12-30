@@ -1,4 +1,4 @@
-import { html, render } from '../markup/lit';
+import { html, nothing, render } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
 
@@ -11,9 +11,9 @@ export interface FolderConnection {
 }
 
 export const renderFolderConnection = (connection: FolderConnection): HTMLElement => {
-  const { name, notConnected, reconnect, browserWillAsk, refused } = strings.folderConnection;
+  const { notConnected, reconnect, browserWillAsk, refused } = strings.folderConnection;
   const title = connection.title === '' ? strings.project.untitledTitle : connection.title;
-  const element = rootOf(html`<div role="status" aria-label=${name}></div>`, HTMLDivElement);
+  const element = rootOf(html`<div class="folder-connection"></div>`, HTMLDivElement);
 
   const showRefused = (): void => {
     render(html`<p>${refused(title)}</p>`, element);
@@ -33,7 +33,7 @@ export const renderFolderConnection = (connection: FolderConnection): HTMLElemen
         button.disabled = true;
         const answer = await connection.reconnect();
         if (answer === 'connected' || answer === 'missing' || answer === 'not-found')
-          element.remove();
+          render(nothing, element);
         else if (answer === 'refused') showRefused();
         else showNotConnected();
       },

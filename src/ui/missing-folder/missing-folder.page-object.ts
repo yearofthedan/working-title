@@ -1,6 +1,6 @@
 import * as browser from 'vite-plus/test/browser';
 
-const theNotice = browser.page.getByRole('status', { name: 'Missing folder', includeHidden: true });
+const theNotice = browser.page.getByElement('.missing-folder');
 
 export const theMissingFolder = () => ({
   notice: theNotice,

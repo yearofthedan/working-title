@@ -13,9 +13,9 @@ export const renderMissingFolder = ({
   folder,
   retry,
 }: MissingFolder): HTMLElement => {
-  const { name, notice, retry: again } = strings.missingFolder;
+  const { notice, retry: again } = strings.missingFolder;
   const element = rootOf(
-    html`<p role="status" aria-label=${name}>
+    html`<p class="missing-folder">
       ${notice(projectsFolder, folder)} <button type="button">${again}</button>
     </p>`,
     HTMLParagraphElement,

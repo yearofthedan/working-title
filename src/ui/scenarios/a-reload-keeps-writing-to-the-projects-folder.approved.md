@@ -27,9 +27,10 @@ Given the writer has started a project titled "The Ferryman"
 And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
 When the writer reloads the app
 Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
-- status "Missing folder":
-  - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
-  - button "Retry"
+- status:
+  - paragraph:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```
 
 ### Scenario: a writer is told while writing that the folder is gone
@@ -40,9 +41,10 @@ And the project's folder has since been renamed from "The Ferryman" to "Old draf
 When the writer types "Maren rows back" as the story's one-sentence summary
 And the writer pauses
 Then the notification reads "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
-- status "Missing folder":
-  - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
-  - button "Retry"
+- status:
+  - paragraph:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```
 
 ### Scenario: pressing Retry once the folder is back writes what was typed meanwhile
@@ -76,7 +78,8 @@ And the project's folder has since been renamed from "The Ferryman" to "Old draf
 And the writer has reloaded the app
 When the writer chooses "Retry"
 Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
-- status "Missing folder":
-  - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
-  - button "Retry"
+- status:
+  - paragraph:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```

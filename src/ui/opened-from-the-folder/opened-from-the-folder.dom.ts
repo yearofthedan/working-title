@@ -12,14 +12,14 @@ export const renderOpenedFromTheFolder = (
 ): HTMLElement | undefined => {
   const lines = linesFor(title, folder, unopened, rehomed);
   if (lines.length === 0) return undefined;
-  const { name, dismiss } = strings.openedFromTheFolder;
+  const { dismiss } = strings.openedFromTheFolder;
   const element = rootOf(
-    html`<div role="status" aria-label=${name}>
+    html`<div class="opened-from-the-folder">
       ${lines.slice(0, -1).map((line) => html`<p>${line}</p>`)}
       <p>${lines.at(-1)} <button type="button">${dismiss}</button></p>
     </div>`,
     HTMLDivElement,
   );
-  element.querySelector('button')!.addEventListener('click', () => element.remove());
+  element.querySelector('button')!.addEventListener('click', () => element.replaceChildren());
   return element;
 };

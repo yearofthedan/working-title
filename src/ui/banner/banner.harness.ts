@@ -6,8 +6,21 @@ export const mountTheBanner = (): Banner => {
   return banner;
 };
 
-export const aNoticeSaying = (words: string): HTMLElement => {
+export interface StagedNotice {
+  readonly element: HTMLElement;
+  readonly says: (words: string) => void;
+  readonly takesTheFocus: () => void;
+}
+
+export const aNoticeSaying = (words: string): StagedNotice => {
   const element = document.createElement('p');
+  element.tabIndex = -1;
   element.textContent = words;
-  return element;
+  return {
+    element,
+    says: (next) => {
+      element.textContent = next;
+    },
+    takesTheFocus: () => element.focus(),
+  };
 };

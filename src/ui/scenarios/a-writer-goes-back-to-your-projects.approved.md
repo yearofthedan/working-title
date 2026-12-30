@@ -60,9 +60,10 @@ And the writer has gone back to Your projects
 And beat 2's file has since been changed outside the app to read "Maren burns the log"
 When the writer opens "The Ferryman" from Your projects
 Then the app says "Beat 2’s file in your folder has changed."
-- status "Changed files":
-  - text: Beat 2’s file in your folder has changed.
-  - button "Compare"
+- status:
+  - paragraph:
+    - text: Beat 2’s file in your folder has changed.
+    - button "Compare"
 ```
 
 ### Scenario: a file for a beat the browser doesn't hold is named and left as it is
@@ -73,8 +74,7 @@ And the writer has gone back to Your projects
 And a beat reading "Maren rows back" has since been added to the project's folder outside the app as "Beat 3.md"
 When the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
-- status "Changed files"
-- status "Opened from your folder":
+- status:
   - paragraph:
     - text: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
     - button "Dismiss"
@@ -152,6 +152,7 @@ When the writer starts a project titled "The Ferryman"
 And goes back to Your projects
 And closes the app and opens it again
 Then the app says "Writing isn’t connected, so only the projects kept in this browser are listed."
+- status
 - main:
   - status "Your projects folder":
     - paragraph:
@@ -206,7 +207,7 @@ And the browser asks about the projects folder again each time the app is closed
 When the writer closes the app and opens it again
 And the writer opens "The Ferryman" from Your projects
 Then the app says "The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it."
-- status "Your folder":
+- status:
   - paragraph:
     - text: The Ferryman’s folder isn’t connected. Your changes are kept in this browser until you reconnect it.
     - button "Reconnect…"
@@ -226,6 +227,7 @@ And the browser asks about the projects folder again each time the app is closed
 When the writer closes the app and opens it again
 And goes back to Your projects
 Then the app says "Writing isn’t connected, so only the projects kept in this browser are listed."
+- status
 - main:
   - status "Your projects folder":
     - paragraph:
@@ -254,6 +256,7 @@ When the writer closes the app and opens it again
 And reconnects the projects folder, but does not allow working-title to edit it
 And reloads the app
 Then the app says "Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect."
+- status
 - main:
   - status "Your projects folder":
     - paragraph: Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect.
@@ -278,6 +281,7 @@ When the writer closes the app and opens it again
 And reconnects the project, but does not allow working-title to edit its folder
 And goes back to Your projects
 Then the app says "Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect."
+- status
 - main:
   - status "Your projects folder":
     - paragraph: Editing Writing wasn’t allowed, so only the projects kept in this browser are listed. Close the app and open it again to reconnect.
@@ -300,6 +304,7 @@ Given the writer has started a project titled "The Ferryman"
 And the projects folder has since been moved outside the app
 When the writer goes back to Your projects
 Then the app says "Couldn’t open Writing. Only the projects kept in this browser are listed."
+- status
 - main:
   - status "Your projects folder":
     - paragraph: Couldn’t open Writing. Only the projects kept in this browser are listed.
@@ -384,7 +389,8 @@ And the writer has gone back to Your projects
 And the project's folder has since been renamed from "The Ferryman" to "Old drafts" outside the app
 When the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”."
-- status "Missing folder":
-  - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
-  - button "Retry"
+- status:
+  - paragraph:
+    - text: Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”.
+    - button "Retry"
 ```
