@@ -691,7 +691,11 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     },
     showHelp: (shown) => {
       st.helpShown = shown;
-      if (st.cards.size > 0) place(st);
+      const current = st.cards.get(st.current);
+      if (current === undefined) return;
+      const easeTheHelp = current.easingHelp();
+      place(st);
+      easeTheHelp();
     },
     closedBeside: (pieceId) => {
       st.open = undefined;

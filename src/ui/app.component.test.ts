@@ -31,7 +31,7 @@ import {
   theAppWaitingForANewVersion,
   theAppWithoutAProject,
 } from './app.harness';
-import { filesIn } from './app.dsl';
+import { filesIn, type AppWriter } from './app.dsl';
 import { headingWriterOn } from './project/heading/heading.dsl';
 import { yourProjectsWriterOn } from './your-projects/your-projects.dsl';
 import { theFooter } from './footer/footer.page-object';
@@ -44,7 +44,16 @@ import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
-import { aPageWithoutAMain, fading, moving } from './project/test-helpers/staging';
+import {
+  aPageWithoutAMain,
+  bringMovesToTheirLastMoment,
+  fading,
+  finishMoves,
+  holdMoves,
+  holdNewMovesAtTheirStart,
+  moving,
+  partWay,
+} from './project/test-helpers/staging';
 
 describe('starting the app', () => {
   it('refuses a page with no main', async () => {
@@ -280,21 +289,121 @@ describe('hiding help', () => {
     }
   });
 
-  it.each([
-    { what: 'hiding help', before: [] },
-    { what: 'showing help', before: ['hidesHelp'] },
-  ] as const)('eases the cards to their new height on $what', async ({ before }) => {
+  const switches = [
+    {
+      what: 'hiding help',
+      before: () => Promise.resolve(),
+      change: (writer: AppWriter) => writer.hidesHelp(),
+      back: (writer: AppWriter) => writer.showsHelp(),
+    },
+    {
+      what: 'showing help',
+      before: (writer: AppWriter) => writer.hidesHelp(),
+      change: (writer: AppWriter) => writer.showsHelp(),
+      back: (writer: AppWriter) => writer.hidesHelp(),
+    },
+  ];
+
+  const placesOnTheCard = (): readonly number[] => {
+    const { card, field, label } = theCard('The story');
+    const parts = [card, label, field(theSentence)].map((part) => part.element());
+    return [...parts.map(topOf), ...parts.map(bottomOf)];
+  };
+  const farthestApart = (some: readonly number[], others: readonly number[]): number =>
+    Math.max(...some.map((edge, at) => Math.abs(edge - others[at]!)));
+  const atRest = async (): Promise<void> => {
+    await settled();
+    await laidOut();
+    await settled();
+  };
+
+  it.each(switches)(
+    'eases the current card and the words on it to their new places on $what',
+    async ({ before, change }) => {
+      const { stage, writer } = pageWith(aProject(story(beat())));
+      await stage.fresh();
+      await before(writer);
+      await atRest();
+      const from = placesOnTheCard();
+
+      await change(writer);
+
+      expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+      expect(farthestApart(from, placesOnTheCard())).toBeLessThan(1);
+      bringMovesToTheirLastMoment();
+      const arriving = placesOnTheCard();
+      finishMoves();
+      await atRest();
+      expect(farthestApart(from, placesOnTheCard())).toBeGreaterThan(10);
+      expect(farthestApart(arriving, placesOnTheCard())).toBeLessThan(1);
+    },
+  );
+
+  it.each(switches)(
+    'goes back from where the card has got to when the writer changes their mind while $what',
+    async ({ before, change, back }) => {
+      const { stage, writer } = pageWith(aProject(story(beat())));
+      await stage.fresh();
+      await before(writer);
+      await atRest();
+      const from = placesOnTheCard();
+      await change(writer);
+      await partWay();
+      holdMoves();
+      const partWayThere = placesOnTheCard();
+      expect(farthestApart(from, partWayThere)).toBeGreaterThan(1);
+
+      await back(writer);
+
+      expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+      expect(farthestApart(partWayThere, placesOnTheCard())).toBeLessThan(1);
+      finishMoves();
+      await atRest();
+      expect(farthestApart(from, placesOnTheCard())).toBeLessThan(1);
+    },
+  );
+
+  it('leaves no line on a card the writer moves away from while the line eases out', async () => {
     const { stage, writer } = pageWith(aProject(story(beat())));
     await stage.fresh();
-    for (const step of before) await writer[step]();
-    await settled();
+    await writer.hidesHelp();
+    await writer.clicks('Beat 1');
+    await atRest();
+    const card = theCard('The story');
+    const withoutTheLine = heightOf(card.card.element());
+    await writer.clicks('The story');
+    await writer.showsHelp();
+    await atRest();
 
-    await (before.length === 0 ? writer.hidesHelp() : writer.showsHelp());
+    await writer.hidesHelp();
+    await partWay();
+    holdMoves();
+    await writer.clicks('Beat 1');
 
-    const animations = moving().filter(
-      (animation) => animation.effect!.getComputedTiming().endTime! !== 0,
-    );
-    expect(animations.length).toBeGreaterThan(0);
+    await expect.element(card.guidance(theStorysLine)).not.toBeVisible();
+    finishMoves();
+    await atRest();
+    expect(heightOf(card.card.element())).toBe(withoutTheLine);
+  });
+
+  describe('under reduced motion', () => {
+    afterEach(async () => {
+      await commands.emulateReducedMotion('no-preference');
+    });
+
+    it.each(switches)('moves nothing on $what', async ({ before, change }) => {
+      await commands.emulateReducedMotion('reduce');
+      const { stage, writer } = pageWith(aProject(story(beat())));
+      await stage.fresh();
+      await before(writer);
+      await atRest();
+      const from = placesOnTheCard();
+
+      await change(writer);
+
+      expect(moving()).toEqual([]);
+      expect(farthestApart(from, placesOnTheCard())).toBeGreaterThan(10);
+    });
   });
 
   it('leaves the cursor in the sentence the writer is typing', async () => {

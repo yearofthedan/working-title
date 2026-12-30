@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { commands } from 'vite-plus/test/browser';
 import type { PieceView } from '../../../application/project/project';
 import {
   bottomOfTheTextIn,
@@ -12,9 +13,19 @@ import {
   writerCanScroll,
 } from './test-helpers/measures';
 import { settled } from '../../../test-helpers/drivers/driver';
-import { theViewport } from '../test-helpers/staging';
+import { easesOut } from '../test-helpers/frames';
+import {
+  bringMovesToTheirLastMoment,
+  finishMoves,
+  holdMoves,
+  holdNewMovesAtTheirStart,
+  moving,
+  partWay,
+  theViewport,
+} from '../test-helpers/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { panelWriterOn, type PanelWriter } from './panel.dsl';
+import type { Panel } from './panel.dom';
 import {
   aGuidedBeat,
   mountThePanel,
@@ -36,6 +47,7 @@ import {
   heightOf,
   selectedIn,
   selectedOnThePage,
+  topOf,
   widthOf,
 } from '../test-helpers/measures';
 
@@ -613,5 +625,147 @@ describe('the panel mounted alone', () => {
 
     await expect.element(thePageField).toBeInViewport({ ratio: 1 });
     expect(bottomOfTheTextIn(thePageField)).toBeLessThanOrEqual(window.innerHeight);
+  });
+});
+
+describe('the motion of what the fields ask for', () => {
+  const { field, guidance } = thePanelOn('Beat 2');
+  const placesOf = (): readonly number[] =>
+    [theSentence, theParagraph, thePage].map((label) => topOf(field(label).element()));
+  const farthestApart = (some: readonly number[], others: readonly number[]): number =>
+    Math.max(...some.map((top, at) => Math.abs(top - others[at]!)));
+
+  const showing = async (panel: Panel): Promise<void> => theAppShowsHelp(panel, true);
+  const hiding = async (panel: Panel): Promise<void> => theAppShowsHelp(panel, false);
+  const changes = [
+    {
+      what: 'the focus moves to a field below',
+      before: () => writer.putsTheFocusIn(theSentence),
+      change: () => writer.putsTheFocusIn(thePage),
+      back: () => writer.putsTheFocusIn(theSentence),
+    },
+    {
+      what: 'the focus moves to a field above',
+      before: () => writer.putsTheFocusIn(thePage),
+      change: () => writer.putsTheFocusIn(theSentence),
+      back: () => writer.putsTheFocusIn(thePage),
+    },
+    {
+      what: 'help is hidden',
+      before: () => writer.putsTheFocusIn(theSentence),
+      change: hiding,
+      back: showing,
+    },
+    {
+      what: 'help is shown',
+      before: async (panel: Panel) => {
+        await writer.putsTheFocusIn(theSentence);
+        await hiding(panel);
+      },
+      change: showing,
+      back: hiding,
+    },
+  ];
+
+  const atRestBeforeTheChange = async (before: (panel: Panel) => Promise<void>): Promise<Panel> => {
+    const panel = mountThePanel(aGuidedBeat);
+    await before(panel);
+    await settled();
+    return panel;
+  };
+
+  it('moves nothing but the panel itself as it opens', async () => {
+    mountThePanel(aGuidedBeat);
+
+    expect(moving().filter((animation) => !(animation instanceof CSSTransition))).toEqual([]);
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+  });
+
+  it.each(changes)('eases the fields to their new places when $what', async (one) => {
+    const panel = await atRestBeforeTheChange(one.before);
+    const from = placesOf();
+
+    await one.change(panel);
+
+    const eased = moving().map((animation) => animation.effect!.getComputedTiming());
+    expect(eased.length).toBeGreaterThan(0);
+    for (const { duration, easing } of eased) {
+      expect(duration).toBeGreaterThanOrEqual(200);
+      expect(duration).toBeLessThanOrEqual(300);
+      expect(easesOut(easing)).toBe(true);
+    }
+    holdNewMovesAtTheirStart();
+    expect(farthestApart(from, placesOf())).toBeLessThan(1);
+
+    bringMovesToTheirLastMoment();
+    const arriving = placesOf();
+    finishMoves();
+    await settled();
+
+    expect(farthestApart(from, placesOf())).toBeGreaterThan(20);
+    expect(farthestApart(arriving, placesOf())).toBeLessThan(1);
+  });
+
+  it.each(changes)('goes back from where it has got to when undone while $what', async (one) => {
+    const panel = await atRestBeforeTheChange(one.before);
+    const from = placesOf();
+    await one.change(panel);
+    await partWay();
+    holdMoves();
+    const partWayThere = placesOf();
+    expect(farthestApart(from, partWayThere)).toBeGreaterThan(1);
+
+    await one.back(panel);
+
+    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+    expect(farthestApart(partWayThere, placesOf())).toBeLessThan(1);
+    finishMoves();
+    await settled();
+    expect(farthestApart(from, placesOf())).toBeLessThan(1);
+  });
+
+  it('lets a move run on when what it leads to is asked for again', async () => {
+    const panel = await atRestBeforeTheChange(() => writer.putsTheFocusIn(theSentence));
+    await hiding(panel);
+    const started = moving();
+    expect(started.length).toBeGreaterThan(0);
+
+    await hiding(panel);
+
+    expect(moving()).toEqual(started);
+    expect(moving().every((animation, at) => animation === started[at])).toBe(true);
+  });
+
+  it('fades the line out before it is gone', async () => {
+    const panel = await atRestBeforeTheChange(() => writer.putsTheFocusIn(theSentence));
+    const line = guidance('Say it in a line.');
+
+    await hiding(panel);
+
+    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+    await expect.element(line).toHaveStyle({ opacity: '1' });
+    bringMovesToTheirLastMoment();
+    expect(Number(getComputedStyle(line.element()).opacity)).toBeLessThan(0.1);
+
+    finishMoves();
+
+    await expect.element(line).not.toBeVisible();
+  });
+
+  describe('under reduced motion', () => {
+    afterEach(async () => {
+      await commands.emulateReducedMotion('no-preference');
+    });
+
+    it.each(changes)('moves nothing when $what', async (one) => {
+      await commands.emulateReducedMotion('reduce');
+      const panel = await atRestBeforeTheChange(one.before);
+      const from = placesOf();
+
+      await one.change(panel);
+
+      expect(moving()).toEqual([]);
+      expect(farthestApart(from, placesOf())).toBeGreaterThan(20);
+    });
   });
 });

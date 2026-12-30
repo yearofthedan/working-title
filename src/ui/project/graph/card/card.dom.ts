@@ -37,6 +37,7 @@ export interface Card {
   update(state: CardState): void;
   beforeMeasuring(hidden: boolean): void;
   afterMeasuring(): void;
+  easingHelp(): () => void;
   enter(): void;
   fade(away: number, lifted: boolean): void;
   pressStays(at: Node, typing: boolean): boolean;
@@ -245,12 +246,13 @@ const applyState = (parts: CardParts, state: CardState): void => {
 
 export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
   const parts = buildCard(piece, hooks);
-  const { element, open } = parts;
+  const { element, facets, open } = parts;
 
   const card: Card = {
     element,
     update: (state) => applyState(parts, state),
     beforeMeasuring: (hidden) => {
+      for (const { help } of facets) help.settle();
       element.style.transitionProperty = whileMeasuring(
         getComputedStyle(element).transitionProperty,
         hidden,
@@ -296,6 +298,12 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
     contains: (node) => element.contains(node),
     afterMeasuring: () => {
       element.style.transitionProperty = '';
+    },
+    easingHelp: () => {
+      const eases = facets.map(({ help }) => help.easing());
+      return () => {
+        for (const ease of eases) ease();
+      };
     },
   };
   element.addEventListener('keydown', keysOnTheCard(card, hooks.current));

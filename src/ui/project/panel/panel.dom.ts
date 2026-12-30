@@ -81,7 +81,7 @@ const closeThePanelOnEsc = (element: HTMLElement, close: () => void): void => {
 };
 
 interface PanelHelp {
-  draw(): void;
+  drawAtOnce(): void;
   showHelp(shown: boolean): void;
 }
 
@@ -92,9 +92,15 @@ const helpWhereTheFocusIs = (
   let helpShown = true;
   const draw = (): void => {
     for (const { input, help } of fields()) {
+      const ease = help.easing();
       help.describe(input, helpShown);
       help.show(helpShown && input === document.activeElement);
+      ease();
     }
+  };
+  const drawAtOnce = (): void => {
+    draw();
+    for (const { help } of fields()) help.settle();
   };
   const isPressed = (): boolean => element.matches(':active');
   const drawUnlessPressed = (): void => {
@@ -109,7 +115,7 @@ const helpWhereTheFocusIs = (
     if (isPressed()) element.setPointerCapture(event.pointerId);
   });
   return {
-    draw,
+    drawAtOnce,
     showHelp: (shown) => {
       helpShown = shown;
       draw();
@@ -170,7 +176,7 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
       element.classList.add('open');
       heading = title;
       focusTheFieldIn(fields);
-      help.draw();
+      help.drawAtOnce();
     },
 
     close: () => {

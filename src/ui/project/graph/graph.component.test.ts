@@ -16,16 +16,7 @@ import {
 } from './test-helpers/measures';
 import { movedBy } from './test-helpers/frames';
 import { laidOut } from '../../../test-helpers/staging/graph-page';
-import {
-  bringMovesToTheirLastMoment,
-  finishMoves,
-  frameNow,
-  holdMoves,
-  holdNewMovesAtTheirStart,
-  partWay,
-  recorded,
-  startedTransitions,
-} from './test-helpers/staging';
+import { frameNow, recorded, startedTransitions } from './test-helpers/staging';
 import { playScenarioFiles } from '../test-helpers/scenario-entry';
 import { aProject, beat, scene, story } from '../../../test-helpers/seed/seed';
 import { setStyleOn } from '../../../test-helpers/staging/staging';
@@ -53,7 +44,16 @@ import {
   topOf,
   widthOf,
 } from '../test-helpers/measures';
-import { moving, narrowThePane, theViewport } from '../test-helpers/staging';
+import {
+  bringMovesToTheirLastMoment,
+  finishMoves,
+  holdMoves,
+  holdNewMovesAtTheirStart,
+  moving,
+  narrowThePane,
+  partWay,
+  theViewport,
+} from '../test-helpers/staging';
 
 const graph = theGraph();
 
