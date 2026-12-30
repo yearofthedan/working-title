@@ -48,6 +48,15 @@ export const mountThePanel = (piece: PieceView = theBeat, hooks: PanelHooks = {}
   return panel;
 };
 
+export const theGraphBesideThePanel = { role: 'main', name: 'The graph' } as const;
+
+export const placeTheGraphBesideThePanel = (): void => {
+  const graph = document.createElement('main');
+  graph.setAttribute('aria-label', theGraphBesideThePanel.name);
+  graph.style.height = '100px';
+  document.body.append(graph);
+};
+
 export const theAppSetsAField = (panel: Panel, facetId: string, text: string): void => {
   panel.show(facetId, text);
 };

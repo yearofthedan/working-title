@@ -68,7 +68,7 @@
     background: var(--color-help-surface) var(--image-help) 6px 5px / 13px 13px no-repeat;
   }
 
-  .facet:focus-within .help {
+  .facet.with-focus .help {
     display: block;
   }
 

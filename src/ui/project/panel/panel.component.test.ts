@@ -4,6 +4,7 @@ import {
   bottomOfTheTextIn,
   focusWithoutScrolling,
   lineHeightOf,
+  pressedAndMoved,
   scrollHeightOf,
   scrollTo,
   textHeightOf,
@@ -17,13 +18,22 @@ import { panelWriterOn, type PanelWriter } from './panel.dsl';
 import {
   aGuidedBeat,
   mountThePanel,
+  placeTheGraphBesideThePanel,
   theAppClosesThePanel,
   theAppSetsAField,
   theAppShowsAChangedFile,
   theBeat,
+  theGraphBesideThePanel,
 } from './panel.harness';
 import { keysHeardOnThePage, thePanelOn } from './panel.page-object';
-import { bottomOf, caretOf, heightOf, widthOf } from '../test-helpers/measures';
+import {
+  bottomOf,
+  caretOf,
+  heightOf,
+  selectedIn,
+  selectedOnThePage,
+  widthOf,
+} from '../test-helpers/measures';
 
 const writer = panelWriterOn(vitestBrowserDriver(), theBeat.name);
 
@@ -313,6 +323,73 @@ describe('the panel mounted alone', () => {
       }
     },
   );
+
+  it('keeps the caret on the line pressed when the pointer moves a pixel before its release, in a field above the one with the focus', async () => {
+    mountThePanel({
+      ...aGuidedBeat,
+      facets: aGuidedBeat.facets.map((facet) => ({ ...facet, text: 'one\ntwo\nthree\nfour' })),
+    });
+    await settled();
+    const { panel, field, guidance } = thePanelOn('Beat 2');
+    const sentence = field(theSentence);
+    await writer.putsTheFocusIn(thePage);
+
+    await writer.dragsFromTheField(
+      theSentence,
+      pressedAndMoved(
+        sentence,
+        { x: 10, y: 2.5 * lineHeightOf(sentence.element()) },
+        { x: 0, y: 1 },
+        panel,
+      ),
+    );
+
+    await expect.element(sentence).toHaveFocus();
+    expect(selectedIn(sentence)).toBe('');
+    expect(caretOf(sentence)).toBe(8);
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('says what the field pressed asks for once the pointer is released outside the panel', async () => {
+    mountThePanel(aGuidedBeat);
+    placeTheGraphBesideThePanel();
+    await settled();
+    const { guidance } = thePanelOn('Beat 2');
+    await writer.putsTheFocusIn(thePage);
+
+    await writer.dragsOutOfThePanelFrom(theSentence, theGraphBesideThePanel);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('selects the text of the changed file that the writer drags over, with the panel scrolled to its end', async () => {
+    const { innerWidth, innerHeight } = window;
+    await theViewport(innerWidth, 800);
+    try {
+      theAppShowsAChangedFile(mountThePanel(aGuidedBeat));
+      await settled();
+      const { panel, changedFile, guidance } = thePanelOn('Beat 2');
+      await writer.putsTheFocusIn(thePage);
+      await writer.scrollsToTheEnd();
+      const lineHeight = lineHeightOf(changedFile.fileText.element());
+
+      await writer.dragsFromTheFileText(
+        pressedAndMoved(
+          changedFile.fileText,
+          { x: 9, y: 6.5 * lineHeight },
+          { x: 300, y: 0 },
+          panel,
+        ),
+      );
+
+      expect(selectedOnThePage()).toBe('## One-sentence summary');
+      await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+    } finally {
+      await theViewport(innerWidth, innerHeight);
+    }
+  });
 
   it('stands 560 px wide open, and takes no width at all when it is closed', async () => {
     const panel = mountThePanel();

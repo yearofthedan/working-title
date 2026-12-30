@@ -1,4 +1,4 @@
-import type { Driver, Within } from '../../../test-helpers/drivers/driver';
+import type { Driver, DragPoints, Within } from '../../../test-helpers/drivers/driver';
 import { changedFileWriterOn, type ChangedFileWriter } from './changed-file/changed-file.dsl';
 
 export interface PanelWriter extends ChangedFileWriter {
@@ -13,6 +13,9 @@ export interface PanelWriter extends ChangedFileWriter {
 
 export interface PanelWriterOn extends PanelWriter {
   scrollsToTheEnd(): Promise<void>;
+  dragsFromTheField(label: string, at: DragPoints): Promise<void>;
+  dragsOutOfThePanelFrom(label: string, onto: Within): Promise<void>;
+  dragsFromTheFileText(at: DragPoints): Promise<void>;
 }
 
 const verbsIn = (driver: Driver, thePanel?: Within): PanelWriter => ({
@@ -37,5 +40,11 @@ export function panelWriterOn(driver: Driver, piece?: string): PanelWriter | Pan
     ...verbsIn(driver, thePanel),
     // shortcut: wheels over the heading because Vitest's wheel hits the element's centre and a textarea there scrolls itself first, upgrade when the driver's wheel takes a position.
     scrollsToTheEnd: () => driver.scrollToTheEnd('heading', piece, thePanel),
+    dragsFromTheField: (label, at) =>
+      driver.drag({ role: 'textbox', name: label, within: thePanel }, thePanel, at),
+    dragsOutOfThePanelFrom: (label, onto) =>
+      driver.drag({ role: 'textbox', name: label, within: thePanel }, onto),
+    dragsFromTheFileText: (at) =>
+      driver.drag({ role: 'group', name: 'In your folder', within: thePanel }, thePanel, at),
   };
 }

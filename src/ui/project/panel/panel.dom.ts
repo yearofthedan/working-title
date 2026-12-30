@@ -83,6 +83,25 @@ const closeThePanelOnEsc = (element: HTMLElement, close: () => void): void => {
   });
 };
 
+const showHelpWhereTheFocusIs = (element: HTMLElement): void => {
+  const show = (): void => {
+    for (const facet of element.querySelectorAll('.facet')) {
+      facet.classList.toggle('with-focus', facet.contains(document.activeElement));
+    }
+  };
+  const isPressed = (): boolean => element.matches(':active');
+  const showUnlessPressed = (): void => {
+    if (!isPressed()) show();
+  };
+  element.addEventListener('focusin', showUnlessPressed);
+  element.addEventListener('focusout', showUnlessPressed);
+  element.addEventListener('pointerup', show);
+  element.addEventListener('pointercancel', show);
+  element.addEventListener('pointerleave', (event) => {
+    if (isPressed()) element.setPointerCapture(event.pointerId);
+  });
+};
+
 const childrenWith = (block: ChangedFile | undefined): readonly HTMLElement[] =>
   block === undefined ? [] : [block.element];
 
@@ -95,6 +114,7 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
   let blockOn: string | undefined;
 
   closeThePanelOnEsc(element, () => hooks.close());
+  showHelpWhereTheFocusIs(element);
 
   const theBlock = (pieceId: string): ChangedFile => {
     const made = renderChangedFile({

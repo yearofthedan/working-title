@@ -75,11 +75,14 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
     scrollSideways: async (role, name, dx, group) => {
       await found(role, name, group).wheel({ delta: { x: dx } });
     },
-    drag: async (from, onto) => {
+    drag: async (from, onto, at) => {
       await browser.userEvent.dragAndDrop(
         found(from.role, from.name, from.within),
         found(onto.role, onto.name),
-        { steps: stepsInADrag },
+        {
+          steps: stepsInADrag,
+          ...(at === undefined ? {} : { sourcePosition: at.from, targetPosition: at.onto }),
+        },
       );
     },
     type: typing(within),

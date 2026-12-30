@@ -15,6 +15,11 @@ export interface Point {
   readonly y: number;
 }
 
+export interface DragPoints {
+  readonly from: Point;
+  readonly onto: Point;
+}
+
 export interface Opening {
   fresh(): Promise<void>;
   reopen(): Promise<void>;
@@ -37,7 +42,7 @@ export interface Driver {
   hover(role: Role, name: string, within?: Within): Promise<void>;
   scrollToTheEnd(role: Role, name: string, within?: Within): Promise<void>;
   scrollSideways(role: Role, name: string, dx: number, within?: Within): Promise<void>;
-  drag(from: Held, onto: Within): Promise<void>;
+  drag(from: Held, onto: Within, at?: DragPoints): Promise<void>;
   type(text: string, label: string, within?: Within): Promise<void>;
   clickAway(): Promise<void>;
   value(label: string, within: Within): Promise<string>;
