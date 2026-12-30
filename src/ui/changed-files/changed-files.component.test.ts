@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { ChangedPiece } from '../../application/project';
+import type { ChangedPiece } from '../../application/project/project';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { changedFilesWriterOn } from './changed-files.dsl';
 import { mountTheChangedFiles } from './changed-files.harness';

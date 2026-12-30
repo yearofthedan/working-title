@@ -1,4 +1,4 @@
-import type { PieceView } from '../../../application/project';
+import type { PieceView } from '../../../application/project/project';
 import { strings } from '../../strings/strings';
 
 export interface Entry {

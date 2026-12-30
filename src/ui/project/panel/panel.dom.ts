@@ -1,4 +1,9 @@
-import type { ChangedPiece, FacetView, OpenProject, PieceView } from '../../../application/project';
+import type {
+  ChangedPiece,
+  FacetView,
+  OpenProject,
+  PieceView,
+} from '../../../application/project/project';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';

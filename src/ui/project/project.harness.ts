@@ -1,4 +1,4 @@
-import type { OpenProject } from '../../application/project';
+import type { OpenProject } from '../../application/project/project';
 import type { Driver, Opening } from '../../test-helpers/drivers/driver';
 import { aFakeFolder, type FakeFolder } from '../../test-helpers/folders/fake-folder';
 import { aFakeTimer, type FakeTimer } from '../../test-helpers/folders/fake-timer';

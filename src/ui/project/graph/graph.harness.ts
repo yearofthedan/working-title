@@ -1,5 +1,5 @@
 import * as browser from 'vite-plus/test/browser';
-import { type OpenProject } from '../../../application/project';
+import { type OpenProject } from '../../../application/project/project';
 import { type Driver, type Opening } from '../../../test-helpers/drivers/driver';
 import { anInMemoryProject } from './test-helpers/seed';
 import { type SeededProject } from '../../../test-helpers/seed/seed';

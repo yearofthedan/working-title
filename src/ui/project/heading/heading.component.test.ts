@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { PieceView } from '../../../application/project';
+import type { PieceView } from '../../../application/project/project';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { headingWriterOn } from './heading.dsl';
 import { mountTheHeading } from './heading.harness';

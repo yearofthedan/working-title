@@ -10,10 +10,10 @@ import {
   type PieceDefinition,
   type PieceWrite,
   type Project,
-} from '../domain/project';
-import { facetsIn, pieceFileText } from '../ports/piece-file';
-import type { PieceDocument } from '../ports/projects-folder';
-import type { ProjectStore } from '../ports/project-store';
+} from '../../domain/project';
+import { facetsIn, pieceFileText } from '../../ports/piece-file';
+import type { PieceDocument } from '../../ports/projects-folder';
+import type { ProjectStore } from '../../ports/project-store';
 import {
   documentOf,
   folderWriter,
@@ -22,9 +22,9 @@ import {
   type PieceState,
   type WriteChange,
 } from './folder-writer';
-import type { ProjectFolder, StartedProject } from '../ports/projects-folder';
-import { restoredFrom, unheldIn, type HeldProject, type Rehomed } from './restore/restore';
-import { inTime, realTimer, type Timer } from './timer/timer';
+import type { ProjectFolder, StartedProject } from '../../ports/projects-folder';
+import { restoredFrom, unheldIn, type HeldProject, type Rehomed } from '../restore/restore';
+import { inTime, realTimer, type Timer } from '../utils/timer';
 
 export interface FacetView {
   readonly id: string;

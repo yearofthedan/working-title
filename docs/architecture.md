@@ -65,7 +65,7 @@ Design size is about 300 pieces and 2,000 links.
 | Attribute | Target | Checked by |
 | --- | --- | --- |
 | Durability | A crash loses at most about 2 s of typing | [`your-words-survive-a-reload`](../e2e/your-words-survive-a-reload.approved.md), for a reload |
-| Disaster recovery | The folder is at most about 10 s behind while typing | [`folder-writer.test.ts`](../src/application/folder-writer.test.ts), against a fake clock; [`every-piece-is-written-into-the-projects-folder`](../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md) and [`a-reload-keeps-writing-to-the-projects-folder`](../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), for a file read back |
+| Disaster recovery | The folder is at most about 10 s behind while typing | [`folder-writer.test.ts`](../src/application/project/folder-writer.test.ts), against a fake clock; [`every-piece-is-written-into-the-projects-folder`](../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md) and [`a-reload-keeps-writing-to-the-projects-folder`](../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), for a file read back |
 | Typing | Every keystroke renders within one frame (16 ms) | nothing yet |
 | Movement | A change of the current piece, such as moving to its parent or children, starts within 100 ms, and every frame of the motion it brings renders within one frame (16 ms), at the design size | nothing yet |
 | Motion | Motion meets WCAG 2.2 at AA, and stops when the writer's system asks for reduced motion (2.3.3), as the [motion standard](standards/motion.md) sets out | [`motion.spec.ts`](../e2e/motion.spec.ts) and the component tests |

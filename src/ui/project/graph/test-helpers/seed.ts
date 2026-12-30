@@ -1,4 +1,4 @@
-import { openProject, type OpenProject } from '../../../../application/project';
+import { openProject, type OpenProject } from '../../../../application/project/project';
 import { newProject } from '../../../../domain/project';
 import { snowflakeExtended } from '../../../../methods/snowflake-extended';
 import type { ProjectStore } from '../../../../ports/project-store';

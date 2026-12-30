@@ -5,14 +5,14 @@ import {
   type PieceDefinition,
   type PieceWrite,
   type Project,
-} from '../domain/project';
+} from '../../domain/project';
 import {
   FolderFileNotOurs,
   type PieceDocument,
   type ProjectFolder,
-} from '../ports/projects-folder';
-import { digestOf, pieceFileText } from '../ports/piece-file';
-import type { Timer } from './timer/timer';
+} from '../../ports/projects-folder';
+import { digestOf, pieceFileText } from '../../ports/piece-file';
+import type { Timer } from '../utils/timer';
 
 const afterAChange = 2000;
 const atTheLatest = 10000;
