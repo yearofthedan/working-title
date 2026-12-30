@@ -6,7 +6,7 @@ overrides:
   qs@*: 6.17.2
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
-  vite-plus: 1.11.1
+  vite-plus: 1.12.0
 # The peer rule (https://pnpm.io/settings/peer-dependencies#peerdependencyrules)
 # accepts any vite version, because the core's own version number falls outside
 # the ranges other packages ask for. A dependency that needs a newer Vite than
