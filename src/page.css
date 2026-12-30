@@ -69,12 +69,12 @@ body > header {
   }
 }
 
-body > .banner {
+body > .notifications {
   grid-area: banner;
   font-size: var(--text-small);
 }
 
-@scope (body > .banner) {
+@scope (body > .notifications) {
   :scope > :not(:empty) {
     padding: var(--space-2) var(--space-8);
     border-bottom: 1px solid var(--color-line);
@@ -102,6 +102,10 @@ body > .banner {
     font: inherit;
     text-decoration: underline;
     cursor: pointer;
+  }
+
+  button + button {
+    margin-left: var(--space-3);
   }
 
   button:focus-visible {

@@ -1,5 +1,5 @@
 import type { ChangedPiece } from '../../application/project';
-import { html } from '../markup/lit';
+import { html, nothing, render } from '../markup/lit';
 import { rootOf } from '../markup/render-template.dom';
 import { strings } from '../strings/strings';
 
@@ -20,18 +20,12 @@ export const renderChangedFiles = (): ChangedFiles => {
       const next = first === undefined ? '' : `${first.id} ${changes.length}`;
       if (next === showing) return;
       showing = next;
-      if (first === undefined) {
-        element.replaceChildren();
-        return;
-      }
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = compare;
-      button.addEventListener('click', () => onCompare(first.id));
-      element.replaceChildren(
-        changes.length === 1 ? heading(first.name) : several(changes.length),
-        ' ',
-        button,
+      render(
+        first === undefined
+          ? nothing
+          : html`${changes.length === 1 ? heading(first.name) : several(changes.length)}
+              <button type="button" @click=${() => onCompare(first.id)}>${compare}</button>`,
+        element,
       );
     },
   };

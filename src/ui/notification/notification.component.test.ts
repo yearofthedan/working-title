@@ -17,7 +17,7 @@ describe('the notification', () => {
 
     waiting.resolve();
 
-    await expect.element(notification).toHaveTextContent('A new version is ready. Reload');
+    await expect.element(notification).toHaveTextContent('A new version is ready. Reload Dismiss');
     await expect.element(reload).toBeInTheDocument();
   });
 
@@ -31,5 +31,18 @@ describe('the notification', () => {
     await writer.clicksReload();
 
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('goes, without reloading, when the writer clicks Dismiss', async () => {
+    const waiting = Promise.withResolvers<void>();
+    const reload = vi.fn();
+    mountTheNotification({ waiting: waiting.promise, reload });
+    waiting.resolve();
+    await expect.element(theNotification().dismiss).toBeInTheDocument();
+
+    await writer.dismissesTheNotification();
+
+    await expect.element(theNotification().notification).not.toBeInTheDocument();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

@@ -17,7 +17,7 @@ export interface Banner {
 }
 
 export const renderBanner = (): Banner => {
-  const element = rootOf(html`<div class="banner"></div>`, HTMLDivElement);
+  const element = rootOf(html`<div class="notifications"></div>`, HTMLDivElement);
   const shown = new Map<Notice, HTMLElement>();
   return {
     element,
