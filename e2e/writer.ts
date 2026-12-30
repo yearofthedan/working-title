@@ -29,6 +29,8 @@ export interface Fixture extends Journey {
   opensWatchingTheGraph(): Promise<readonly string[]>;
   descriptionOfTheCard(piece: string): Promise<string>;
   theKeysLine(): Promise<string>;
+  theLinesOnTheCard(piece: string): Promise<readonly string[]>;
+  theButtonsInTheFooter(): Promise<readonly string[]>;
 }
 
 const openingOn = (page: Page): Opening => ({
@@ -118,6 +120,24 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
       const paragraph = nodesIn(await driver.tree()).findLast((node) => node.role === 'paragraph');
       if (paragraph === undefined) throw new Error(`${current}'s card prints no keys line`);
       return printing([paragraph])[0]!.trim();
+    },
+
+    theLinesOnTheCard: async (piece) => {
+      const card = nodesIn(await driver.tree()).find(
+        (node) => node.role === 'group' && node.name === piece,
+      );
+      if (card === undefined) throw new Error(`the page shows no card for ${piece}`);
+      return nodesIn(card.children)
+        .filter((node) => node.role === 'paragraph')
+        .map((node) => node.text ?? '');
+    },
+
+    theButtonsInTheFooter: async () => {
+      const footer = nodesIn(await driver.tree()).find((node) => node.role === 'contentinfo');
+      if (footer === undefined) throw new Error('the page shows no footer');
+      return nodesIn(footer.children)
+        .filter((node) => node.role === 'button')
+        .map((node) => node.name ?? '');
     },
 
     theHeading: driver.theHeading,
