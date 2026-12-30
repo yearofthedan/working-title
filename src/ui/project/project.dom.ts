@@ -1,13 +1,16 @@
 import type { ChangedPiece, OpenProject, PieceView } from '../../application/project';
 import { strings } from '../strings/strings';
 import { renderGraph, type Graph } from './graph/graph.dom';
-import { renderHeading, type Heading } from './heading/heading.dom';
+import { renderHeading } from './heading/heading.dom';
 import { renderPanel, type Panel } from './panel/panel.dom';
 
 export interface ProjectHooks {
   readonly enterTheCurrentPiece?: boolean;
   readonly showHeading: (element: HTMLElement) => void;
-  readonly showChanges: (element: HTMLElement) => void;
+  readonly showChanges: (
+    changes: readonly ChangedPiece[],
+    onCompare: (pieceId: string) => void,
+  ) => void;
   readonly leave: () => void;
 }
 
@@ -63,12 +66,12 @@ const choosingTheVersion = async (
 
 const showingTheChange = (
   changes: () => readonly ChangedPiece[],
-  heading: Heading,
+  showChanges: ProjectHooks['showChanges'],
   panel: Panel,
   openOn: () => string | undefined,
   openBeside: (pieceId: string) => void,
 ): void => {
-  heading.setChanges(changes(), openBeside);
+  showChanges(changes(), openBeside);
   const open = openOn();
   if (open !== undefined)
     panel.showChange(
@@ -85,7 +88,6 @@ export const renderProject = (
   const heading = renderHeading(() => hooks.leave());
   heading.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
   hooks.showHeading(heading.element);
-  hooks.showChanges(heading.changeNotice);
 
   let held = project;
   let open: string | undefined;
@@ -109,7 +111,7 @@ export const renderProject = (
   const showTheChange = (): void =>
     showingTheChange(
       () => held.changes(),
-      heading,
+      hooks.showChanges,
       panel,
       () => open,
       openBeside,
@@ -179,7 +181,6 @@ export const renderProject = (
       graph.element.remove();
       panel.element.remove();
       heading.element.remove();
-      heading.changeNotice.remove();
     },
   };
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { Project } from '../domain/project';
+import type { Project } from '../../domain/project';
 import type {
   HeldProjectsFolder,
   ListedProject,
@@ -7,8 +7,8 @@ import type {
   ProjectsFolder,
   ProjectsFolderChooser,
   StartedProject,
-} from '../ports/projects-folder';
-import { aFakeTimer } from '../test-helpers/folders/fake-timer';
+} from '../../ports/projects-folder';
+import { aFakeTimer } from '../../test-helpers/folders/fake-timer';
 import { folderChooser, folderOf, keptProjectsFolder } from './projects-folder';
 
 const aFolder: ProjectFolder = {

@@ -98,7 +98,6 @@ Then nothing is open beside the graph
       - listitem:
         - button "The story"
       - listitem [current]: ›" / "Beat 1
-- status "Changed files"
 - main:
   - toolbar "The story":
     - group "The story":
@@ -129,7 +128,6 @@ Then nothing is open beside the graph
       - listitem:
         - button "The story"
       - listitem [current]: ›" / "Beat 1
-- status "Changed files"
 - main:
   - toolbar "The story":
     - group "The story":

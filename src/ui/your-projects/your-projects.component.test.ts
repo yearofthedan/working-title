@@ -5,7 +5,7 @@ import type {
   ProjectsFolder,
   ReconnectedProjectsFolder,
   StartedProject,
-} from '../../application/projects-folder';
+} from '../../application/projects-folder/projects-folder';
 import { anEmptyFolderNamed } from '../../test-helpers/folders/folders';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { aProjectFolder, aProjectsFolder } from './project-list/test-helpers/folders';

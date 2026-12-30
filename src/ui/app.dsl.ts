@@ -19,6 +19,11 @@ import {
   theProjectsFolderName,
 } from './test-helpers/folders';
 import { settleTheWriting } from './test-helpers/settling';
+import { changedFilesWriterOn, type ChangedFilesWriter } from './changed-files/changed-files.dsl';
+import {
+  missingFolderWriterOn,
+  type MissingFolderWriter,
+} from './missing-folder/missing-folder.dsl';
 import {
   folderConnectionWriterOn,
   type FolderConnectionWriter,
@@ -38,7 +43,13 @@ import {
   type YourProjectsWriter,
 } from './your-projects/your-projects.dsl';
 
-export interface AppWriter extends ProjectWriter, YourProjectsWriter, FolderConnectionWriter {}
+export interface AppWriter
+  extends
+    ProjectWriter,
+    YourProjectsWriter,
+    FolderConnectionWriter,
+    MissingFolderWriter,
+    ChangedFilesWriter {}
 
 export interface AppSees extends ProjectSees, YourProjectsSees {
   yourProjectsIn(folder: string): Promise<Evidence>;
@@ -130,6 +141,8 @@ export const appWriterOn = (
   ...projectWriterOn(driver, opening, startFrom),
   ...yourProjectsWriterOn(driver),
   ...folderConnectionWriterOn(driver),
+  ...missingFolderWriterOn(driver),
+  ...changedFilesWriterOn(driver),
 });
 
 export const appSeesOn = (driver: Driver): AppSees => ({

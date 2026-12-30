@@ -1,4 +1,4 @@
-import type { ProjectsFolder } from '../../../../application/projects-folder';
+import type { ProjectsFolder } from '../../../../application/projects-folder/projects-folder';
 
 export const thePauseBeforeReading = 250;
 

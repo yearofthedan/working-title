@@ -6,9 +6,12 @@ import {
   type PieceWrite,
   type Project,
 } from '../domain/project';
-import { FolderFileNotOurs, type PieceDocument } from '../ports/projects-folder';
+import {
+  FolderFileNotOurs,
+  type PieceDocument,
+  type ProjectFolder,
+} from '../ports/projects-folder';
 import { digestOf, pieceFileText } from '../ports/piece-file';
-import type { ProjectFolder } from './projects-folder';
 import type { Timer } from './timer/timer';
 
 const afterAChange = 2000;
@@ -52,6 +55,7 @@ export interface FolderWriterOptions {
   readonly record: (change: WriteChange) => Promise<void>;
   readonly timer: Timer;
   readonly couldNotWrite?: () => void;
+  readonly wroteAgain?: () => void;
 }
 
 interface Watched {
@@ -62,6 +66,7 @@ interface Watched {
   running: boolean;
   failed: boolean;
   retrying: boolean;
+  failing?: boolean;
   changed?: FileContent;
   started?: Promise<void>;
 }
@@ -73,6 +78,7 @@ interface Held {
   readonly record: (change: WriteChange) => Promise<void>;
   readonly timer: Timer;
   readonly couldNotWrite: () => void;
+  readonly wroteAgain: () => void;
   readonly watched: Map<string, Watched>;
   readonly told: Set<() => void>;
   leaving: boolean;
@@ -228,6 +234,10 @@ const start = (held: Held, pieceId: string): void => {
   state.started = (async (): Promise<void> => {
     try {
       await writePiece(held, piece, document);
+      if (state.failing === true) {
+        state.failing = false;
+        held.wroteAgain();
+      }
     } catch (error) {
       if (permanent(error)) {
         state.failed = true;
@@ -235,6 +245,7 @@ const start = (held: Held, pieceId: string): void => {
       }
       state.dirty = true;
       state.retrying = true;
+      state.failing = true;
       state.since = held.timer.now();
       state.at = held.timer.now();
       held.couldNotWrite();
@@ -324,6 +335,9 @@ export const folderWriter = (options: FolderWriterOptions): FolderWriter => {
     timer: options.timer,
     couldNotWrite: () => {
       if (!held.stopped) options.couldNotWrite?.();
+    },
+    wroteAgain: () => {
+      if (!held.stopped) options.wroteAgain?.();
     },
     watched: new Map(),
     told: new Set(),

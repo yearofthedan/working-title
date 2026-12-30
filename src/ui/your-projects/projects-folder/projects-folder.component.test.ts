@@ -5,7 +5,7 @@ import {
   type FolderChoice,
   type FolderChooser,
   type ProjectsFolder,
-} from '../../../application/projects-folder';
+} from '../../../application/projects-folder/projects-folder';
 import {
   aChosenFolderAt,
   aChooserGivingTheFolder,
