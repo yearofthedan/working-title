@@ -44,21 +44,22 @@ test('a faded row meets 4.5:1 contrast with the pointer over it', async ({ write
   await writer.startsFrom(fiveBeatsWritten);
   await writer.hovers('Beat 2');
 
-  expect(await writer.contrastViolations()).toEqual([]);
+  expect(await writer.contrastViolationsOnEveryCard()).toEqual([]);
 });
 
 test('a faded row meets 4.5:1 contrast while it is dragged', async ({ writer }) => {
   await writer.startsFrom(fiveBeatsWritten);
   await writer.dragsTheRowOfAndHolds('Beat 3', -200);
 
-  expect(await writer.contrastViolations()).toEqual([]);
+  expect(await writer.contrastViolationsOnEveryCard()).toEqual([]);
 });
 
 test('a faded card meets 4.5:1 contrast when the keyboard reaches it', async ({ writer }) => {
   await writer.startsFrom(aProject(story(beat(), beat(), beat())));
   await writer.types(longSentence, { piece: 'Beat 3', facet: 'One-sentence summary' });
   await writer.clicks('The story');
+  await writer.presses('Tab');
   await writer.putsTheFocusOnNameButtonOf('Beat 3');
 
-  expect(await writer.contrastViolations()).toEqual([]);
+  expect(await writer.contrastViolationsOnTheFocusedCard()).toEqual([]);
 });
