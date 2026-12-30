@@ -4,6 +4,7 @@
 **Purpose:** what an element is, what its name means to the writer hearing it, and where its words come from, so a page reads as the thing it shows.
 
 - **The element says what the thing is.** A native element comes first: `label`, `fieldset` and `legend`, a heading, a list, a button. An ARIA role is for what no native element covers ([WAI-ARIA, first rule of ARIA use](https://www.w3.org/TR/using-aria/#rule1)).
+- **A message that appears without a page load goes into a live region already on the page**: an element, such as one with `role="status"` or `role="alert"`, whose changes a screen reader reads out. A region that arrives with its words in it may not be read out ([MDN, ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_live_regions)).
 - **A named element marks a real semantic boundary**, such as one piece and its facets. A wrapper that exists only for layout carries no role and no name.
 - **A piece on the graph is one `fieldset`**, its name in the `legend` and its facets inside it.
 - **Markup that is good enough is allowed.** A boundary gets a named element when a story shows it, not ahead of time.
