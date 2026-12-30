@@ -43,7 +43,9 @@ And the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
 - status "Changed files"
 - status "Opened from your folder":
-  - paragraph: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
+  - paragraph:
+    - text: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 2.md. It’s left as it is."
+    - button "Dismiss"
 But beat 2's file in the project's folder still reads "Notes for later"
 - folder "The Ferryman":
   - folder "beat":
