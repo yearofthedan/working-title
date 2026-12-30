@@ -5,6 +5,7 @@ import { rootOf } from '../../../markup/render-template.dom';
 import { strings } from '../../../strings/strings';
 import { whileMeasuring } from '../../../transition';
 import { keyOnTheCard, type CardLook } from './card';
+import './card.css';
 
 interface CardHooks {
   readonly level: number;

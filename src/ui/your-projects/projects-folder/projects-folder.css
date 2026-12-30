@@ -1,0 +1,25 @@
+@scope (.projects-folder, .choosing-again) {
+  :where(:scope).projects-folder {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  :where(:scope).projects-folder > [role='alert'] + p {
+    color: var(--color-text-muted);
+  }
+
+  :where(:scope).projects-folder > button {
+    border-color: var(--color-focus);
+    background: var(--color-focus);
+    color: var(--color-surface);
+  }
+
+  :where(:scope).choosing-again {
+    display: grid;
+    margin-bottom: var(--space-8);
+  }
+
+  :where(:scope).choosing-again > [role='alert']:not(:empty) {
+    padding-top: var(--space-3);
+  }
+}

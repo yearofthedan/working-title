@@ -1,0 +1,52 @@
+@scope (.project-heading) {
+  :scope > button,
+  nav button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  :scope > button:focus-visible,
+  nav button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  :scope > button {
+    flex-shrink: 0;
+    font-size: var(--text-small);
+  }
+
+  :scope > span {
+    margin: 0 calc(var(--space-2) - var(--space-4));
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  nav {
+    font-size: var(--text-small);
+  }
+
+  nav ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav li + li::before {
+    content: '›' / '';
+    margin-right: var(--space-2);
+    color: var(--color-text-muted);
+  }
+
+  nav [aria-current] {
+    color: var(--color-text-muted);
+  }
+}

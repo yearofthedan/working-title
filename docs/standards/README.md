@@ -21,6 +21,6 @@ What belongs elsewhere:
 - [Motion](motion.md): when the app may move something, how long it may take, and when nothing moves.
 - [Notifications](notifications.md): where a message about a project, its files or the app goes.
 - [Scenarios](scenarios.md): what each of a story's Given, When and Then lines holds, the words it uses, and which file it is written into.
-- [Styles](styles.md): which CSS features a style may rely on.
+- [Styles](styles.md): which file a style goes in, and which CSS features it may rely on.
 - [Testing](testing.md): a test beside its code, the level each starts at and the name it takes, what runs each, and approved scenarios.
 - [UI wording](ui-wording.md): how a message says what happened, and when the app is named.

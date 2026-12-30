@@ -6,6 +6,7 @@ import { html } from '../../../markup/lit';
 import { rootOf } from '../../../markup/render-template.dom';
 import { strings } from '../../../strings/strings';
 import { theNameReads } from './start-a-project';
+import './start-a-project.css';
 
 export interface StartAProjectHooks {
   readonly folder: ProjectsFolder;
@@ -21,7 +22,7 @@ export interface StartAProject {
 export const renderStartAProject = (hooks: StartAProjectHooks): StartAProject => {
   const { willMakeAFolder, madeAFolder } = strings.startAProject;
   const form = rootOf(
-    html`<form>
+    html`<form class="start-a-project">
       <label for="start-a-project-title">${strings.startAProject.title}</label>
       <input
         id="start-a-project-title"

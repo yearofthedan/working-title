@@ -10,6 +10,7 @@ import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
 import { shownProjects } from './project-list';
 import { renderStartAProject } from './start-a-project/start-a-project.dom';
+import './project-list.css';
 
 export interface ProjectListHooks {
   readonly folder: TheBrowsersProjects;

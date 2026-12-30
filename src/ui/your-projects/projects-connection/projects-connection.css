@@ -1,0 +1,19 @@
+@scope (.projects-connection) {
+  :scope {
+    display: grid;
+    gap: var(--space-1);
+    margin-bottom: var(--space-8);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  :scope:has(+ .choosing-again) {
+    margin-bottom: var(--space-3);
+  }
+
+  :scope button {
+    padding: 0;
+    border: none;
+    text-decoration: underline;
+  }
+}

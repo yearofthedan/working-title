@@ -2,6 +2,7 @@ import type { PieceView } from '../../../application/project/project';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
+import './heading.css';
 
 export interface Heading {
   readonly element: HTMLElement;
@@ -11,7 +12,7 @@ export interface Heading {
 
 export const renderHeading = (leave: () => void): Heading => {
   const element = rootOf(
-    html`<header>
+    html`<header class="project-heading">
       <button type="button">${strings.project.yourProjects}</button>
       <span aria-hidden="true">${strings.project.holds}</span>
       <h1></h1>
