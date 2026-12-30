@@ -14,7 +14,7 @@ import {
   theCardSettles,
 } from './card.harness';
 import { cardSeesOn, cardSteps, cardWriterOn } from './card.dsl';
-import { bottomOf, topOf } from '../../test-helpers/measures';
+import { bottomOf, roomBetween, topOf } from '../../test-helpers/measures';
 
 const theSentence = "A widow hunts the man who sank her husband's ship";
 
@@ -138,6 +138,16 @@ describe('the card mounted alone', () => {
       .toHaveAccessibleDescription('Say it in a line.');
     await expect.element(guidance('Say how it feels.')).toBeVisible();
     await expect.element(field('Mood')).toHaveAccessibleDescription('Say how it feels.');
+  });
+
+  it('leaves room between what a field asks for and the outline of its focus', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+    const { guidance, sentence } = theCard(theBeat.name);
+
+    await writer.putsTheFocusInTheSummary();
+
+    await expect.element(sentence).toHaveStyle({ outlineStyle: 'solid' });
+    expect(roomBetween(guidance('Say it in a line.'), sentence)).toBeGreaterThanOrEqual(4);
   });
 
   it('draws no line for a field that does not say what it asks for', async () => {

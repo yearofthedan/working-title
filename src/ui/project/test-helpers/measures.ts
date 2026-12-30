@@ -18,6 +18,12 @@ export const bottomOf = (element: Element): number => element.getBoundingClientR
 
 export const rightOf = (element: Element): number => element.getBoundingClientRect().right;
 
+export const roomBetween = (above: Locator, outlined: Locator): number => {
+  const { outlineOffset, outlineWidth } = getComputedStyle(outlined.element());
+  const outline = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+  return topOf(outlined.element()) - outline - bottomOf(above.element());
+};
+
 const textareaIn = (field: Locator): HTMLTextAreaElement => {
   const element = field.element();
   if (!(element instanceof HTMLTextAreaElement)) {

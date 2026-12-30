@@ -50,10 +50,6 @@
     color: var(--color-text-muted);
   }
 
-  .help {
-    margin-bottom: 3px;
-  }
-
   .facet textarea {
     box-sizing: border-box;
     font: inherit;

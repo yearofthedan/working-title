@@ -45,6 +45,7 @@ import {
   bottomOf,
   caretOf,
   heightOf,
+  roomBetween,
   selectedIn,
   selectedOnThePage,
   topOf,
@@ -296,6 +297,18 @@ describe('the panel mounted alone', () => {
       'Say it in a page.',
     ]);
     await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('leaves room between what a field asks for and the outline of its focus', async () => {
+    mountThePanel(aGuidedBeat);
+    const { field, guidance } = thePanelOn('Beat 2');
+    await writer.putsTheFocusIn(theSentence);
+    await settled();
+
+    await expect.element(field(theSentence)).toHaveStyle({ outlineStyle: 'solid' });
+    expect(roomBetween(guidance('Say it in a line.'), field(theSentence))).toBeGreaterThanOrEqual(
+      4,
+    );
   });
 
   it('hides what the fields ask for while help is hidden, and keeps it hidden when the panel is opened again', async () => {

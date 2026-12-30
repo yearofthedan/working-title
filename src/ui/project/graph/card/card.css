@@ -90,10 +90,6 @@
     color: var(--color-text-muted);
   }
 
-  .help {
-    margin-bottom: 0;
-  }
-
   :where(:scope).card .name-line,
   :where(:scope).hidden .name-line {
     display: contents;
