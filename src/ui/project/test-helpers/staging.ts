@@ -14,7 +14,7 @@ export const aPageWithoutAMain = (): Document => {
 };
 
 export const moving = (): readonly Animation[] => {
-  void document.body.offsetWidth;
+  document.body.offsetWidth;
   return document.getAnimations();
 };
 

@@ -216,7 +216,7 @@ describe('opening a piece beside the graph', () => {
     await expect.element(theCard('Beat 1').card).toBeCurrent();
   });
 
-  it('puts the focus back on the icon that opened it, and on the focus card when that beat is a chip', async () => {
+  it('puts the focus back on the icon that opened it, on a beat that is now beside the current one', async () => {
     const { stage, writer } = projectWith(aProject(story(beat(), beat())));
     await stage.fresh();
     await writer.opensBeside('Beat 1');
@@ -232,7 +232,7 @@ describe('opening a piece beside the graph', () => {
 
     await writer.closesThePanel();
 
-    await expect.element(theCard('Beat 2').card).toHaveFocus();
+    await expect.element(theCard('Beat 1').actions.openBeside).toHaveFocus();
   });
 
   it('closes the panel on Esc, putting the focus back on the icon', async () => {
@@ -248,7 +248,7 @@ describe('opening a piece beside the graph', () => {
     await expect.element(theCard('Beat 1').actions.openBeside).toHaveFocus();
   });
 
-  it('shows the icon while the pointer is over the card or the focus is within it, and draws none on a chip or the story card', async () => {
+  it('shows the icon while the pointer is over the card or the focus is within it, on a sibling too, and draws none on the story card', async () => {
     const { stage, writer } = projectWith(aProject(story(beat(), beat())));
     await stage.fresh();
     await writer.clicks('Beat 2');
@@ -270,10 +270,25 @@ describe('opening a piece beside the graph', () => {
     await expectVisuallyShown(icon);
 
     await writer.hovers('Beat 1');
-    await expect.element(theCard('Beat 1').actions.openBeside).not.toBeVisible();
+    await expectVisuallyShown(theCard('Beat 1').actions.openBeside);
 
     await writer.hovers('The story');
     await expect.element(theCard('The story').actions.openBeside).not.toBeInTheDocument();
+  });
+
+  it('keeps a row faded when the current piece moves after the pointer has left the graph', async () => {
+    const { stage, writer } = projectWith(
+      aProject(story(beat(scene()), beat(), beat(), beat(), beat())),
+    );
+    await stage.fresh();
+    await writer.clicks('Beat 1');
+    await writer.hovers('Scene 1');
+
+    await writer.clicksThePathTo('The story');
+    await settled();
+
+    await expect.element(theCard('The story').card).toBeCurrent();
+    await expect.element(theCard('Beat 5').card).toHaveStyle({ opacity: '0.5' });
   });
 
   it('keeps a scene open beside the graph while the focus moves off it', async () => {
@@ -394,6 +409,7 @@ describe('a piece’s file changed outside the app', () => {
     await aPieceTyped(writer, 'Beat 1', 'Maren hides the log');
     await aPieceTyped(writer, 'Beat 2', 'Hollis hides the log');
     await settle();
+    await writer.clicks('The story');
     await writer.clicks('Beat 1');
     await settled();
 
@@ -521,6 +537,7 @@ describe('a piece’s file changed outside the app', () => {
       await aPieceTyped(writer, 'Beat 2', 'MINE TWO');
       await settle();
 
+      await writer.clicks('The story');
       await writer.clicks('Beat 1');
       await settled();
       await writer.clicksOpenBesideOn('Beat 1');
@@ -560,6 +577,7 @@ describe('a piece’s file changed outside the app', () => {
     await aPieceTyped(writer, 'Beat 2', 'MINE TWO');
     await settle();
 
+    await writer.clicks('The story');
     await writer.clicks('Beat 1');
     await settled();
     await writer.clicksOpenBesideOn('Beat 1');

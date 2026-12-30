@@ -15,6 +15,9 @@ import {
 } from './graph';
 import {
   centresOf,
+  clampedShift,
+  line,
+  onTheLine,
   slideFor,
   widthOf as layoutWidthOf,
   type Box,
@@ -70,6 +73,20 @@ interface State {
   readonly focus: Map<string, CardState['focus']>;
   readonly shown: Map<string, { facetId: string; text: string }>;
   open: string | undefined;
+  readonly shifts: Map<string, number>;
+  hovered: string | undefined;
+  mouseY: number | undefined;
+  settling: ReturnType<typeof setTimeout> | undefined;
+  grab: Grab | undefined;
+}
+
+interface Grab {
+  readonly x: number;
+  readonly y: number;
+  readonly row: Row;
+  readonly shift: number;
+  readonly giveTheFocusBack: () => void;
+  dragged: boolean;
 }
 
 const remember = (st: State): void => {
@@ -79,7 +96,7 @@ const remember = (st: State): void => {
 
 const entryOf = (st: State, id: string): Entry | undefined => st.byId.get(id);
 
-const sizes: Sizes = { current: 560, gap: 32 };
+const sizes: Sizes = { current: 560, gap: 32, across: 12 };
 
 const paneOf = (st: State): Pane => {
   const top = st.element.getBoundingClientRect().top;
@@ -187,18 +204,203 @@ const cursorPiece = (st: State): string | undefined => {
   return id === st.current ? undefined : id;
 };
 
-const slide = (st: State): void => {
+const shiftOf = (st: State, row: Row): number => st.shifts.get(nameOfRow(row)) ?? 0;
+
+const focusOffset = (st: State, row: Row): number => {
   const id = cursorPiece(st);
-  const row = rowOf(st, id);
-  const here = id === undefined ? undefined : st.places.get(id);
+  const here = id === undefined || !row.ids.includes(id) ? undefined : st.places.get(id);
+  if (here === undefined) return 0;
   const pane = { width: st.element.clientWidth, height: st.element.clientHeight };
-  const offset = here === undefined ? 0 : (slideFor(here, pane) ?? 0);
+  return slideFor(here, pane) ?? 0;
+};
+
+const offsetOf = (st: State, row: Row): number =>
+  st.shifts.get(nameOfRow(row)) ?? (st.grab?.row === row ? st.grab.shift : focusOffset(st, row));
+
+const slide = (st: State): void => {
+  const offsets = new Map(st.rows.map((row) => [row, offsetOf(st, row)]));
   for (const [pieceId, box] of st.places) {
     const target = st.cards.get(pieceId);
     if (target === undefined) continue;
     const under = shownAncestor(st.entries, st.current, pieceId).piece.id;
-    target.slideTo(box.x + (row?.ids.includes(under) === true ? offset : 0));
+    const own = rowOf(st, under);
+    target.slideTo(box.x + (own === undefined ? 0 : offsets.get(own)!));
   }
+  fade(st);
+};
+
+const leftsOf = (st: State, row: Row): readonly number[] =>
+  row.ids.map((id) => {
+    const box = st.places.get(id)!;
+    return box.x - box.width / 2;
+  });
+
+const fade = (st: State): void => {
+  for (const row of st.rows) {
+    const from = onTheLine(leftsOf(st, row), shiftOf(st, row));
+    row.ids.forEach((id, at) => {
+      const away = id === st.current || row.ids.length === 1 ? 0 : Math.min(Math.abs(at - from), 3);
+      st.cards.get(id)?.fade(away, st.hovered === nameOfRow(row));
+    });
+  }
+};
+
+const rowAt = (st: State, clientY: number): Row | undefined => {
+  const y = clientY - st.element.getBoundingClientRect().top;
+  return st.rows.find((row) =>
+    row.ids.some((id) => {
+      const box = st.places.get(id);
+      return box !== undefined && Math.abs(box.y - y) <= box.height / 2;
+    }),
+  );
+};
+
+const scrolls = (row: Row | undefined): row is Row => row !== undefined && row.ids.length > 1;
+
+const shiftTo = (st: State, row: Row, shift: number): void => {
+  st.element.classList.add('scrolling');
+  st.shifts.set(nameOfRow(row), clampedShift(leftsOf(st, row), shift));
+  slide(st);
+};
+
+const stopScrolling = (st: State): void => {
+  clearTimeout(st.settling);
+  st.element.classList.remove('scrolling');
+};
+
+const settle = (st: State, row: Row): void => {
+  stopScrolling(st);
+  const lefts = leftsOf(st, row);
+  st.shifts.set(nameOfRow(row), line - lefts[onTheLine(lefts, shiftOf(st, row))]!);
+  slide(st);
+};
+
+const settleSoon = (st: State, row: Row): void => {
+  clearTimeout(st.settling);
+  st.settling = setTimeout(() => settle(st, row), 150);
+};
+
+const goBack = (st: State, but?: string): void => {
+  if (st.hovered !== but) st.hovered = undefined;
+  let dropped = false;
+  for (const name of [...st.shifts.keys()]) {
+    if (name === but) continue;
+    st.shifts.delete(name);
+    dropped = true;
+  }
+  if (dropped) {
+    stopScrolling(st);
+    slide(st);
+  } else fade(st);
+};
+
+const dragThreshold = 6;
+
+const rowNameAt = (st: State, clientY: number): string | undefined => {
+  const row = rowAt(st, clientY);
+  return row === undefined ? undefined : nameOfRow(row);
+};
+
+const givingTheFocusBackFrom = (sentence: HTMLTextAreaElement): (() => void) => {
+  const held = document.activeElement;
+  const caret = sentence.selectionEnd;
+  return () => {
+    sentence.setSelectionRange(caret, caret);
+    sentence.blur();
+    if (held instanceof HTMLElement) held.focus({ preventScroll: true });
+  };
+};
+
+const grabbed = (st: State, event: PointerEvent): Grab | undefined => {
+  const row = rowAt(st, event.clientY);
+  const target = event.target;
+  if (!(target instanceof Node) || !scrolls(row) || event.button !== 0) return undefined;
+  const mouse = event.pointerType === 'mouse';
+  const id = pieceHolding(st, target);
+  const card = id === undefined ? undefined : st.cards.get(id);
+  if (card?.pressStays(target, mouse && id === st.current) === true) return undefined;
+  const sentence = mouse && target instanceof HTMLTextAreaElement ? target : undefined;
+  if (mouse && card !== undefined && sentence === undefined) event.preventDefault();
+  stopScrolling(st);
+  return {
+    x: event.clientX,
+    y: event.clientY,
+    row,
+    shift: offsetOf(st, row),
+    giveTheFocusBack: sentence === undefined ? () => undefined : givingTheFocusBackFrom(sentence),
+    dragged: false,
+  };
+};
+
+const drag = (st: State, grab: Grab, event: PointerEvent): void => {
+  const dx = event.clientX - grab.x;
+  if (!grab.dragged) {
+    const down = Math.abs(event.clientY - grab.y);
+    if (Math.abs(dx) < dragThreshold || Math.abs(dx) < down) return;
+    grab.dragged = true;
+    grab.giveTheFocusBack();
+    st.element.setPointerCapture(event.pointerId);
+    st.hovered = nameOfRow(grab.row);
+  }
+  shiftTo(st, grab.row, grab.shift + dx);
+};
+
+const hover = (st: State, clientY: number): void => {
+  const name = rowNameAt(st, clientY);
+  if (name === st.hovered) return;
+  goBack(st, name);
+  st.hovered = name;
+  fade(st);
+};
+
+const dragRows = (st: State): void => {
+  const { element, signal } = st;
+  const release = (): void => {
+    const grab = st.grab;
+    st.grab = undefined;
+    if (grab?.dragged === true) settle(st, grab.row);
+    else if (grab !== undefined && st.shifts.has(nameOfRow(grab.row))) settleSoon(st, grab.row);
+  };
+  const down = (event: PointerEvent): void => {
+    goBack(st, rowNameAt(st, event.clientY));
+    st.grab = grabbed(st, event);
+  };
+  const move = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') st.mouseY = event.clientY;
+    if (event.buttons === 0) release();
+    if (st.grab !== undefined) drag(st, st.grab, event);
+    else if (event.pointerType === 'mouse') hover(st, event.clientY);
+  };
+  const leave = (event: PointerEvent): void => {
+    if (event.pointerType !== 'mouse') return;
+    st.mouseY = undefined;
+    if (st.grab?.dragged === true) return;
+    st.grab = undefined;
+    goBack(st);
+  };
+  element.addEventListener('pointerdown', down, { signal, capture: true });
+  element.addEventListener('pointermove', move, { signal });
+  element.addEventListener('pointerup', release, { signal });
+  element.addEventListener('pointercancel', release, { signal });
+  element.addEventListener('pointerleave', leave, { signal });
+};
+
+const sidewaysBy = (event: WheelEvent): number => {
+  if (event.shiftKey) return event.deltaY || event.deltaX;
+  return Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : 0;
+};
+
+const wheelRows = (st: State): void => {
+  const onWheel = (event: WheelEvent): void => {
+    const dx = sidewaysBy(event);
+    const row = rowAt(st, event.clientY);
+    if (!scrolls(row) || dx === 0) return;
+    event.preventDefault();
+    st.hovered = nameOfRow(row);
+    shiftTo(st, row, offsetOf(st, row) - dx);
+    settleSoon(st, row);
+  };
+  st.element.addEventListener('wheel', onWheel, { signal: st.signal, passive: false });
 };
 
 const cursorInCard = (st: State): boolean => {
@@ -259,6 +461,7 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
   st.showable = showable;
   st.places = places;
   st.rows = rowsAround(st.entries, st.current);
+  st.hovered = st.mouseY === undefined ? undefined : rowNameAt(st, st.mouseY);
 
   keepOrder(st.element, [
     ...st.rows.map((row) => rowElement(st, row)),
@@ -280,13 +483,14 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
 };
 
 const place = (st: State): void => {
+  stopScrolling(st);
+  st.shifts.clear();
   const pieces = st.entries;
   const pane = paneOf(st);
   const widthOf = (id: string): number =>
-    layoutWidthOf(st.entries, st.current, id, pane, sizes, {
-      chip: (chip) => st.cards.get(chip)!.minWidth(),
-      card: (card) => st.cards.get(card)!.ownWidth(),
-    });
+    layoutWidthOf(st.entries, st.current, id, pane, sizes, (card) =>
+      st.cards.get(card)!.ownWidth(),
+    );
 
   const was = new Map([...st.cards].map(([id, card]) => [id, card.size()]));
 
@@ -411,8 +615,14 @@ const keysOn = (st: State): ((event: KeyboardEvent) => void) => {
   return onKeyDown;
 };
 
-const focusOn = (st: State): (() => void) => {
-  const onFocusMove = (): void => {
+const focusOn = (st: State): ((event: FocusEvent) => void) => {
+  const onFocusMove = (event: FocusEvent): void => {
+    if (event.type === 'focusin' && event.target instanceof Element) {
+      if (event.target.matches(':focus-visible')) {
+        stopScrolling(st);
+        st.shifts.clear();
+      }
+    }
     setFocus(st);
     pushAll(st);
     slide(st);
@@ -444,7 +654,14 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     focus: new Map(),
     shown: new Map(),
     open: undefined,
+    shifts: new Map(),
+    hovered: undefined,
+    mouseY: undefined,
+    settling: undefined,
+    grab: undefined,
   };
+  dragRows(st);
+  wheelRows(st);
   const keys = keysOn(st);
   element.addEventListener('keydown', keys, { signal: controller.signal });
   const onFocusMove = focusOn(st);
@@ -477,6 +694,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     },
     stop: () => {
       controller.abort();
+      clearTimeout(st.settling);
       st.watcher?.disconnect();
     },
   };

@@ -35,7 +35,8 @@ export interface Card {
   beforeMeasuring(hidden: boolean): void;
   afterMeasuring(): void;
   enter(): void;
-  minWidth(): number;
+  fade(away: number, lifted: boolean): void;
+  pressStays(at: Node, typing: boolean): boolean;
   ownWidth(): number;
   observe(watcher: ResizeObserver): void;
   placeAt(x: number, y: number): void;
@@ -159,8 +160,6 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
 
 interface CardParts {
   readonly element: HTMLFieldSetElement;
-  readonly legend: HTMLElement;
-  readonly heading: HTMLElement;
   readonly facets: readonly FacetField[];
   readonly open: HTMLElement | undefined;
   readonly keys: HTMLElement;
@@ -171,9 +170,8 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
     html`<fieldset tabindex="-1"><legend></legend></fieldset>`,
     HTMLFieldSetElement,
   );
-  const legend = element.querySelector('legend')!;
   const heading = rootOf(headingFor(hooks.level, piece.name), HTMLElement);
-  legend.append(heading);
+  element.querySelector('legend')!.append(heading);
   const facets = piece.facets.map((facet) => field(piece.id, facet, hooks.elaborate));
   element.append(...facets.map(({ element: one }) => one));
 
@@ -200,7 +198,7 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
     hooks.goTo(event.target instanceof HTMLTextAreaElement ? event.target : undefined);
   });
 
-  return { element, legend, heading, facets, open, keys };
+  return { element, facets, open, keys };
 };
 
 const applyState = ({ element, facets, open, keys }: CardParts, state: CardState): void => {
@@ -228,7 +226,7 @@ const applyState = ({ element, facets, open, keys }: CardParts, state: CardState
 
 export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
   const parts = buildCard(piece, hooks);
-  const { element, legend, heading, open } = parts;
+  const { element, open } = parts;
 
   const card: Card = {
     element,
@@ -241,16 +239,14 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       element.style.height = '';
     },
     enter: () => element.querySelector('textarea')?.focus({ preventScroll: true }),
-    minWidth: () => {
-      const style = getComputedStyle(legend);
-      return (
-        heading.scrollWidth +
-        parseFloat(style.paddingLeft) +
-        parseFloat(style.paddingRight) +
-        parseFloat(style.borderLeftWidth) +
-        parseFloat(style.borderRightWidth)
-      );
+    fade: (away, lifted) => {
+      element.dataset['away'] = String(away);
+      element.toggleAttribute('data-lifted', lifted);
     },
+    pressStays: (at, typing) =>
+      fieldsOf(element).some(
+        (stop) => stop.contains(at) && (typing || !(stop instanceof HTMLTextAreaElement)),
+      ),
     ownWidth: () =>
       parseFloat(getComputedStyle(element).getPropertyValue('--card-width-short-facet')),
     observe: (watcher) => {

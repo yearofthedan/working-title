@@ -34,6 +34,14 @@ export const recording = (tree: readonly string[]) => {
       const root = within === undefined ? '' : ` in ${within.role} "${within.name}"`;
       calls.push(`scrollToTheEnd ${role} "${name}"${root}`);
     },
+    scrollSideways: async (role, name, dx, within) => {
+      const root = within === undefined ? '' : ` in ${within.role} "${within.name}"`;
+      calls.push(`scrollSideways ${role} "${name}"${root} by ${dx}`);
+    },
+    drag: async (from, onto) => {
+      const root = from.within === undefined ? '' : ` in ${from.within.role} "${from.within.name}"`;
+      calls.push(`drag ${from.role} "${from.name}"${root} onto ${onto.role} "${onto.name}"`);
+    },
     type: async (_text, label, within) => {
       calls.push(within === undefined ? `type ${label}` : `type ${label} in "${within.name}"`);
     },

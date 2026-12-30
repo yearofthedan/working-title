@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
 import { printing } from '../../../test-helpers/drivers/aria-tree';
 import { settled } from '../../../test-helpers/drivers/driver';
@@ -7,9 +7,11 @@ import {
   boxes,
   centreOf,
   expectRingDrawn,
+  fromTheLeft,
   inMain,
   middleOf,
   offScreenFocus,
+  pointOn,
   showsAllItsText,
 } from './test-helpers/measures';
 import { movedBy } from './test-helpers/frames';
@@ -31,14 +33,26 @@ import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { nameOf } from './card/card.page-object';
 import { type Writer } from './graph.dsl';
 import { graphScenarioSteps, graphWith } from './graph.harness';
+import { line } from './layout';
 import {
   altKeySeenFor,
   buttonsFocused,
   holdsTheFocus,
+  scrollingThroughout,
   theBodyHolds,
   theGraph,
 } from './graph.page-object';
-import { bottomOf, heightOf, leftOf, rightOf, topOf, widthOf } from '../test-helpers/measures';
+import {
+  bottomOf,
+  caretOf,
+  heightOf,
+  leftOf,
+  rightOf,
+  selectedIn,
+  selectedOnThePage,
+  topOf,
+  widthOf,
+} from '../test-helpers/measures';
 import { moving, narrowThePane, theViewport } from '../test-helpers/staging';
 
 const graph = theGraph();
@@ -71,13 +85,13 @@ describe('the graph page', () => {
 
 describe('the graph around the current piece', () => {
   it.each([1440, 1100])(
-    "draws the current piece's card 560 px wide and centred at %i px",
+    "draws the current piece's card 560 px wide, starting on the left line, at %i px",
     async (width) => {
       const { stage } = graphWith(aProject(story()), width);
       await stage.fresh();
 
       expect(widthOf(graph.on('current').card.element())).toBe(560);
-      expect(centreOf(graph.on('current').card)).toBeCloseTo(centreOf(graph.pane), 0);
+      expect(fromTheLeft(graph.on('current').card.element())).toBe(line);
     },
   );
 
@@ -109,14 +123,14 @@ describe('the graph around the current piece', () => {
     expect([leftOf(beatCard), topOf(beatCard)]).toEqual([leftOf(storyCard), topOf(storyCard)]);
   });
 
-  it('draws a piece hidden under a chip at the chip’s width', async () => {
+  it('draws a piece hidden under a sibling at the sibling’s width', async () => {
     const { stage, writer } = graphWith(aProject(story(beat(), beat(scene()))));
     await stage.fresh();
     await writer.clicks('Beat 1');
     await settled();
 
     expect(widthOf(graph.card('hidden', 'Scene 1').card.element())).toBe(
-      widthOf(graph.card('chip', 'Beat 2').card.element()),
+      widthOf(graph.card('sibling', 'Beat 2').card.element()),
     );
   });
 
@@ -172,7 +186,7 @@ describe('the graph around the current piece', () => {
     await expect
       .element(graph.card('card', 'The story').headingAt(2))
       .toHaveTextContent('The story');
-    await expect.element(graph.card('chip', 'Beat 1').headingAt(3)).toHaveTextContent('Beat 1');
+    await expect.element(graph.card('sibling', 'Beat 1').headingAt(3)).toHaveTextContent('Beat 1');
     await expect.element(graph.card('current', 'Beat 2').headingAt(3)).toHaveTextContent('Beat 2');
     await expect.element(graph.card('card', 'Scene 1').headingAt(4)).toHaveTextContent('Scene 1');
 
@@ -180,7 +194,7 @@ describe('the graph around the current piece', () => {
     await expect.element(graph.on('current').card).toHaveAccessibleName('Beat 2');
   });
 
-  it("keeps the current piece's card whole and centred when main narrows, with no move", async () => {
+  it("keeps the current piece's card whole and on the left line when main narrows, with no move", async () => {
     const { stage } = graphWith(aProject(story(beat(), beat(), beat())));
     await stage.fresh();
 
@@ -192,7 +206,7 @@ describe('the graph around the current piece', () => {
       const bounds = graph.pane.element();
       expect(leftOf(box)).toBeGreaterThanOrEqual(leftOf(bounds));
       expect(rightOf(box)).toBeLessThanOrEqual(rightOf(bounds));
-      expect(centreOf(graph.on('current').card)).toBeCloseTo(centreOf(graph.pane), 0);
+      expect(fromTheLeft(box)).toBe(line);
     }
   });
 
@@ -256,19 +270,13 @@ describe('the graph around the current piece', () => {
     expect(sentence.fontFamily).toBe(name.fontFamily);
   });
 
-  it('draws a chip sized to its name, with the name whole inside it', async () => {
+  it('draws a sibling as a card as wide as the parent’s and the children’s', async () => {
     const { stage, writer } = graphWith(aProject(story(beat(), beat())));
     await stage.fresh();
     await writer.clicks('Beat 2');
     await settled();
 
-    const chip = graph.card('chip', 'Beat 1');
-    const box = chip.card.element();
-    const name = chip.heading.element();
-
-    expect(topOf(name)).toBeGreaterThanOrEqual(topOf(box));
-    expect(bottomOf(name)).toBeLessThanOrEqual(bottomOf(box));
-    expect(widthOf(box)).toBeLessThan(240);
+    expect(widthOf(graph.card('sibling', 'Beat 1').card.element())).toBe(240);
   });
 
   it("keeps the add button inside the current piece's card", async () => {
@@ -294,13 +302,26 @@ describe('the graph around the current piece', () => {
     await settled();
 
     const current = graph.on('current').card.element();
-    const before = graph.card('chip', 'Beat 1').card.element();
-    const after = graph.card('chip', 'Beat 3').card.element();
+    const before = graph.card('sibling', 'Beat 1').card.element();
+    const after = graph.card('sibling', 'Beat 3').card.element();
 
-    expect(middleOf(before)).toBeCloseTo(middleOf(current), 0);
-    expect(middleOf(after)).toBeCloseTo(middleOf(current), 0);
+    expect(topOf(before)).toBeCloseTo(topOf(current), 0);
+    expect(topOf(after)).toBeCloseTo(topOf(current), 0);
     expect(rightOf(before)).toBeLessThanOrEqual(leftOf(current));
     expect(leftOf(after)).toBeGreaterThanOrEqual(rightOf(current));
+  });
+
+  it('starts the parent, the current piece and its first child on one left line', async () => {
+    const { stage, writer } = aroundTheSecondBeat();
+    await stage.fresh();
+    await writer.clicks('Beat 2');
+    await settled();
+
+    expect([
+      fromTheLeft(graph.card('card', 'The story').card.element()),
+      fromTheLeft(graph.on('current').card.element()),
+      fromTheLeft(graph.card('card', 'Scene 1').card.element()),
+    ]).toEqual([line, line, line]);
   });
 
   it("draws the current piece's parent above its row", async () => {
@@ -335,7 +356,7 @@ describe('the graph around the current piece', () => {
 });
 
 describe('the rows of the graph', () => {
-  it('tabbing to a scene off screen brings it into view', async () => {
+  it('brings a scene off screen into view when it takes the focus', async () => {
     const { stage, writer } = graphWith(
       aProject(story(beat(), beat(...Array.from({ length: 8 }, () => scene())))),
       1100,
@@ -344,24 +365,24 @@ describe('the rows of the graph', () => {
     await writer.clicks('Beat 2');
     await settled();
 
-    expect(inMain(graph.card('card', 'Scene 1').card)).toBe(false);
-    const scene1 = centreOf(graph.card('card', 'Scene 1').card);
-    const scene2 = centreOf(graph.card('card', 'Scene 2').card);
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(false);
+    const scene7 = centreOf(graph.card('card', 'Scene 7').card);
+    const scene8 = centreOf(graph.card('card', 'Scene 8').card);
     const current = centreOf(graph.on('current').card);
-    const sibling = centreOf(graph.card('chip', 'Beat 1').card);
+    const sibling = centreOf(graph.card('sibling', 'Beat 1').card);
     const storyCentre = centreOf(graph.card('card', 'The story').card);
 
-    await writer.presses('Tab');
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
     await settled();
 
-    await expect.element(graph.card('card', 'Scene 1').nameButton).toHaveFocus();
+    await expect.element(graph.card('card', 'Scene 8').nameButton).toHaveFocus();
     await expect.element(graph.card('current', 'Beat 2').card).toBeCurrent();
-    expect(inMain(graph.card('card', 'Scene 1').card)).toBe(true);
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(true);
     expect(centreOf(graph.on('current').card)).toBeCloseTo(current, 0);
-    expect(centreOf(graph.card('chip', 'Beat 1').card)).toBeCloseTo(sibling, 0);
+    expect(centreOf(graph.card('sibling', 'Beat 1').card)).toBeCloseTo(sibling, 0);
     expect(centreOf(graph.card('card', 'The story').card)).toBeCloseTo(storyCentre, 0);
-    expect(centreOf(graph.card('card', 'Scene 2').card)).toBeCloseTo(
-      scene2 + (centreOf(graph.card('card', 'Scene 1').card) - scene1),
+    expect(centreOf(graph.card('card', 'Scene 7').card)).toBeCloseTo(
+      scene7 + (centreOf(graph.card('card', 'Scene 8').card) - scene8),
       0,
     );
   });
@@ -392,19 +413,19 @@ describe('the rows of the graph', () => {
     await stage.fresh();
     await writer.clicks('Beat 1');
     await settled();
-    const atRest = centreOf(graph.card('card', 'Scene 1').card);
+    const atRest = centreOf(graph.card('card', 'Scene 8').card);
 
-    await writer.presses('Tab');
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
     await settled();
-    expect(inMain(graph.card('card', 'Scene 1').card)).toBe(true);
-    expect(centreOf(graph.card('card', 'Scene 1').card)).not.toBeCloseTo(atRest, 0);
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(true);
+    expect(centreOf(graph.card('card', 'Scene 8').card)).not.toBeCloseTo(atRest, 0);
 
     await writer.clicksAwayFromTheGraph();
     await laidOut();
     await settled();
 
     expect(holdsTheFocus(graph.pane)).toBe(false);
-    expect(centreOf(graph.card('card', 'Scene 1').card)).toBeCloseTo(atRest, 0);
+    expect(centreOf(graph.card('card', 'Scene 8').card)).toBeCloseTo(atRest, 0);
   });
 
   it('never puts the cursor on a piece outside main, with eight scenes under the current piece at 1100 px', async () => {
@@ -416,7 +437,6 @@ describe('the rows of the graph', () => {
     await writer.clicks('Beat 1');
     await settled();
 
-    expect(inMain(graph.card('card', 'Scene 1').card)).toBe(false);
     expect(inMain(graph.card('card', 'Scene 8').card)).toBe(false);
 
     const offScreen: string[] = [];
@@ -468,7 +488,6 @@ describe('the rows of the graph', () => {
     await stage.fresh();
     await settled();
 
-    expect(inMain(graph.card('card', 'Beat 1').card)).toBe(false);
     expect(inMain(graph.card('card', 'Beat 5').card)).toBe(false);
 
     const offScreen: string[] = [];
@@ -564,7 +583,7 @@ describe('the rows of the graph', () => {
 
     await writer.presses('Escape');
 
-    await expect.element(graph.card('chip', 'Beat 1').nameButton).toHaveFocus();
+    await expect.element(graph.card('sibling', 'Beat 1').nameButton).toHaveFocus();
   });
 
   it("takes the current piece's card's field and its add button out of reach once Esc returns to it", async () => {
@@ -605,6 +624,221 @@ describe('the rows of the graph', () => {
 
     await writer.presses('Tab');
     await expect.element(graph.card('card', 'Scene 1').nameButton).toHaveFocus();
+  });
+});
+
+describe('scrolling a row', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const fiveBeatsWritten = async (current: string) => {
+    const facets = { 'one-sentence-summary': aSentence };
+    const mounted = graphWith(
+      aProject(story(...Array.from({ length: 5 }, () => ({ ...beat(), facets })))),
+    );
+    await mounted.stage.fresh();
+    await mounted.writer.clicks(current);
+    await settled();
+    return mounted;
+  };
+
+  const eightScenesUnderTheBeat = async () => {
+    const mounted = graphWith(aProject(story(beat(...Array.from({ length: 8 }, () => scene())))));
+    await mounted.stage.fresh();
+    await mounted.writer.clicks('Beat 1');
+    await settled();
+    return mounted;
+  };
+
+  const beatLeft = (name: string): number => fromTheLeft(graph.piece(name).card.element());
+  const scenesLeft = (name: string): number => fromTheLeft(graph.card('card', name).card.element());
+  const opacityOf = (name: string): number =>
+    Number(getComputedStyle(graph.card('card', name).card.element()).opacity);
+
+  it('settles a dragged row with a card on the left line, without moving the writer', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+
+    await writer.dragsTheRow('Scene 3', 'Scene 2');
+    await settled();
+
+    expect(scenesLeft('Scene 2')).toBeCloseTo(line, 0);
+    await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
+  });
+
+  it.each([
+    { what: 'child', current: 'The story', first: 'Beat 3' },
+    { what: 'sibling', current: 'Beat 1', first: 'Beat 2' },
+  ])(
+    'scrolls the row when a drag starts on the sentence of a $what, leaving the focus and the writer where they were',
+    async ({ current, first }) => {
+      const { writer } = await fiveBeatsWritten(current);
+      const { sentence } = graph.piece('Beat 3');
+
+      await writer.dragsTheRowByTheSentenceOf('Beat 3', 'Beat 1');
+      await settled();
+
+      expect(beatLeft(first)).toBeCloseTo(line, 0);
+      expect(selectedIn(sentence)).toBe('');
+      expect(caretOf(sentence)).toBe(49);
+      expect(selectedOnThePage()).toBe('');
+      await expect.element(graph.card('current', current).card).toBeCurrent();
+      await expect.element(graph.card('current', current).card).toHaveFocus();
+    },
+  );
+
+  it('keeps a scrolled row still while a sentence in it is clicked', async () => {
+    await commands.emulateReducedMotion('reduce');
+    try {
+      const { writer } = await fiveBeatsWritten('The story');
+      await writer.scrollsTheRowSideways('Beat 1', 10_000);
+      await expect.element(graph.scrolling).not.toBeInTheDocument();
+
+      await writer.clicksTheSentenceOf('Beat 5');
+
+      await expect.element(graph.card('current', 'Beat 5').card).toBeCurrent();
+      await expect.element(graph.card('current', 'Beat 5').sentence).toHaveFocus();
+    } finally {
+      await commands.emulateReducedMotion('no-preference');
+    }
+  });
+
+  it('keeps a row with the pointer when it is dragged just after the wheel scrolled it', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await writer.scrollsTheRowSideways('Scene 2', 20);
+
+    const scrolling = await scrollingThroughout(
+      () => vi.advanceTimersByTime(150),
+      () => writer.dragsTheRow('Scene 3', 'Scene 2'),
+    );
+    await settled();
+
+    expect(scrolling).toContain(true);
+    expect(scrolling).not.toContain(false);
+    await expect.element(graph.scrolling).not.toBeInTheDocument();
+  });
+
+  it('settles a row the wheel scrolled when a press on it does not become a drag', async () => {
+    const { writer } = await fiveBeatsWritten('Beat 1');
+    await writer.scrollsTheRowSideways('Beat 1', 40);
+
+    await writer.clicks('Beat 1');
+    await expect.poll(() => beatLeft('Beat 1')).toBeCloseTo(line, 0);
+  });
+
+  it('scrolls a row sideways with the wheel, stopping at its last card', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+
+    await writer.scrollsTheRowSideways('Scene 1', 10_000);
+
+    await expect.poll(() => scenesLeft('Scene 8')).toBeCloseTo(line, 0);
+  });
+
+  it('gives a scrolled row back its place when the pointer leaves it', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.dragsTheRow('Scene 3', 'Scene 2');
+    await settled();
+
+    await writer.hovers('Beat 1');
+    await settled();
+
+    expect(scenesLeft('Scene 1')).toBeCloseTo(line, 0);
+  });
+
+  it('fades cards further from the left line, and lifts the row the pointer is on', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.hovers('Beat 1');
+    await settled();
+
+    expect(opacityOf('Scene 1')).toBe(1);
+    expect(opacityOf('Scene 2')).toBeLessThan(1);
+    expect(opacityOf('Scene 4')).toBeLessThan(opacityOf('Scene 2'));
+
+    await writer.hovers('Scene 2');
+    await settled();
+
+    expect(opacityOf('Scene 4')).toBe(1);
+  });
+
+  it('scrolls a row past the card that has the focus', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await settled();
+
+    await writer.scrollsTheRowSideways('Scene 8', -10_000);
+
+    await expect.poll(() => scenesLeft('Scene 1')).toBeCloseTo(line, 0);
+  });
+
+  it('starts a scroll from where the focus has brought the row', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await settled();
+
+    await writer.scrollsTheRowSideways('Scene 8', 1);
+
+    await expect.poll(() => scenesLeft('Scene 3')).toBeCloseTo(line, 0);
+  });
+
+  it('drags a row past the card that has the focus', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 1');
+    await settled();
+
+    await writer.dragsTheRow('Scene 3', 'Scene 2');
+    await settled();
+
+    expect(scenesLeft('Scene 2')).toBeCloseTo(line, 0);
+  });
+
+  it('brings a card into view when the keyboard reaches it in a scrolled row', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.scrollsTheRowSideways('Scene 1', 10_000);
+    await expect.poll(() => scenesLeft('Scene 8')).toBeCloseTo(line, 0);
+
+    await writer.presses('Tab');
+    await settled();
+
+    await expect.element(graph.card('card', 'Scene 1').nameButton).toHaveFocus();
+    expect(inMain(graph.card('card', 'Scene 1').card)).toBe(true);
+  });
+
+  it('keeps a card in view when the keyboard reaches it while the row is still being scrolled', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.presses('Tab');
+    await writer.scrollsTheRowSideways('Scene 1', 1);
+
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await expect.element(graph.scrolling).not.toBeInTheDocument();
+    await settled();
+
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(true);
+  });
+
+  it('brings the card with the focus back into view when the pointer leaves the row while it is still being scrolled', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.putsTheFocusOnNameButtonOf('Scene 8');
+    await settled();
+    await writer.scrollsTheRowSideways('Scene 8', -10_000);
+
+    await writer.hovers('Beat 1');
+    await expect.element(graph.scrolling).not.toBeInTheDocument();
+    await settled();
+
+    expect(inMain(graph.card('card', 'Scene 8').card)).toBe(true);
+  });
+
+  it('lifts the row under a resting pointer after the current piece moves', async () => {
+    const { writer } = await eightScenesUnderTheBeat();
+    await writer.hovers('Scene 2');
+
+    await writer.moves('↑');
+    await writer.moves('↓');
+    await settled();
+
+    await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
+    expect(opacityOf('Scene 4')).toBe(1);
   });
 });
 
@@ -700,7 +934,7 @@ describe('moving the current piece', () => {
     await sees.focusIsIn('Beat 1', 'One-sentence summary');
   });
 
-  it("leaves the cursor on the new current piece's card after a key, a chip, a card and a story card", async () => {
+  it("leaves the cursor on the new current piece's card after a key, a sibling, a card and a story card", async () => {
     const { stage, writer } = graphWith(aProject(story(beat(), beat(), beat())));
     await stage.fresh();
     await writer.clicks('The story');
@@ -727,21 +961,23 @@ describe('moving the current piece', () => {
     await stage.fresh();
     await writer.clicks('Beat 3');
 
-    const siblings = graph.look('chip');
+    const siblings = graph.look('sibling');
     expect(siblings.elements()).toHaveLength(4);
     for (const name of ['Beat 1', 'Beat 2', 'Beat 4', 'Beat 5']) {
-      await expect.element(graph.card('chip', name).card).toHaveAttribute('tabindex', '-1');
-      await expect.element(graph.card('chip', name).nameButton).toHaveAttribute('tabindex', '-1');
+      await expect.element(graph.card('sibling', name).card).toHaveAttribute('tabindex', '-1');
+      await expect
+        .element(graph.card('sibling', name).nameButton)
+        .toHaveAttribute('tabindex', '-1');
     }
     await expect.element(graph.on('current').card).toHaveFocus();
 
     const reached: string[] = [];
     for (let at = 0; at < 10; at += 1) {
       await writer.presses('Tab');
-      const chip = ['Beat 1', 'Beat 2', 'Beat 4', 'Beat 5'].find((name) =>
-        holdsTheFocus(graph.card('chip', name).card),
+      const sibling = ['Beat 1', 'Beat 2', 'Beat 4', 'Beat 5'].find((name) =>
+        holdsTheFocus(graph.card('sibling', name).card),
       );
-      if (chip !== undefined) reached.push(chip);
+      if (sibling !== undefined) reached.push(sibling);
     }
     expect(reached).toEqual([]);
 
@@ -789,6 +1025,27 @@ describe('moving the current piece', () => {
     await sees.focusIsIn('Beat 1', 'One-sentence summary');
   });
 
+  // shortcut: a click lands by the letters of the field, set larger than the words shown over it, so the ninth letter shown is the field's sixth; expect 8 when the two are set alike.
+  it.each([
+    { what: 'child', current: 'The story' },
+    { what: 'sibling', current: 'Beat 1' },
+  ])('puts the cursor in the sentence of a $what where it is clicked', async ({ current }) => {
+    const facets = { 'one-sentence-summary': aSentence };
+    const { stage, writer } = graphWith(
+      aProject(story({ ...beat(), facets }, { ...beat(), facets })),
+    );
+    await stage.fresh();
+    await writer.clicks(current);
+    await settled();
+    const { shown, sentence } = graph.piece('Beat 2');
+
+    await writer.clicksTheSentenceOf('Beat 2', pointOn(shown(aSentence), 8, sentence));
+
+    await expect.element(graph.card('current', 'Beat 2').card).toBeCurrent();
+    await expect.element(sentence).toHaveFocus();
+    expect(caretOf(sentence)).toBe(5);
+  });
+
   it("never tabs into a sentence that is not the current piece's", async () => {
     const { stage, writer } = graphWith(aProject(story(beat())));
     await stage.fresh();
@@ -796,7 +1053,7 @@ describe('moving the current piece', () => {
     const strayed: string[] = [];
     for (let at = 0; at < 20; at += 1) {
       await writer.presses('Tab');
-      for (const look of ['card', 'chip'] as const) {
+      for (const look of ['card', 'sibling'] as const) {
         for (const card of graph.look(look).elements()) {
           const piece = nameOf(card);
           if (holdsTheFocus(graph.card(look, piece).sentence)) strayed.push(piece);
@@ -964,7 +1221,7 @@ const moves: ReadonlyArray<{
     },
   },
   {
-    what: 'a click on a chip',
+    what: 'a click on a sibling',
     play: async (writer) => {
       await writer.clicks('Beat 1');
       await settled();

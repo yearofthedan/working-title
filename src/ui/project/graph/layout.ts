@@ -3,11 +3,7 @@ import { childrenOf, drawnAs, shownAncestor, type Entry } from './graph';
 export interface Sizes {
   readonly current: number;
   readonly gap: number;
-}
-
-export interface Widths {
-  readonly chip: (id: string) => number;
-  readonly card: (id: string) => number;
+  readonly across: number;
 }
 
 export interface Pane {
@@ -21,13 +17,15 @@ export const widthOf = (
   id: string,
   pane: Pane,
   sizes: Sizes,
-  widths: Widths,
+  cardWidth: (id: string) => number,
 ): number => {
-  const kind = drawnAs(entries, current, id);
-  if (kind === 'current') return Math.min(sizes.current, pane.width);
-  if (kind === 'chip') return widths.chip(id);
-  return widths.card(shownAncestor(entries, current, id).piece.id);
+  if (drawnAs(entries, current, id) === 'current') {
+    return Math.min(sizes.current, pane.width - line - sizes.gap / 2);
+  }
+  return cardWidth(shownAncestor(entries, current, id).piece.id);
 };
+
+export const line = 32;
 
 export const centresOf = (
   entries: readonly Entry[],
@@ -37,52 +35,39 @@ export const centresOf = (
   sizes: Sizes,
 ): ReadonlyMap<string, { x: number; y: number }> => {
   const centres = new Map<string, { x: number; y: number }>();
-  const centre = pane.width / 2;
+  const placeFrom = (id: string, left: number, top: number): void => {
+    const { width, height } = size(id);
+    centres.set(id, { x: left + width / 2, y: top + height / 2 });
+  };
   const parentId = entries.find((entry) => entry.piece.id === current)?.parentId;
-  const currentWidth = size(current).width;
-  const currentHeight = size(current).height;
   const top = Math.max(
-    pane.middle - currentHeight / 2,
+    pane.middle - size(current).height / 2,
     sizes.gap + (parentId === undefined ? 0 : size(parentId).height),
   );
 
-  centres.set(current, { x: centre, y: top + currentHeight / 2 });
-
+  placeFrom(current, line, top);
   if (parentId !== undefined) {
-    const parentHeight = size(parentId).height;
-    centres.set(parentId, { x: centre, y: top - sizes.gap - parentHeight / 2 });
+    placeFrom(parentId, line, top - sizes.gap - size(parentId).height);
   }
 
-  const below = top + currentHeight + sizes.gap;
-  const children = childrenOf(entries, current);
-  const row =
-    children.reduce((total, entry) => total + size(entry.piece.id).width, 0) +
-    sizes.gap * (children.length - 1);
-  let left = centre - row / 2;
-  for (const child of children) {
-    const { width, height } = size(child.piece.id);
-    centres.set(child.piece.id, { x: left + width / 2, y: below + height / 2 });
-    left += width + sizes.gap;
+  let left = line;
+  for (const child of childrenOf(entries, current)) {
+    placeFrom(child.piece.id, left, top + size(current).height + sizes.gap);
+    left += size(child.piece.id).width + sizes.across;
   }
 
   const siblings = parentId === undefined ? [] : childrenOf(entries, parentId);
   const here = siblings.findIndex((entry) => entry.piece.id === current);
-  const sample = siblings.find((entry) => entry.piece.id !== current);
-  if (sample !== undefined) {
-    const chipTop = top + (currentHeight - size(sample.piece.id).height) / 2;
-    let before = centre - currentWidth / 2 - sizes.gap;
-    for (const entry of siblings.slice(0, here).reverse()) {
-      const { width, height } = size(entry.piece.id);
-      before -= width;
-      centres.set(entry.piece.id, { x: before + width / 2, y: chipTop + height / 2 });
-      before -= sizes.gap;
-    }
-    let after = centre + currentWidth / 2 + sizes.gap;
-    for (const entry of siblings.slice(here + 1)) {
-      const { width, height } = size(entry.piece.id);
-      centres.set(entry.piece.id, { x: after + width / 2, y: chipTop + height / 2 });
-      after += width + sizes.gap;
-    }
+  let before = line - sizes.across;
+  for (const entry of siblings.slice(0, here).reverse()) {
+    before -= size(entry.piece.id).width;
+    placeFrom(entry.piece.id, before, top);
+    before -= sizes.across;
+  }
+  let after = line + size(current).width + sizes.across;
+  for (const entry of siblings.slice(here + 1)) {
+    placeFrom(entry.piece.id, after, top);
+    after += size(entry.piece.id).width + sizes.across;
   }
 
   for (const { piece } of entries) {
@@ -118,4 +103,12 @@ export const slideFor = (
   const left = Math.min(Math.max(box.x - box.width / 2, 0), pane.width - box.width);
   const at = { x: left + box.width / 2, y: box.y };
   return onScreen(at, { width: box.width, height: box.height }, pane) ? at.x - box.x : undefined;
+};
+
+export const clampedShift = (lefts: readonly number[], shift: number): number =>
+  Math.min(line - Math.min(...lefts), Math.max(line - Math.max(...lefts), shift));
+
+export const onTheLine = (lefts: readonly number[], shift: number): number => {
+  const distances = lefts.map((left) => Math.abs(left + shift - line));
+  return distances.indexOf(Math.min(...distances));
 };

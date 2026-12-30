@@ -1,6 +1,7 @@
 import { expect } from 'vite-plus/test';
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
+import type { Point } from '../../../../test-helpers/drivers/driver';
 import { boxOf } from '../../test-helpers/measures';
 import { nameOf } from '../card/card.page-object';
 import { everyCard } from '../graph.page-object';
@@ -9,6 +10,10 @@ export const middleOf = (element: Element): number => {
   const { top, height } = element.getBoundingClientRect();
   return top + height / 2;
 };
+
+export const fromTheLeft = (element: Element): number =>
+  element.getBoundingClientRect().left -
+  browser.page.getByRole('main').element().getBoundingClientRect().left;
 
 export const showsAllItsText = (field: Element): boolean =>
   field.clientHeight >= field.scrollHeight - 1;
@@ -29,6 +34,16 @@ const insideMain = (element: Element): boolean => {
   );
 };
 
+export const pointOn = (words: Locator, letter: number, within: Locator): Point => {
+  const range = document.createRange();
+  const text = [...words.element().childNodes].find((node) => node instanceof Text)!;
+  range.setStart(text, letter);
+  range.setEnd(text, letter + 1);
+  const { left, top, height } = range.getBoundingClientRect();
+  const from = within.element().getBoundingClientRect();
+  return { x: left + 1 - from.left, y: top + height / 2 - from.top };
+};
+
 export const inMain = (part: Locator): boolean => insideMain(part.element());
 
 export const boxes = (): readonly string[] =>
@@ -39,5 +54,9 @@ export const offScreenFocus = (): string[] => {
   return card === undefined || insideMain(card) ? [] : [nameOf(card)];
 };
 
-export const expectRingDrawn = (part: Locator): Promise<void> =>
-  expect.element(part).toHaveStyle({ outlineStyle: 'solid' });
+export const expectRingDrawn = async (part: Locator): Promise<void> => {
+  await expect.element(part).toHaveFocus();
+  await expect
+    .element(part.getByElement('legend'))
+    .toHaveStyle({ borderTopColor: 'rgb(47, 95, 168)' });
+};

@@ -48,14 +48,14 @@ describe('the tree of a piece', () => {
 });
 
 describe('how a piece is drawn', () => {
-  it('draws the current piece, its parent and its children as cards, and its siblings as chips', () => {
+  it('draws the current piece, its parent, its siblings and its children as cards', () => {
     expect(entries.map(({ piece: { id } }) => [id, drawnAs(entries, 'Beat 2', id)])).toEqual([
       ['The story', 'card'],
-      ['Beat 1', 'chip'],
+      ['Beat 1', 'card'],
       ['Beat 2', 'current'],
       ['Scene 1', 'card'],
       ['Scene 2', 'card'],
-      ['Beat 3', 'chip'],
+      ['Beat 3', 'card'],
     ]);
   });
 
@@ -63,14 +63,14 @@ describe('how a piece is drawn', () => {
     expect(entries.map(({ piece: { id } }) => [id, drawnAs(entries, 'Beat 1', id)])).toEqual([
       ['The story', 'card'],
       ['Beat 1', 'current'],
-      ['Beat 2', 'chip'],
+      ['Beat 2', 'card'],
       ['Scene 1', 'hidden'],
       ['Scene 2', 'hidden'],
-      ['Beat 3', 'chip'],
+      ['Beat 3', 'card'],
     ]);
   });
 
-  it('draws no chip with the story current', () => {
+  it('hides only the scenes with the story current', () => {
     expect(entries.map(({ piece: { id } }) => drawnAs(entries, 'The story', id))).toEqual([
       'current',
       'card',

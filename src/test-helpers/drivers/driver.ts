@@ -6,6 +6,10 @@ export interface Within {
   readonly name: string;
 }
 
+export interface Held extends Within {
+  readonly within?: Within;
+}
+
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -17,9 +21,11 @@ export interface Opening {
 }
 
 export const settled = async (): Promise<void> => {
-  void document.body.offsetWidth;
+  document.body.offsetWidth;
   await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
 };
+
+export const stepsInADrag = 10;
 
 export const farEnoughToReachTheEnd = 1_000_000;
 
@@ -30,6 +36,8 @@ export interface Driver {
   focus(role: Role, name: string, within?: Within): Promise<void>;
   hover(role: Role, name: string, within?: Within): Promise<void>;
   scrollToTheEnd(role: Role, name: string, within?: Within): Promise<void>;
+  scrollSideways(role: Role, name: string, dx: number, within?: Within): Promise<void>;
+  drag(from: Held, onto: Within): Promise<void>;
   type(text: string, label: string, within?: Within): Promise<void>;
   clickAway(): Promise<void>;
   value(label: string, within: Within): Promise<string>;

@@ -26,10 +26,12 @@ A writer can plan a whole pass of their story with the method leading the way. E
 - Each stage's instruction, shown in the stage.
 - Prompts within a stage, such as POV and What happens for a scene. Any prompt can be left empty or cleared.
 - The piece above, shown alongside the focused piece: a scene shows its beat's furthest stage, a beat shows the story sentence, and a character shows the story sentence.
-- Next moves on the focused piece: the stages now open to it, and the tags no beat carries yet.
+- Next moves on the focused piece, shown in the panel: the stages now open to it, and the tags no beat carries yet.
 - The story's paragraph, split into beats one sentence at a time.
 - Tags the story offers its beats, each with its guidance. A beat may carry any of them, or none.
 - Characters: creating them, working through their stages, and seeing them on the graph.
+- The stage each piece has reached, such as Sentence or Page, named on its card.
+- The icon that opens the panel, always shown on a card whose piece has a page or prose.
 
 ## Is not
 

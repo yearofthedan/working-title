@@ -3,12 +3,14 @@ import type { PieceView } from '../../../application/project';
 import { treeOf } from './graph';
 import {
   centresOf,
+  clampedShift,
+  line,
+  onTheLine,
   onScreen,
   slideFor,
   widthOf,
   type Pane,
   type Sizes,
-  type Widths,
 } from './layout';
 
 const piece = (name: string, children: readonly PieceView[] = []): PieceView => ({
@@ -40,7 +42,7 @@ const eightScenes = piece('The story', [
   ),
 ]);
 
-const sizes: Sizes = { current: 560, gap: 32 };
+const sizes: Sizes = { current: 560, gap: 32, across: 12 };
 
 const pane = (over: Partial<Pane> = {}): Pane => ({
   width: 1440,
@@ -95,23 +97,16 @@ describe('the width of a piece', () => {
     'Beat 2': 260,
     'Line 1': 280,
   };
-  const widths: Widths = {
-    chip: (): number => 137,
-    card: (id: string): number => cardWidths[id]!,
-  };
+  const widths = (id: string): number => cardWidths[id]!;
 
-  it('gives the current piece the current width, or main when that is narrower', () => {
+  it('gives the current piece the current width, or what main leaves right of the left line', () => {
     expect(widthOf(entries, 'Beat 2', 'Beat 2', pane(), sizes, widths)).toBe(560);
-    expect(widthOf(entries, 'Beat 2', 'Beat 2', pane({ width: 400 }), sizes, widths)).toBe(400);
+    expect(widthOf(entries, 'Beat 2', 'Beat 2', pane({ width: 400 }), sizes, widths)).toBe(352);
   });
 
   it('gives a card the width its own piece is given, so its level does not decide it', () => {
     expect(widthOf(entries, 'Beat 2', 'The story', pane(), sizes, widths)).toBe(240);
     expect(widthOf(entries, 'Scene 1', 'Line 1', pane(), sizes, widths)).toBe(280);
-  });
-
-  it('measures a chip', () => {
-    expect(widthOf(entries, 'Beat 2', 'Beat 1', pane(), sizes, widths)).toBe(137);
   });
 
   it('measures a hidden piece at the width its shown ancestor is given', () => {
@@ -127,30 +122,30 @@ describe('where the pieces are centred', () => {
   const entries = treeOf(story);
   const size = measured(storyWidths, storyHeights);
 
-  it('centres the current piece on the pane’s width, its middle on the pane’s middle when there is room', () => {
+  it('starts the current piece on the left line, its middle on the pane’s middle when there is room', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
 
-    expect(centres.get('Beat 2')).toEqual({ x: 720, y: 450 });
+    expect(centres.get('Beat 2')).toEqual({ x: line + 280, y: 450 });
   });
 
-  it('puts the parent straight above the current piece, a gap between them', () => {
+  it('starts the parent on the same line above the current piece, a gap between them', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
 
-    expect(centres.get('The story')).toEqual({ x: 720, y: 268 });
+    expect(centres.get('The story')).toEqual({ x: line + 100, y: 268 });
   });
 
-  it('puts the children in one row a gap below the current piece, centred on it and a gap apart', () => {
+  it('puts the children in one row a gap below the current piece, starting on the left line and the narrower row gap apart', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
 
-    expect(centres.get('Scene 1')).toEqual({ x: 644, y: 632 });
-    expect(centres.get('Scene 2')).toEqual({ x: 796, y: 632 });
+    expect(centres.get('Scene 1')).toEqual({ x: line + 60, y: 632 });
+    expect(centres.get('Scene 2')).toEqual({ x: line + 192, y: 632 });
   });
 
   it("holds the current piece's row below the top of main and the parent when the window is too short to centre it", () => {
     const centres = centresOf(entries, 'Beat 2', size, pane({ middle: 100 }), sizes);
 
-    expect(centres.get('Beat 2')).toEqual({ x: 720, y: 232 });
-    expect(centres.get('The story')).toEqual({ x: 720, y: 50 });
+    expect(centres.get('Beat 2')).toEqual({ x: line + 280, y: 232 });
+    expect(centres.get('The story')).toEqual({ x: line + 100, y: 50 });
   });
 
   it('holds the story a gap below the top of main when it has no parent to clear', () => {
@@ -173,7 +168,7 @@ describe('where the pieces are centred', () => {
       sizes,
     );
 
-    expect(centres.get('The story')).toEqual({ x: 720, y: 132 });
+    expect(centres.get('The story')).toEqual({ x: line + 280, y: 132 });
     expect([...centres.keys()].sort()).toEqual([
       'Beat 1',
       'Beat 2',
@@ -185,7 +180,7 @@ describe('where the pieces are centred', () => {
     ]);
   });
 
-  it("centres the later siblings on the current piece's middle when it is the first of them", () => {
+  it('starts the later siblings level with the top of the current piece when it is the first of them', () => {
     const centres = centresOf(
       treeOf(fiveBeats),
       'Beat 1',
@@ -204,16 +199,16 @@ describe('where the pieces are centred', () => {
       sizes,
     );
 
-    expect(centres.get('Beat 2')).toEqual({ x: 1122, y: 450 });
-    expect(centres.get('Beat 3')).toEqual({ x: 1334, y: 450 });
-    expect(centres.get('Beat 4')).toEqual({ x: 1546, y: 450 });
-    expect(centres.get('Beat 5')).toEqual({ x: 1758, y: 450 });
+    expect(centres.get('Beat 2')).toEqual({ x: line + 662, y: 370 });
+    expect(centres.get('Beat 3')).toEqual({ x: line + 854, y: 370 });
+    expect(centres.get('Beat 4')).toEqual({ x: line + 1046, y: 370 });
+    expect(centres.get('Beat 5')).toEqual({ x: line + 1238, y: 370 });
   });
 
   it('puts a hidden piece at its shown ancestor’s centre', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
 
-    expect(centres.get('Line 1')).toEqual({ x: 644, y: 632 });
+    expect(centres.get('Line 1')).toEqual({ x: line + 60, y: 632 });
   });
 
   it('leaves a hidden piece that is its own shown ancestor out of the map', () => {
@@ -250,26 +245,23 @@ describe('where the pieces are centred', () => {
       sizes,
     );
 
-    expect(centres.get('Beat 1')).toEqual({ x: 106, y: 450 });
-    expect(centres.get('Beat 2')).toEqual({ x: 318, y: 450 });
-    expect(centres.get('Beat 4')).toEqual({ x: 1122, y: 450 });
-    expect(centres.get('Beat 5')).toEqual({ x: 1334, y: 450 });
+    expect(centres.get('Beat 1')).toEqual({ x: line - 294, y: 370 });
+    expect(centres.get('Beat 2')).toEqual({ x: line - 102, y: 370 });
+    expect(centres.get('Beat 4')).toEqual({ x: line + 662, y: 370 });
+    expect(centres.get('Beat 5')).toEqual({ x: line + 854, y: 370 });
   });
 
-  it('keeps a row of eight scenes inside the pane at 1440 px, and cuts it off evenly at 1100 px', () => {
-    const row = treeOf(eightScenes);
-    const size = measured(eightWidths, { 'The story': 100, 'Beat 4': 200 });
+  it('starts a row of eight scenes on the left line and runs it past the right edge', () => {
+    const centres = centresOf(
+      treeOf(eightScenes),
+      'Beat 4',
+      measured(eightWidths, { 'The story': 100, 'Beat 4': 200 }),
+      pane({ width: 900 }),
+      sizes,
+    );
 
-    const inside = centresOf(row, 'Beat 4', size, pane(), sizes);
-    expect(inside.get('Scene 1')).toEqual({ x: 188, y: 632 });
-    expect(inside.get('Scene 8')).toEqual({ x: 1252, y: 632 });
-
-    const cut = centresOf(row, 'Beat 4', size, pane({ width: 1100 }), sizes);
-    const left = cut.get('Scene 1')!.x - 60;
-    const right = cut.get('Scene 8')!.x + 60;
-    expect(left).toBe(-42);
-    expect(right).toBe(1142);
-    expect(0 - left).toBe(right - 1100);
+    expect(centres.get('Scene 1')!.x - 60).toBe(line);
+    expect(centres.get('Scene 8')!.x + 60).toBeGreaterThan(900);
   });
 });
 
@@ -315,4 +307,27 @@ describe('the offset that brings a piece wholly inside main', () => {
     expect(slideFor({ x: 500, y: 30, ...size }, main)).toBeUndefined();
     expect(slideFor({ x: 500, y: 780, ...size }, main)).toBeUndefined();
   });
+});
+
+describe('a row scrolled along the left line', () => {
+  const lefts = [-240, 32, 304];
+
+  it.each([
+    { shift: 0, at: 1 },
+    { shift: 200, at: 0 },
+    { shift: -200, at: 2 },
+  ])('reads card $at as on the line when shifted $shift px', ({ shift, at }) => {
+    expect(onTheLine(lefts, shift)).toBe(at);
+  });
+
+  it.each([
+    { shift: 1000, to: 272 },
+    { shift: -1000, to: -272 },
+    { shift: 40, to: 40 },
+  ])(
+    'goes no further than its end cards reaching the line, asked for $shift px',
+    ({ shift, to }) => {
+      expect(clampedShift(lefts, shift)).toBe(to);
+    },
+  );
 });

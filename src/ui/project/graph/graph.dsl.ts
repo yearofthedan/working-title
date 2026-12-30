@@ -1,5 +1,5 @@
 import type { AriaNode } from '../../../test-helpers/drivers/aria-tree';
-import type { Driver, Opening } from '../../../test-helpers/drivers/driver';
+import type { Driver, Opening, Point } from '../../../test-helpers/drivers/driver';
 import type { Part } from '../../../test-helpers/drivers/narrowing';
 import { aProject, beat, scene, story, type SeededProject } from '../../../test-helpers/seed/seed';
 import {
@@ -28,10 +28,14 @@ export interface Writer {
   putsTheFocusOnTheCardOf(piece: string): Promise<void>;
   putsTheFocusOnTheAddButtonOf(piece: string): Promise<void>;
   putsTheFocusInTheFacetOf(piece: string, facet: string): Promise<void>;
-  clicksTheSentenceOf(piece: string): Promise<void>;
+  clicksTheSentenceOf(piece: string, at?: Point): Promise<void>;
   clicksTheNameOf(piece: string): Promise<void>;
   clicksTheBorderOf(piece: string): Promise<void>;
   addsUnder(piece: string, child: string): Promise<void>;
+  hovers(piece: string): Promise<void>;
+  scrollsTheRowSideways(piece: string, dx: number): Promise<void>;
+  dragsTheRow(piece: string, onto: string): Promise<void>;
+  dragsTheRowByTheSentenceOf(piece: string, onto: string): Promise<void>;
   presses(key: string): Promise<void>;
   moves(direction: string): Promise<void>;
   tabsForward(): Promise<void>;
@@ -112,8 +116,13 @@ export const writerOn = (
       driver.focus('button', 'Add a scene', { role: 'group', name: pieceNamed(piece) }),
     putsTheFocusInTheFacetOf: (piece, facet) =>
       driver.focus('textbox', facet, { role: 'group', name: pieceNamed(piece) }),
-    clicksTheSentenceOf: (piece) =>
-      driver.click('textbox', 'One-sentence summary', { role: 'group', name: pieceNamed(piece) }),
+    clicksTheSentenceOf: (piece, at) =>
+      driver.click(
+        'textbox',
+        'One-sentence summary',
+        { role: 'group', name: pieceNamed(piece) },
+        at,
+      ),
     clicksTheNameOf: (piece) => clicking(driver, piece),
     // shortcut: the legend's left border, 16 px down, since a click names a part or a point on one and the card's own parts are its fields; upgrade when the card names its border.
     clicksTheBorderOf: (piece) =>
@@ -122,6 +131,22 @@ export const writerOn = (
       await clicking(driver, piece);
       await driver.click('button', `Add a ${child}`, { role: 'group', name: pieceNamed(piece) });
     },
+    hovers: (piece) => driver.hover('group', pieceNamed(piece)),
+    scrollsTheRowSideways: (piece, dx) => driver.scrollSideways('heading', pieceNamed(piece), dx),
+    dragsTheRow: (piece, onto) =>
+      driver.drag(
+        { role: 'heading', name: pieceNamed(piece) },
+        { role: 'heading', name: pieceNamed(onto) },
+      ),
+    dragsTheRowByTheSentenceOf: (piece, onto) =>
+      driver.drag(
+        {
+          role: 'textbox',
+          name: 'One-sentence summary',
+          within: { role: 'group', name: pieceNamed(piece) },
+        },
+        { role: 'heading', name: pieceNamed(onto) },
+      ),
     presses: (key) => driver.press(key === 'Esc' ? 'Escape' : key),
     moves: (direction) => driver.press(keys[direction] ?? direction),
     tabsForward: () => driver.press('Tab'),

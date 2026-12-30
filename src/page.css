@@ -146,6 +146,12 @@ main:has(.your-projects) {
   .graph {
     position: absolute;
     inset: 0;
+    touch-action: pan-y;
+  }
+
+  .graph.scrolling {
+    cursor: grabbing;
+    user-select: none;
   }
 
   [role='toolbar'] {
@@ -162,6 +168,22 @@ main:has(.your-projects) {
     min-inline-size: 0;
     translate: -50% -50%;
     overflow: hidden;
+  }
+
+  fieldset[data-away='1']:not(.hidden) {
+    opacity: 0.7;
+  }
+
+  fieldset[data-away='2']:not(.hidden) {
+    opacity: 0.6;
+  }
+
+  fieldset[data-away='3']:not(.hidden) {
+    opacity: 0.5;
+  }
+
+  fieldset[data-away]:not(.hidden):is([data-lifted], :focus-visible, :has(:focus-visible)) {
+    opacity: 1;
   }
 
   fieldset.hidden {
@@ -207,22 +229,6 @@ main:has(.your-projects) {
   legend button:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: var(--space-1);
-  }
-
-  .chip {
-    padding: 0;
-  }
-
-  .chip legend {
-    position: static;
-    height: auto;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-edge);
-    border-radius: var(--space-2);
-  }
-
-  .chip .facet {
-    display: none;
   }
 
   .facet {
@@ -318,9 +324,25 @@ main:has(.your-projects) {
     outline-offset: var(--space-1);
   }
 
+  /* shortcut: forced colours drop the focus edge drawn on the legend and the facet, so this outline, transparent until forced colours paint it, takes its place; use one visible outline when the card is one box. */
   fieldset:focus {
-    outline: 2px solid var(--color-focus);
-    outline-offset: var(--space-2);
+    outline: 2px solid transparent;
+  }
+
+  fieldset:focus :is(legend, .facet) {
+    border-color: var(--color-focus);
+  }
+
+  fieldset:focus legend {
+    box-shadow:
+      inset 1px 1px var(--color-focus),
+      inset -1px 0 var(--color-focus);
+  }
+
+  fieldset:focus .facet {
+    box-shadow:
+      inset 1px -1px var(--color-focus),
+      inset -1px 0 var(--color-focus);
   }
 
   .facet button {
@@ -370,7 +392,7 @@ main:has(.your-projects) {
     outline-offset: var(--space-1);
   }
 
-  fieldset:not(.chip):has(.open-beside) legend {
+  fieldset:has(.open-beside) legend {
     padding-inline-end: calc(var(--space-4) + 1.5rem);
   }
 
@@ -403,17 +425,13 @@ main:has(.your-projects) {
     pointer-events: auto;
   }
 
-  .chip .open-beside {
-    display: none;
-  }
-
   .open-beside:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: var(--space-1);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    fieldset {
+    .graph:not(.scrolling) fieldset {
       transition:
         left var(--move) var(--move-ease),
         top var(--move) var(--move-ease),

@@ -6,6 +6,7 @@ import {
   linesOf,
   marksIn,
   settled,
+  stepsInADrag,
   typing,
   wholeNameAnyCase,
   type Driver,
@@ -70,6 +71,16 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
     },
     scrollToTheEnd: async (role, name, group) => {
       await found(role, name, group).wheel({ delta: { y: farEnoughToReachTheEnd } });
+    },
+    scrollSideways: async (role, name, dx, group) => {
+      await found(role, name, group).wheel({ delta: { x: dx } });
+    },
+    drag: async (from, onto) => {
+      await browser.userEvent.dragAndDrop(
+        found(from.role, from.name, from.within),
+        found(onto.role, onto.name),
+        { steps: stepsInADrag },
+      );
     },
     type: typing(within),
     clickAway: async () => {

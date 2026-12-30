@@ -22,6 +22,9 @@ export interface ContrastFinding {
 export interface Fixture extends Journey {
   readonly sees: AppSees;
   contrastViolations(): Promise<readonly ContrastFinding[]>;
+  contrastViolationsOnEveryCard(): Promise<readonly ContrastFinding[]>;
+  contrastViolationsOnTheFocusedCard(): Promise<readonly ContrastFinding[]>;
+  dragsTheRowOfAndHolds(piece: string, dx: number): Promise<void>;
   readonly theHeading: Locator;
   opensWatchingTheGraph(): Promise<readonly string[]>;
   descriptionOfTheCard(piece: string): Promise<string>;
@@ -54,6 +57,25 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
   const driver = playwrightDriver(page, treeRoot);
   const journey = journeyOn(driver, openingOn(page), startingFrom(page));
 
+  const contrastOf = async (
+    over: (scan: AxeBuilder) => AxeBuilder,
+  ): Promise<readonly ContrastFinding[]> => {
+    await expect
+      .poll(async () => nodesIn(await driver.tree()).some((node) => node.role === 'group'), {
+        message: 'the graph is drawn',
+      })
+      .toBe(true);
+    const { violations } = await over(new AxeBuilder({ page }))
+      .withRules(['color-contrast'])
+      .analyze();
+    return violations.flatMap((violation) =>
+      violation.nodes.map((node) => ({
+        target: node.target.join(' '),
+        message: node.failureSummary ?? violation.help,
+      })),
+    );
+  };
+
   return {
     ...journey,
     addsUnder: async (piece, child) => {
@@ -65,20 +87,18 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
     },
     sees: appSeesOn(driver),
 
-    contrastViolations: async () => {
-      await expect
-        .poll(async () => nodesIn(await driver.tree()).some((node) => node.role === 'group'), {
-          message: 'the graph is drawn',
-        })
-        .toBe(true);
-      const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-      return violations.flatMap((violation) =>
-        violation.nodes.map((node) => ({
-          target: node.target.join(' '),
-          message: node.failureSummary ?? violation.help,
-        })),
-      );
-    },
+    // shortcut: leaves out cards faded at rest, which are under 4.5:1 on purpose; remove the exclusion if the fade meets it.
+    contrastViolations: () =>
+      contrastOf((scan) =>
+        scan.exclude(
+          'fieldset[data-away]:not([data-away="0"], [data-lifted], :focus-visible, :has(:focus-visible))',
+        ),
+      ),
+    contrastViolationsOnEveryCard: () => contrastOf((scan) => scan),
+    contrastViolationsOnTheFocusedCard: () =>
+      contrastOf((scan) => scan.include('fieldset:is(:focus-visible, :has(:focus-visible))')),
+
+    dragsTheRowOfAndHolds: (piece, dx) => driver.dragAndHold(piece, dx),
 
     descriptionOfTheCard: async (piece) => {
       const client = await page.context().newCDPSession(page);

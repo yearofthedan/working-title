@@ -17,7 +17,7 @@ import { bottomOf, topOf } from '../../test-helpers/measures';
 
 const theSentence = "A widow hunts the man who sank her husband's ship";
 
-const cardLooks: readonly CardLook[] = ['current', 'card', 'chip', 'hidden'];
+const cardLooks: readonly CardLook[] = ['current', 'card', 'hidden'];
 
 const writer = cardWriterOn(vitestBrowserDriver(), stageTheCard, stageTheCardUnfocused);
 

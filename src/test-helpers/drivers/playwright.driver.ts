@@ -6,6 +6,7 @@ import {
   linesOf,
   marksIn,
   settled,
+  stepsInADrag,
   typing,
   wholeNameAnyCase,
   type ReloadingDriver,
@@ -15,6 +16,7 @@ import type { Role } from './narrowing';
 
 export interface PlaywrightDriver extends ReloadingDriver {
   readonly theHeading: Locator;
+  dragAndHold(name: string, dx: number): Promise<void>;
 }
 
 const whatOpensFirstOn = (
@@ -82,6 +84,15 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
       await found(role, name, within).hover();
       await page.mouse.wheel(0, farEnoughToReachTheEnd);
     },
+    scrollSideways: async (role, name, dx, within) => {
+      await found(role, name, within).hover();
+      await page.mouse.wheel(dx, 0);
+    },
+    drag: async (from, onto) => {
+      await found(from.role, from.name, from.within).dragTo(found(onto.role, onto.name), {
+        steps: stepsInADrag,
+      });
+    },
     type: typing(page),
     clickAway: async () => {
       await page.mouse.click(0, 0);
@@ -94,5 +105,13 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
         .evaluate((element) => element === document.activeElement),
     tree,
     theHeading: page.getByRole('heading', { level: 1 }),
+    dragAndHold: async (name, dx) => {
+      const box = await page.getByRole('heading', { name, exact: true }).boundingBox();
+      if (box === null) throw new Error(`${name} is not drawn`);
+      const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + dx, from.y, { steps: 5 });
+    },
   };
 };
