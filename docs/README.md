@@ -10,7 +10,7 @@
 | [product.md](product.md) | What the product is for, and its design principles |
 | [product/](product/) | How each area of the product behaves for the writer and why, one page per area, each linking the scenarios that show it |
 | [domain/](domain/) | The writer's world: the [ubiquitous language](domain/ubiquitous-language.md), the [domain model](domain/model.md), and each method's design |
-| [architecture.md](architecture.md) | The shape of the system |
+| [architecture.md](architecture.md) | What the system is, the principle its code is arranged by, and the quality targets |
 | [adr/](adr/README.md) | Why each technical choice was made, and the facts it holds while |
 | [standards/](standards/README.md) | The conventions a change has to satisfy |
 | [dev-flow.md](dev-flow.md) | The builder's page for how work is picked up, built and landed |
