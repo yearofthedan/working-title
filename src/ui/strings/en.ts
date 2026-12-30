@@ -76,6 +76,7 @@ export const en = {
         : `Couldn’t open ${paths.length} files in ${title}’s folder: ${paths.join(', ')}. They’re left as they are.`,
     rehomed: (name: string, children: number, child: string, lost: string) =>
       `${name} holds ${children} ${child.toLowerCase()} whose ${lost.toLowerCase()}’s file wasn’t in the folder.`,
+    dismiss: 'Dismiss',
   },
 
   startAProject: {

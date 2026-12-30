@@ -75,7 +75,9 @@ When the writer opens "The Ferryman" from Your projects
 Then the app says "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
 - status "Changed files"
 - status "Opened from your folder":
-  - paragraph: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
+  - paragraph:
+    - text: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 3.md. It’s left as it is."
+    - button "Dismiss"
 But the added beat's file still reads "Maren rows back"
 - folder "The Ferryman":
   - folder "beat":
