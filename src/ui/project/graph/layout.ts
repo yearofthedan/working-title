@@ -105,10 +105,10 @@ export const slideFor = (
   return onScreen(at, { width: box.width, height: box.height }, pane) ? at.x - box.x : undefined;
 };
 
-export const clampedShift = (lefts: readonly number[], line: number, shift: number): number =>
+export const clampedShift = (lefts: readonly number[], shift: number): number =>
   Math.min(line - Math.min(...lefts), Math.max(line - Math.max(...lefts), shift));
 
-export const onTheLine = (lefts: readonly number[], line: number, shift: number): number => {
+export const onTheLine = (lefts: readonly number[], shift: number): number => {
   const distances = lefts.map((left) => Math.abs(left + shift - line));
   return distances.indexOf(Math.min(...distances));
 };

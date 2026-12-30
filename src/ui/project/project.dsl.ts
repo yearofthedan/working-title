@@ -24,7 +24,6 @@ import { panelWriterOn, type PanelWriter } from './panel/panel.dsl';
 export interface ProjectWriter extends Writer, PanelWriter, HeadingWriter {
   makesCurrent(piece: string): Promise<void>;
   opensBeside(piece: string): Promise<void>;
-  hovers(piece: string): Promise<void>;
   clicksOpenBesideOn(piece: string): Promise<void>;
   types(text: string, at: { readonly piece: string; readonly facet: string }): Promise<void>;
   typesBeside(text: string, at: { readonly piece: string; readonly facet: string }): Promise<void>;
@@ -72,7 +71,6 @@ export const projectWriterOn = (
     await driver.click('button', `Add a ${child}`, { role: 'group', name: named });
   },
   opensBeside: (piece) => openingBeside(driver, piece),
-  hovers: (piece) => driver.hover('group', pieceNamed(piece)),
   clicksOpenBesideOn: async (piece) => {
     const named = pieceNamed(piece);
     await driver.hover('group', named);

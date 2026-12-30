@@ -160,8 +160,6 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
 
 interface CardParts {
   readonly element: HTMLFieldSetElement;
-  readonly legend: HTMLElement;
-  readonly heading: HTMLElement;
   readonly facets: readonly FacetField[];
   readonly open: HTMLElement | undefined;
   readonly keys: HTMLElement;
@@ -172,9 +170,8 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
     html`<fieldset tabindex="-1"><legend></legend></fieldset>`,
     HTMLFieldSetElement,
   );
-  const legend = element.querySelector('legend')!;
   const heading = rootOf(headingFor(hooks.level, piece.name), HTMLElement);
-  legend.append(heading);
+  element.querySelector('legend')!.append(heading);
   const facets = piece.facets.map((facet) => field(piece.id, facet, hooks.elaborate));
   element.append(...facets.map(({ element: one }) => one));
 
@@ -201,7 +198,7 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
     hooks.goTo(event.target instanceof HTMLTextAreaElement ? event.target : undefined);
   });
 
-  return { element, legend, heading, facets, open, keys };
+  return { element, facets, open, keys };
 };
 
 const applyState = ({ element, facets, open, keys }: CardParts, state: CardState): void => {
