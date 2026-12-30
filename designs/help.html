@@ -5537,15 +5537,12 @@
         'beforeend',
         `<footer class="mock">
     <span class="set" data-set="go"><span>Go to</span><button type="button" data-v="empty">Empty story</button><button type="button" data-v="written">Written story</button><button type="button" data-v="beat">Beat 2</button></span>
-    <details><summary>What differs</summary><div class="list"><p>From the left-aligned layout:</p><ol>
+    <details><summary>What this adds</summary><div class="list"><p>What this design adds to the graph:</p><ol>
       <li>Help is a blue strip with a bulb, on its own line under the field’s name. It shows on the card you are on, and in the panel for the field your cursor is in. The card and that field are a line taller for it.</li>
-      <li>“Hide help” and “Show help”, with the same bulb. One switch for the whole app, remembered. It sits in a footer, on the left, 40 px high with a thin line above it. The arrow folds the footer away. Folded, only the arrow is left, in the bottom left corner, and the cards get the height back.</li>
-      <li>The cards start on the heading’s left line, 32 px in. They were 112 px in.</li>
-      <li>Cards in a row are closer together, 12 px apart in place of 32 px, so an edge of the previous card still shows on the left.</li>
-      <li>The blue outline on the card you are on follows the card’s own edge. The key hints stay under the card, outside it.</li>
+      <li>“Hide help” and “Show help”, with the same bulb. One switch covers the whole app, and the app remembers it. It sits in a footer, on the left, 40 px high with a thin line above it. The arrow folds the footer away. Folded, only the arrow is left, in the bottom left corner, and the cards get the height back.</li>
     </ol>
     <p>On a phone the side panel fills the screen, except for the footer while it is open.</p>
-    <p>Only the story’s wording is settled. The rest is stand-in text. Only in this mock-up: this bar, a made-up story, “Your projects” does nothing, and your writing isn’t saved.</p></div></details>
+    <p>Only the story’s wording is settled. The rest is stand-in text. This bar and the story are only in this mock-up, where “Your projects” does nothing and your writing isn’t saved.</p></div></details>
   </footer>`,
       );
       var changed = () => void document.dispatchEvent(new Event('help-changed'));
