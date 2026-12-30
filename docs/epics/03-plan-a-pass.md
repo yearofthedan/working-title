@@ -30,6 +30,10 @@ A writer can plan a whole pass of their story with the method leading the way. E
 - The story's paragraph, split into beats one sentence at a time.
 - Tags the story offers its beats, each with its guidance. A beat may carry any of them, or none.
 - Characters: creating them, working through their stages, and seeing them on the graph.
+- The stage each piece has reached, such as Sentence, Page, List line or Prose, named at its card's bottom right. Whether that stage is done is not shown.
+- The icon that opens the panel, always shown on a card whose piece has a page or prose.
+- Next moves as quiet text links in the panel.
+- A band under the tree where characters sit, which collapses when nothing in it is linked. A card showing only a name takes a width of its own.
 
 ## Is not
 

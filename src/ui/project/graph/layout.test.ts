@@ -134,7 +134,7 @@ describe('where the pieces are centred', () => {
     expect(centres.get('The story')).toEqual({ x: line + 100, y: 268 });
   });
 
-  it('puts the children in one row a gap below the current piece, starting on the same line and a gap apart', () => {
+  it('puts the children in one row a gap below the current piece, starting on the left line and the narrower row gap apart', () => {
     const centres = centresOf(entries, 'Beat 2', size, pane(), sizes);
 
     expect(centres.get('Scene 1')).toEqual({ x: line + 60, y: 632 });

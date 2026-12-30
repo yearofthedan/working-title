@@ -72,7 +72,7 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
           message: 'the graph is drawn',
         })
         .toBe(true);
-      // shortcut: a card faded at rest is under 4.5:1 on purpose, to keep the focus on the current piece; it is left out until the pointer, a drag or the keyboard brings it to full strength, and comes back in if the fade is made readable.
+      // shortcut: leaves out cards faded at rest, which are under 4.5:1 on purpose; remove the exclusion if the fade meets it.
       const { violations } = await new AxeBuilder({ page })
         .exclude(
           'fieldset[data-away]:not([data-away="0"], [data-lifted], :focus-visible, :has(:focus-visible))',

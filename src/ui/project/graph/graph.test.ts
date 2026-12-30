@@ -48,7 +48,7 @@ describe('the tree of a piece', () => {
 });
 
 describe('how a piece is drawn', () => {
-  it('draws the current piece, its parent and its children as cards, and its siblings as cards', () => {
+  it('draws the current piece, its parent, its siblings and its children as cards', () => {
     expect(entries.map(({ piece: { id } }) => [id, drawnAs(entries, 'Beat 2', id)])).toEqual([
       ['The story', 'card'],
       ['Beat 1', 'card'],

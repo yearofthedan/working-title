@@ -10,7 +10,7 @@ test("all text on a new project's graph meets 4.5:1 contrast", async ({ writer }
   expect(await writer.contrastViolations()).toEqual([]);
 });
 
-test('all text on the graph meets 4.5:1 contrast with long sentences in the story and a beat', async ({
+test("text on the graph's unfaded cards meets 4.5:1 contrast with long sentences in the story and a beat", async ({
   writer,
 }) => {
   await writer.startsFrom(aProject(story(beat(), beat())));
