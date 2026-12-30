@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { branch, elaborate, newProject, recorded, type Project } from '../domain/project';
-import { digestOf } from '../ports/piece-file';
-import { aFakeFolder, type FakeFolder, type Written } from '../test-helpers/folders/fake-folder';
-import { aFakeTimer, type FakeTimer } from '../test-helpers/folders/fake-timer';
-import { ids } from '../test-helpers/seed/ids';
-import { toyMethod } from '../test-helpers/seed/toy-method';
+import { branch, elaborate, newProject, recorded, type Project } from '../../domain/project';
+import { digestOf } from '../../ports/piece-file';
+import { aFakeFolder, type FakeFolder, type Written } from '../../test-helpers/folders/fake-folder';
+import { aFakeTimer, type FakeTimer } from '../../test-helpers/folders/fake-timer';
+import { ids } from '../../test-helpers/seed/ids';
+import { toyMethod } from '../../test-helpers/seed/toy-method';
 import { folderWriter, type WriteChange } from './folder-writer';
 
 const theItem = toyMethod.rootDefinition.childDefinition!;

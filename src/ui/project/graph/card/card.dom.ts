@@ -1,4 +1,4 @@
-import type { FacetView, OpenProject, PieceView } from '../../../../application/project';
+import type { FacetView, OpenProject, PieceView } from '../../../../application/project/project';
 import { openBesideIcon } from '../../../icons/open-beside.dom';
 import { headingFor, html } from '../../../markup/lit';
 import { rootOf } from '../../../markup/render-template.dom';

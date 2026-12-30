@@ -1,4 +1,4 @@
-import type { ChangedPiece } from '../../../../application/project';
+import type { ChangedPiece } from '../../../../application/project/project';
 import { renderChangedFile, type ChangedFile, type ChangedFileChoice } from './changed-file.dom';
 
 export const aChangedFile: ChangedPiece = {

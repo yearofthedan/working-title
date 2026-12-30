@@ -1,4 +1,4 @@
-import type { ChangedPiece, OpenProject, PieceView } from '../../application/project';
+import type { ChangedPiece, OpenProject, PieceView } from '../../application/project/project';
 import { strings } from '../strings/strings';
 import { renderGraph, type Graph } from './graph/graph.dom';
 import { renderHeading } from './heading/heading.dom';

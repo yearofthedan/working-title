@@ -1,4 +1,4 @@
-import type { OpenProject, PieceView } from '../../../application/project';
+import type { OpenProject, PieceView } from '../../../application/project/project';
 import { renderPanel, type Panel } from './panel.dom';
 import type { ChangedFileChoice } from './changed-file/changed-file.dom';
 

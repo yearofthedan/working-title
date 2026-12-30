@@ -13,14 +13,14 @@ import {
   startProject,
   type OpenProject,
   type TheBrowsersCopy,
-} from './application/project';
+} from './application/project/project';
 import {
   folderChooser,
   keptProjectsFolder,
   type KeptProjectsFolder,
   type ProjectsFolder,
 } from './application/projects-folder/projects-folder';
-import { realTimer, type Timer } from './application/timer/timer';
+import { realTimer, type Timer } from './application/utils/timer';
 import { snowflakeExtended } from './methods/snowflake-extended';
 import type { FolderHandles } from './ports/folder-handles';
 import type { HeldFolder } from './ports/projects-folder';

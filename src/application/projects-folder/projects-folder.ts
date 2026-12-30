@@ -6,7 +6,7 @@ import type {
   ProjectsFolderChooser as PortProjectsFolderChooser,
 } from '../../ports/projects-folder';
 import type { HeldProject } from '../restore/restore';
-import { inTime, realTimer, type Timer } from '../timer/timer';
+import { inTime, realTimer, type Timer } from '../utils/timer';
 
 export interface ProjectFolder {
   write(piece: PieceDocument, ours: readonly string[]): Promise<string>;

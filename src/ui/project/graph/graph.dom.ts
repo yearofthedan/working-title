@@ -1,4 +1,4 @@
-import type { OpenProject, PieceView } from '../../../application/project';
+import type { OpenProject, PieceView } from '../../../application/project/project';
 import { renderCard, type Card, type CardState } from './card/card.dom';
 import {
   along,

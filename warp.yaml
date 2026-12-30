@@ -20,19 +20,19 @@ project:
       dependencies: [domain, ports]
       test:
         dependencies: { methods: methods }
-        modules: { tests: { of: [workflows], dependencies: [methods] } }
       modules:
-        workflows:
+        project:
           description: Starting, opening and changing a project, and keeping its folder up to date
-          files: '*.ts'
-          dependencies: [domain, ports, restore, timer]
+          dir: project
+          dependencies: [domain, ports, restore, utils]
+          test: { modules: { tests: { dependencies: [methods] } } }
         projectsFolder:
           description: The folder the writer keeps their projects in, as they choose it, reconnect it and list it
           dir: projects-folder
-          dependencies: [domain, ports, restore, timer]
-        timer:
-          description: Waiting for a while, and giving up on work that takes too long
-          dir: timer
+          dependencies: [domain, ports, restore, utils]
+        utils:
+          description: General helpers that know nothing about the app, such as a timer and a time limit on slow work
+          dir: utils
           dependencies: []
         restore:
           description: Rebuilds a project from the files in its folder, and says what it left out

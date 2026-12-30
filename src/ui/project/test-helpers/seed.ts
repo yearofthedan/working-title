@@ -1,9 +1,9 @@
-import { openProject, type OpenProject } from '../../../application/project';
+import { openProject, type OpenProject } from '../../../application/project/project';
 import { snowflakeExtended } from '../../../methods/snowflake-extended';
 import type { Project } from '../../../domain/project';
 import type { ProjectStore } from '../../../ports/project-store';
 import { inMemory, type SeededProject } from '../../../test-helpers/seed/seed';
-import type { Timer } from '../../../application/timer/timer';
+import type { Timer } from '../../../application/utils/timer';
 import type { ProjectFolder } from '../../../application/projects-folder/projects-folder';
 
 export interface HoldingSaves extends ProjectStore {

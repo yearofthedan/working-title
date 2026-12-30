@@ -1,26 +1,25 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { branch, elaborate, newProject, type Method, type Project } from '../domain/project';
-import { snowflakeExtended } from '../methods/snowflake-extended';
-import type { ProjectStore } from '../ports/project-store';
-import { aFakeFolder, type FakeFolder } from '../test-helpers/folders/fake-folder';
-import { aFakeTimer, type FakeTimer } from '../test-helpers/folders/fake-timer';
-import { ids } from '../test-helpers/seed/ids';
-import { aProject, beat, inMemory, story } from '../test-helpers/seed/seed';
-import { toyMethod } from '../test-helpers/seed/toy-method';
-import { pieceFileText } from '../ports/piece-file';
+import { branch, elaborate, newProject, type Method, type Project } from '../../domain/project';
+import { snowflakeExtended } from '../../methods/snowflake-extended';
+import type { ProjectStore } from '../../ports/project-store';
+import { aFakeFolder, type FakeFolder } from '../../test-helpers/folders/fake-folder';
+import { aFakeTimer, type FakeTimer } from '../../test-helpers/folders/fake-timer';
+import { ids } from '../../test-helpers/seed/ids';
+import { aProject, beat, inMemory, story } from '../../test-helpers/seed/seed';
+import { toyMethod } from '../../test-helpers/seed/toy-method';
+import { pieceFileText } from '../../ports/piece-file';
 import {
   openFromItsFolder,
   openProject,
   openTheBrowsersCopy,
   startProject,
   type OpenProject,
+  type TheBrowsersCopy,
 } from './project';
-import type {
-  ProjectFolder,
-  ProjectsFolder,
-  StartedProject,
-} from './projects-folder/projects-folder';
-import type { HeldProject } from './restore/restore';
+import type { ProjectFolder, StartedProject } from '../../ports/projects-folder';
+import type { HeldProject } from '../restore/restore';
+
+type ProjectFolders = Parameters<TheBrowsersCopy['connect']>[0];
 
 const aFolder: ProjectFolder = {
   write: async () => '',
@@ -1586,12 +1585,8 @@ describe('opening the copy the browser holds', () => {
 
   const theProjectsFolderHolding = (
     folder: FakeFolder,
-    over: Partial<ProjectsFolder> = {},
-  ): ProjectsFolder => ({
-    name: 'Writing',
-    projects: [],
-    nameFor: async (title) => title,
-    start: async (title) => ({ name: title, folder: folder.folder }),
+    over: Partial<ProjectFolders> = {},
+  ): ProjectFolders => ({
     folderFor: async () => folder.folder,
     open: async () => heldFrom(folder),
     ...over,

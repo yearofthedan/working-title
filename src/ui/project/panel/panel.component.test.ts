@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
-import type { PieceView } from '../../../application/project';
+import type { PieceView } from '../../../application/project/project';
 import {
   bottomOfTheTextIn,
   focusWithoutScrolling,
