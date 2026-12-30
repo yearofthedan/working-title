@@ -26,7 +26,7 @@ erDiagram
 2. Many methods include the same piece definitions, such as character, place and theme, and a new method starts from them. A method includes them, changes them or leaves them out; the model does not insist on any.
 3. A piece definition lists its facet definitions in the order they are elaborated, and may name the definition whose pieces sit under it.
 4. A piece definition says whether its pieces sit in the tree or outside it. Characters, places and themes sit outside the tree. Nothing nests under a piece of its own definition for now.
-5. A piece definition may give advice, and may offer tags for its children, each with its own guidance, in a suggested order. Snowflake, extended offers Setup, Disaster 1, Disaster 2, Disaster 3 and Ending for the story's beats.
+5. A piece definition may give advice. A facet definition may give guidance: a line that says what the facet asks for. A piece definition may offer tags for its children, each with its own guidance, in a suggested order. Snowflake, extended offers Setup, Disaster 1, Disaster 2, Disaster 3 and Ending for the story's beats.
 6. A stage is one step of the flow. It elaborates a piece, filling its next facet; branches it, splitting a facet's parts out into children; or adds a piece of a definition outside the tree.
 7. A stage needs zero or more facets, on the piece itself or on its parent. Each piece gets its own copy of these needs, so the stages and needs form a dependency graph that follows the tree.
 8. The flow is one suggested order through the graph. The next moves are the stages whose needs are all filled, and the tags no child carries yet, in their suggested order. A branching stage stays a next move while its facet has text not yet split.
