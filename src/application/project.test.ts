@@ -634,7 +634,23 @@ describe('connecting a folder to an open project', () => {
     gone = false;
     timer.advance(2000);
 
-    await vi.waitFor(() => expect(wroteAgain).toHaveBeenCalled());
+    await vi.waitFor(() => expect(wroteAgain).toHaveBeenCalledTimes(3));
+    await opened.elaborate('id-2', 'title', 'typed once it was back');
+    timer.advance(2000);
+    await opened.settled();
+
+    expect(wroteAgain).toHaveBeenCalledTimes(3);
+  });
+
+  it('connects nothing once the writer has left', async () => {
+    const timer = aFakeTimer();
+    const later = aFakeFolder(timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), undefined, timer);
+    await opened.leave();
+
+    opened.reconnect(later.folder);
+
+    expect(opened.folder).toBeUndefined();
   });
 
   it('keeps writing into the first folder where a second is connected', async () => {
