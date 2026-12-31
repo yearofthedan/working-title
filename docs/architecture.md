@@ -43,7 +43,3 @@ Design size is about 300 pieces and 2,000 links.
 | Modifiability | Moving storage, replacing the editor or changing the method forcing a change in the domain ([the layers](#the-layers), [record 5](adr/0005-how-the-app-knows-the-writing-method.md)) |
 | Testability | Behaviour that can only be checked in a browser, and tests that pass while the code is wrong ([testing](standards/testing.md), [record 13](adr/0013-where-knowledge-of-the-page-sits-in-test-code.md)) |
 | Analysability | Code, files and docs an agent takes longer to read or find than it needs to, since agents write most of the code and copy what they find |
-
-## Waiting for a home
-
-- The graph holds the current piece in memory alone.
