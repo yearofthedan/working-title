@@ -201,8 +201,9 @@ const theDigestFound = (shown: FileContent, found: FileContent | undefined): Pie
     ? { pending: shown.digest }
     : { written: found.digest, pending: found.digest };
 
-interface Choosing extends Connection {
+interface Choosing {
   readonly opened: Opened;
+  readonly folder: ProjectFolder;
   readonly pieceId: string;
   readonly document: PieceDocument;
   readonly label: string;
@@ -211,34 +212,20 @@ interface Choosing extends Connection {
 
 type Choice = (choosing: Choosing) => Promise<string | undefined>;
 
-const keepingMine: Choice = async ({
-  opened,
-  writing,
-  folder,
-  pieceId,
-  document,
-  label,
-  shown,
-}) => {
+const writerNow = (opened: Opened): FolderWriter => opened.connection!.writing;
+
+const keepingMine: Choice = async ({ opened, folder, pieceId, document, label, shown }) => {
   const copy = await folder.keepCopy(document.directory, document.stem, label, shown.blob);
-  const found = await writing.reread(pieceId);
+  const found = await writerNow(opened).reread(pieceId);
   if (found !== undefined && found.digest !== shown.digest) return undefined;
   const taken = (): Project => recorded(opened.project, pieceId, theDigestFound(shown, found));
   await saveUnlessLeft(opened, taken());
   opened.project = taken();
-  opened.connection!.writing.changed(pieceId);
+  writerNow(opened).changed(pieceId);
   return copy;
 };
 
-const usingTheFiles: Choice = async ({
-  opened,
-  writing,
-  folder,
-  pieceId,
-  document,
-  label,
-  shown,
-}) => {
+const usingTheFiles: Choice = async ({ opened, folder, pieceId, document, label, shown }) => {
   const facets = facetsOfTheFile(document, shown);
   if (facets === undefined) return undefined;
   const definition = definitionsOf(opened.method).get(document.definition)!;
@@ -259,7 +246,7 @@ const usingTheFiles: Choice = async ({
   try {
     for (;;) {
       const copy = await folder.keepCopy(document.directory, document.stem, label, copied);
-      const found = await writing.reread(pieceId);
+      const found = await writerNow(opened).reread(pieceId);
       if (found !== undefined && found.digest !== shown.digest) break;
       const ours = thePiecesText();
       if (ours !== copied) {
@@ -274,7 +261,7 @@ const usingTheFiles: Choice = async ({
         continue;
       }
       opened.project = taken(found);
-      writing.changed(pieceId);
+      writerNow(opened).changed(pieceId);
       return copy;
     }
   } catch (error) {
@@ -297,7 +284,7 @@ const settlingOf = async (
   const shown = connection.writing.changeOf(pieceId);
   if (shown === undefined) return undefined;
   const document = documentFor(opened, pieceId);
-  return choice({ ...connection, opened, pieceId, document, label, shown });
+  return choice({ opened, folder: connection.folder, pieceId, document, label, shown });
 };
 
 const settle = (

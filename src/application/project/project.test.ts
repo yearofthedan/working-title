@@ -1270,6 +1270,52 @@ describe('a piece’s file changed outside the app', () => {
     );
   });
 
+  it.each([
+    ['keeping mine', keepMine],
+    ['using the file’s', useTheFile],
+  ])(
+    'does not ask again where the folder reconnects while the browser saves the choice, %s',
+    async (_, choose) => {
+      const { store, hold, saving, release } = aStoreHoldingItsNextSave();
+      const { folder, opened } = await aChangedFileFoundOnOpen({ store });
+      hold();
+
+      const choosing = choose(opened);
+      await saving;
+      opened.reconnect(folder.folder);
+      await vi.waitFor(() => expect(opened.stateOf('id-2')).toBe('changed'));
+      release();
+      await choosing;
+
+      expect(opened.changes()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['keeping mine', keepMine],
+    ['using the file’s', useTheFile],
+  ])(
+    'shows the file’s new text where the folder reconnects and the file then changes again as the copy is made, %s',
+    async (_, choose) => {
+      const timer = aFakeTimer();
+      const release = Promise.withResolvers<void>();
+      const folder = aFakeFolder(timer, undefined, undefined, () => release.promise);
+      const { opened } = await aChangedFileFoundOnOpen({ folder, timer });
+
+      const choosing = choose(opened);
+      opened.reconnect(folder.folder);
+      await vi.waitFor(() => expect(opened.stateOf('id-2')).toBe('changed'));
+      folder.files.set(
+        theFileKey,
+        theFileOf(folder).replace('the file says this', 'the file says that'),
+      );
+      release.resolve();
+      await choosing;
+
+      expect(opened.changes()[0]?.text).toContain('the file says that');
+    },
+  );
+
   it('makes one copy when the writer chooses twice', async () => {
     const timer = aFakeTimer();
     const release = Promise.withResolvers<void>();
