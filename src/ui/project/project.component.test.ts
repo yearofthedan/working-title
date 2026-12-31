@@ -30,7 +30,8 @@ import {
   topOf,
   widthOf,
 } from './test-helpers/measures';
-import { moving, narrowThePane } from './test-helpers/staging';
+import { moving } from '../test-helpers/staging';
+import { narrowThePane } from './test-helpers/staging';
 import { holdingSaves } from './test-helpers/seed';
 
 const theStory = "A widow hunts the man who sank her husband's ship";

@@ -54,7 +54,7 @@ import {
   holdNewMovesAtTheirStart,
   moving,
   partWay,
-} from './project/test-helpers/staging';
+} from './test-helpers/staging';
 
 describe('starting the app', () => {
   it('refuses a page with no main', async () => {

@@ -50,10 +50,9 @@ import {
   holdMoves,
   holdNewMovesAtTheirStart,
   moving,
-  narrowThePane,
   partWay,
-  theViewport,
-} from '../test-helpers/staging';
+} from '../../test-helpers/staging';
+import { narrowThePane, theViewport } from '../test-helpers/staging';
 
 const graph = theGraph();
 

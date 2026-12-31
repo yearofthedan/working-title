@@ -23,8 +23,8 @@ import {
   holdNewMovesAtTheirStart,
   moving,
   partWay,
-  theViewport,
-} from '../test-helpers/staging';
+} from '../../test-helpers/staging';
+import { theViewport } from '../test-helpers/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
 import { panelWriterOn, type PanelWriter } from './panel.dsl';
 import type { Panel } from './panel.dom';

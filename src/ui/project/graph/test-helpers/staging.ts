@@ -1,7 +1,7 @@
 import { type Frame } from '../../test-helpers/frames';
 import { nameOf } from '../card/card.page-object';
 import { everyCard } from '../graph.page-object';
-import { moving } from '../../test-helpers/staging';
+import { moving } from '../../../test-helpers/staging';
 
 export interface StartedTransition {
   readonly property: string;
