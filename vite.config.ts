@@ -10,6 +10,8 @@ const approving = process.env.SCENARIO_APPROVE !== undefined;
 declare module 'vite-plus/test/browser' {
   interface BrowserCommands {
     emulateReducedMotion(motion: 'reduce' | 'no-preference'): Promise<void>;
+    holdTheRightButton(): Promise<void>;
+    letGoOfTheRightButton(): Promise<void>;
   }
 }
 
@@ -114,6 +116,12 @@ export default defineConfig({
             commands: {
               emulateReducedMotion: async ({ page }, motion: 'reduce' | 'no-preference') => {
                 await page.emulateMedia({ reducedMotion: motion });
+              },
+              holdTheRightButton: async ({ page }) => {
+                await page.mouse.down({ button: 'right' });
+              },
+              letGoOfTheRightButton: async ({ page }) => {
+                await page.mouse.up({ button: 'right' });
               },
             },
           },

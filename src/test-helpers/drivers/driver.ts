@@ -43,6 +43,7 @@ export interface Driver {
   scrollToTheEnd(role: Role, name: string, within?: Within): Promise<void>;
   scrollSideways(role: Role, name: string, dx: number, within?: Within): Promise<void>;
   drag(from: Held, onto: Within, at?: DragPoints): Promise<void>;
+  rightPress(on: Held, releasedOver: Within): Promise<void>;
   type(text: string, label: string, within?: Within): Promise<void>;
   clickAway(): Promise<void>;
   value(label: string, within: Within): Promise<string>;

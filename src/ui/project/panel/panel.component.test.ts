@@ -745,6 +745,19 @@ describe('a field pressed while the focus is in another', () => {
     await expect.element(theLine).toBeVisible();
   });
 
+  it('says what the field clicked asks for when a right press just after the click is let go outside the panel', async () => {
+    const { timer } = await withTheFocusInThePage();
+    placeTheGraphBesideThePanel();
+    await settled();
+    await writer.clicksIn(theSentence);
+
+    await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
+
+    timer.advance(longerThanADoubleClick);
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
   it('selects the text dragged over, and then says what the field asks for', async () => {
     const { timer } = await withTheFocusInThePage();
 

@@ -21,6 +21,7 @@ export interface PanelWriterOn extends PanelWriter {
   dragsFromTheField(label: string, at: DragPoints): Promise<void>;
   dragsTheTextOf(label: string, onto: string): Promise<void>;
   dragsOutOfThePanelFrom(label: string, onto: Within): Promise<void>;
+  rightPressesInAndLetsGoOver(label: string, onto: Within): Promise<void>;
   dragsFromTheFileText(at: DragPoints): Promise<void>;
 }
 
@@ -60,6 +61,8 @@ export function panelWriterOn(driver: Driver, piece?: string): PanelWriter | Pan
     },
     dragsOutOfThePanelFrom: (label, onto) =>
       driver.drag({ role: 'textbox', name: label, within: thePanel }, onto),
+    rightPressesInAndLetsGoOver: (label, onto) =>
+      driver.rightPress({ role: 'textbox', name: label, within: thePanel }, onto),
     dragsFromTheFileText: (at) =>
       driver.drag({ role: 'group', name: 'In your folder', within: thePanel }, thePanel, at),
   };

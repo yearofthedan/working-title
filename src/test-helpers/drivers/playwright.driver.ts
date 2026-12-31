@@ -94,6 +94,12 @@ export const playwrightDriver = (page: Page, reads: 'main' | 'page' = 'main'): P
         ...(at === undefined ? {} : { sourcePosition: at.from, targetPosition: at.onto }),
       });
     },
+    rightPress: async (on, releasedOver) => {
+      await found(on.role, on.name, on.within).hover();
+      await page.mouse.down({ button: 'right' });
+      await found(releasedOver.role, releasedOver.name).hover();
+      await page.mouse.up({ button: 'right' });
+    },
     type: typing(page),
     clickAway: async () => {
       await page.mouse.click(0, 0);

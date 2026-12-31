@@ -85,6 +85,12 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
         },
       );
     },
+    rightPress: async (on, releasedOver) => {
+      await found(on.role, on.name, on.within).hover();
+      await browser.commands.holdTheRightButton();
+      await found(releasedOver.role, releasedOver.name).hover();
+      await browser.commands.letGoOfTheRightButton();
+    },
     type: typing(within),
     clickAway: async () => {
       await browser.userEvent.click(browser.page.getByRole('banner').first());

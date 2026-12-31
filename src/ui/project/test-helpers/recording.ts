@@ -42,6 +42,12 @@ export const recording = (tree: readonly string[]) => {
       const root = from.within === undefined ? '' : ` in ${from.within.role} "${from.within.name}"`;
       calls.push(`drag ${from.role} "${from.name}"${root} onto ${onto.role} "${onto.name}"`);
     },
+    rightPress: async (on, releasedOver) => {
+      const root = on.within === undefined ? '' : ` in ${on.within.role} "${on.within.name}"`;
+      calls.push(
+        `rightPress ${on.role} "${on.name}"${root} released over ${releasedOver.role} "${releasedOver.name}"`,
+      );
+    },
     type: async (_text, label, within) => {
       calls.push(within === undefined ? `type ${label}` : `type ${label} in "${within.name}"`);
     },
