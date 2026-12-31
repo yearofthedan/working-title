@@ -5,6 +5,6 @@
 
 The scenario that shows it: [a new version waits for the writer](../../e2e/a-new-version-waits-for-the-writer.approved.md).
 
-A new version installs beside the running one and waits, and a notification says it is ready. Reloading the page alone doesn't bring it in ([service worker lifecycle](https://web.dev/articles/service-worker-lifecycle#waiting)). It takes over once every tab is closed, or when the writer reloads from the notification.
+A new version waits while the app is open, and a notification says it is ready. It takes over once every tab is closed, or when the writer reloads from the notification; reloading the page alone doesn't bring it in ([service worker lifecycle](https://web.dev/articles/service-worker-lifecycle#waiting)).
 
-After a reload from the notification, another open tab keeps the page it loaded until it is reloaded too ([`new-version.spec.ts`](../../e2e/new-version.spec.ts)).
+After a reload from the notification, another open tab keeps the page it loaded until it is reloaded too.

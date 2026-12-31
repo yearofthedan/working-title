@@ -37,7 +37,7 @@ Design size is about 300 pieces and 2,000 links.
 
 | Attribute | What it guards against |
 | --- | --- |
-| Security of the development environment: integrity and resistance | A malicious release running with the machine's credentials when it is installed, on the builder's machine or in CI. The release cutoff and trust policy are in `pnpm-workspace.yaml`, and a dependency is added only through `./do add` |
+| Security of the development environment: integrity and resistance | A malicious release running when it is installed, on the builder's machine or in CI. The release cutoff and trust policy are in `pnpm-workspace.yaml`, and a dependency is added only through `./do add` |
 | Security of the development environment: confidentiality | A credential leaking, committed to the repository or read off the machine by an install script or an agent |
 | Security of the app: integrity | A compromised dependency shipping into the writer's tab, which holds their manuscript and their folder's permission. The runtime dependencies the tab loads are exact-pinned |
 | Modifiability | Moving storage, replacing the editor or changing the method forcing a change in the domain ([the layers](#the-layers), [record 5](adr/0005-how-the-app-knows-the-writing-method.md)) |
