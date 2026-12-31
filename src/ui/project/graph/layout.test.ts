@@ -148,27 +148,28 @@ describe('where the pieces are centred', () => {
     expect(centres.get('The story')).toEqual({ x: line + 100, y: 50 });
   });
 
-  it('holds the story a gap below the top of main when it has no parent to clear', () => {
+  it.each([
+    { what: 'a short story in a tall pane', height: 200, middle: 450, y: 132 },
+    { what: 'a tall story in a tall pane', height: 400, middle: 450, y: 232 },
+    { what: 'a tall story in a short pane', height: 400, middle: 100, y: 232 },
+  ])('starts $what a gap below the top of main', ({ height, middle, y }) => {
     const centres = centresOf(
       entries,
       'The story',
       measured(
-        {
-          'The story': 560,
-          'Beat 1': 180,
-          'Beat 2': 180,
-          'Beat 3': 180,
-          'Scene 1': 120,
-          'Scene 2': 120,
-          'Line 1': 120,
-        },
-        { 'The story': 200 },
+        { ...storyWidths, 'The story': 560, 'Beat 2': 180 },
+        { ...storyHeights, 'The story': height },
       ),
-      pane({ middle: 100 }),
+      pane({ middle }),
       sizes,
     );
 
-    expect(centres.get('The story')).toEqual({ x: line + 280, y: 132 });
+    expect(centres.get('The story')).toEqual({ x: line + 280, y });
+  });
+
+  it('gives every piece a place when the story is current', () => {
+    const centres = centresOf(entries, 'The story', size, pane(), sizes);
+
     expect([...centres.keys()].sort()).toEqual([
       'Beat 1',
       'Beat 2',

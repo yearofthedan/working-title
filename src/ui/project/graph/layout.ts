@@ -40,10 +40,10 @@ export const centresOf = (
     centres.set(id, { x: left + width / 2, y: top + height / 2 });
   };
   const parentId = entries.find((entry) => entry.piece.id === current)?.parentId;
-  const top = Math.max(
-    pane.middle - size(current).height / 2,
-    sizes.gap + (parentId === undefined ? 0 : size(parentId).height),
-  );
+  const top =
+    parentId === undefined
+      ? sizes.gap
+      : Math.max(pane.middle - size(current).height / 2, sizes.gap + size(parentId).height);
 
   placeFrom(current, line, top);
   if (parentId !== undefined) {
