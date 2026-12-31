@@ -69,7 +69,7 @@ describe('what a graph step returns', () => {
     ]!({ text });
   };
 
-  it('returns what the story’s card asks for, where it read it', async () => {
+  it('returns the paragraph it read on the story’s card', async () => {
     expect(await theStorysCardReads('Your whole story in one line.')).toEqual({
       kind: 'part',
       parts: [{ role: 'paragraph', within: { role: 'group', name: 'The story' } }],
