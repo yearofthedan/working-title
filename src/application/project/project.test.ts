@@ -1316,6 +1316,25 @@ describe('a piece’s file changed outside the app', () => {
     },
   );
 
+  it('makes the second copy in the folder reconnected while the first was being made', async () => {
+    const timer = aFakeTimer();
+    const release = Promise.withResolvers<void>();
+    const before = aFakeFolder(timer, undefined, undefined, () => release.promise);
+    const { opened } = await aChangedFileFoundOnOpen({ folder: before, timer });
+    const after = aFakeFolder(timer);
+    after.files.set(theFileKey, theFileOf(before));
+
+    const choosing = useTheFile(opened);
+    await opened.elaborate('id-2', 'title', 'typed during the copy');
+    opened.reconnect(after.folder);
+    release.resolve();
+    await choosing;
+
+    expect(before.copies).toHaveLength(1);
+    expect(after.copies).toHaveLength(1);
+    expect(after.files.get(theWorkingTitleCopy)).toContain('typed during the copy');
+  });
+
   it('makes one copy when the writer chooses twice', async () => {
     const timer = aFakeTimer();
     const release = Promise.withResolvers<void>();
@@ -1921,7 +1940,7 @@ describe('leaving an open project', () => {
     expect(folder.files.get('item/Item 1.md')).toContain('id: "id-2"');
   });
 
-  it('waits for a version chosen while the last writes end to be kept', async () => {
+  it('waits until a version is kept, where the writer chose it as the last writes were ending', async () => {
     const writing = Promise.withResolvers<void>();
     const copying = Promise.withResolvers<void>();
     const timer = aFakeTimer();
