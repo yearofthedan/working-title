@@ -68,7 +68,7 @@ project:
           }
         motion: { files: transition.ts }
         toolkit:
-          description: Small parts of the page that any component may use, such as the line under a field
+          description: Small parts of the page that any component may use, such as the line that says what a field asks for
           dir: toolkit
           dependencies: [icons, markup]
           modules:

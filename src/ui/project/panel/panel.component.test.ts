@@ -894,23 +894,26 @@ describe('the motion of what the fields ask for', () => {
     expect(farthestApart(arriving, placesOf())).toBeLessThan(1);
   });
 
-  it.each(changes)('goes back from where it has got to when undone while $what', async (one) => {
-    const panel = await atRestBeforeTheChange(one.before);
-    const from = placesOf();
-    await one.change(panel);
-    await partWay();
-    holdMoves();
-    const partWayThere = placesOf();
-    expect(farthestApart(from, partWayThere)).toBeGreaterThan(1);
+  it.each(changes)(
+    'eases the fields back from where they have got to when the writer changes their mind just after $what',
+    async (one) => {
+      const panel = await atRestBeforeTheChange(one.before);
+      const from = placesOf();
+      await one.change(panel);
+      await partWay();
+      holdMoves();
+      const partWayThere = placesOf();
+      expect(farthestApart(from, partWayThere)).toBeGreaterThan(1);
 
-    await one.back(panel);
+      await one.back(panel);
 
-    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
-    expect(farthestApart(partWayThere, placesOf())).toBeLessThan(1);
-    finishMoves();
-    await settled();
-    expect(farthestApart(from, placesOf())).toBeLessThan(1);
-  });
+      expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+      expect(farthestApart(partWayThere, placesOf())).toBeLessThan(1);
+      finishMoves();
+      await settled();
+      expect(farthestApart(from, placesOf())).toBeLessThan(1);
+    },
+  );
 
   it('lets a move run on when what it leads to is asked for again', async () => {
     const panel = await atRestBeforeTheChange(() => writer.putsTheFocusIn(theSentence));
