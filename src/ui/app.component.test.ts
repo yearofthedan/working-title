@@ -44,6 +44,7 @@ import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
+import { easesOut } from './project/test-helpers/frames';
 import {
   aPageWithoutAMain,
   bringMovesToTheirLastMoment,
@@ -548,6 +549,114 @@ describe('the footer', () => {
     expect(rightOf(footer.element())).toBeLessThanOrEqual(
       leftOf(theCard('The story').card.element()),
     );
+  });
+
+  const folds = [
+    {
+      what: 'folds it away',
+      before: () => Promise.resolve(),
+      change: (writer: AppWriter) => writer.foldsTheFooter(),
+      back: (writer: AppWriter) => writer.opensTheFooter(),
+    },
+    {
+      what: 'opens it',
+      before: (writer: AppWriter) => writer.foldsTheFooter(),
+      change: (writer: AppWriter) => writer.opensTheFooter(),
+      back: (writer: AppWriter) => writer.foldsTheFooter(),
+    },
+  ];
+  const theRightEdge = (): number => rightOf(theFooter().footer.element());
+
+  const aProjectWithThePanelOpen = async (
+    before: (writer: AppWriter) => Promise<void>,
+  ): Promise<AppWriter> => {
+    const { stage, writer } = pageWith(aProject(story(beat())));
+    await stage.fresh();
+    await writer.opensBeside('Beat 1');
+    await before(writer);
+    await settled();
+    await laidOut();
+    await settled();
+    return writer;
+  };
+
+  it.each(folds)(
+    'eases between the full width and its arrow when the writer $what',
+    async ({ before, change }) => {
+      const writer = await aProjectWithThePanelOpen(before);
+      const from = theRightEdge();
+
+      await change(writer);
+
+      const [width] = moving().filter(
+        (move) => move instanceof CSSTransition && move.transitionProperty === 'width',
+      );
+      const { duration, easing } = width!.effect!.getComputedTiming();
+      expect(duration).toBeGreaterThanOrEqual(200);
+      expect(duration).toBeLessThanOrEqual(300);
+      expect(easesOut(easing)).toBe(true);
+      holdNewMovesAtTheirStart();
+      expect(Math.abs(theRightEdge() - from)).toBeLessThan(1);
+      bringMovesToTheirLastMoment();
+      const arriving = theRightEdge();
+      finishMoves();
+      await settled();
+      expect(Math.abs(theRightEdge() - from)).toBeGreaterThan(500);
+      expect(Math.abs(theRightEdge() - arriving)).toBeLessThan(1);
+    },
+  );
+
+  it.each(folds)(
+    'goes back from where it has got to when the writer changes their mind as it $what',
+    async ({ before, change, back }) => {
+      const writer = await aProjectWithThePanelOpen(before);
+      const from = theRightEdge();
+      await change(writer);
+      await partWay();
+      holdMoves();
+      const partWayThere = theRightEdge();
+      expect(Math.abs(partWayThere - from)).toBeGreaterThan(1);
+
+      await back(writer);
+
+      expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+      expect(Math.abs(theRightEdge() - partWayThere)).toBeLessThan(1);
+      finishMoves();
+      await settled();
+      expect(theRightEdge()).toBe(from);
+    },
+  );
+
+  it('covers the foot of the graph until it has opened', async () => {
+    const writer = await aProjectWithThePanelOpen((as) => as.foldsTheFooter());
+
+    await writer.opensTheFooter();
+    holdNewMovesAtTheirStart();
+    bringMovesToTheirLastMoment();
+
+    expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight);
+
+    finishMoves();
+    await settled();
+
+    expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight - 40);
+  });
+
+  describe('under reduced motion', () => {
+    afterEach(async () => {
+      await commands.emulateReducedMotion('no-preference');
+    });
+
+    it.each(folds)('moves nothing when the writer $what', async ({ before, change }) => {
+      await commands.emulateReducedMotion('reduce');
+      const writer = await aProjectWithThePanelOpen(before);
+      const from = theRightEdge();
+
+      await change(writer);
+
+      expect(moving()).toEqual([]);
+      expect(Math.abs(theRightEdge() - from)).toBeGreaterThan(500);
+    });
   });
 });
 

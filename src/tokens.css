@@ -36,6 +36,7 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
+  --footer-height: 40px;
   --field-box: calc(2 * var(--space-1) + 2px);
 
   --move: 250ms;

@@ -4,15 +4,20 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    height: 40px;
+    width: 100%;
+    height: var(--footer-height);
     padding-left: var(--space-1);
     border-top: 1px solid var(--color-edge);
+    background: var(--color-background);
     font-size: var(--text-small);
   }
 
   :scope.folded {
+    width: calc(var(--space-1) + 24px);
     height: 32px;
-    border-top: none;
+    padding-bottom: 1px;
+    border-top-color: transparent;
+    background: transparent;
   }
 
   button {
@@ -30,6 +35,7 @@
   }
 
   .fold {
+    flex: none;
     display: grid;
     place-items: center;
     width: 24px;
@@ -53,11 +59,42 @@
   }
 
   :scope.folded .fold {
-    rotate: 180deg;
     background: var(--color-background);
   }
 
+  :scope.folded .fold svg {
+    rotate: 180deg;
+  }
+
   :scope.folded .help-switch {
-    display: none;
+    position: absolute;
+    left: calc(2 * var(--space-1) + 24px);
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :scope,
+    .fold,
+    .fold svg,
+    .help-switch {
+      transition: var(--move) var(--move-ease);
+    }
+
+    :scope {
+      transition-property: width, height, padding-bottom, border-color, background-color;
+    }
+
+    .fold {
+      transition-property: background-color;
+    }
+
+    .fold svg {
+      transition-property: rotate;
+    }
+
+    .help-switch {
+      transition-property: opacity, visibility;
+    }
   }
 }
