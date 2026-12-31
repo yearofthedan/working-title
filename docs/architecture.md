@@ -9,11 +9,11 @@ Why each technical choice was made is in the [records](adr/README.md); terms are
 
 ## The layers
 
-The code is split into layers whose dependencies point inward, with storage behind ports. This is a principle rather than a recorded choice: a well-structured core lets the system evolve, and it stays cheap to test without a browser. Each layer's folder, and which layers it may import, is in [warp.yaml](../warp.yaml).
+The code is split into layers whose dependencies point inward, with storage behind ports. This is a principle rather than a recorded choice, and it keeps the core cheap to test without a browser. Each layer's folder, and which layers it may import, is in [warp.yaml](../warp.yaml).
 
 ## Quality targets
 
-The attributes for the code are named as in [ISO/IEC 25010:2023](https://webstore.iec.ch/en/publication/90024). Where a target has no check yet, the work to add one is in the [backlog](backlog.md).
+The attributes for the code are named as in [ISO/IEC 25010:2023](https://webstore.iec.ch/en/publication/90024).
 
 ### For the writer
 
@@ -33,11 +33,11 @@ Design size is about 300 pieces and 2,000 links.
 
 ### For the code
 
-`./do check` is the one check, and the ruleset on `main` requires it ([the workflow](../.github/workflows/ci.yml)). `./do mutate` runs [on its own](../.github/workflows/mutate.yml) and is not required.
+`./do check` is the one check, and the ruleset on `main` requires it ([the workflow](../.github/workflows/ci.yml)).
 
 | Attribute | What it guards against |
 | --- | --- |
-| Security of the development environment: integrity and resistance | A malicious release running when it is installed, on the builder's machine or in CI. The release cutoff and trust policy are in `pnpm-workspace.yaml`, and a dependency is added only through `./do add` |
+| Security of the development environment: integrity and resistance | A malicious release running when it is installed, on the builder's machine or in CI. |
 | Security of the development environment: confidentiality | A credential leaking, committed to the repository or read off the machine by an install script or an agent |
 | Security of the app: integrity | A compromised dependency shipping into the writer's tab, which holds their manuscript and their folder's permission. The runtime dependencies the tab loads are exact-pinned |
 | Modifiability | Moving storage, replacing the editor or changing the method forcing a change in the domain ([the layers](#the-layers), [record 5](adr/0005-how-the-app-knows-the-writing-method.md)) |
