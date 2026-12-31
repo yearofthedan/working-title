@@ -25,6 +25,17 @@ export const onTheNextPress = (run: () => void): void => {
   document.addEventListener('pointerdown', run, { once: true });
 };
 
+export const theNextReleaseIsLostToAMenu = (): void => {
+  window.addEventListener(
+    'pointerup',
+    (event) => {
+      event.stopPropagation();
+      event.target?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    },
+    { capture: true, once: true },
+  );
+};
+
 export const keysHeardOnThePage = (): { readonly keys: readonly string[]; stop(): void } => {
   const keys: string[] = [];
   const listener = (event: KeyboardEvent): void => {

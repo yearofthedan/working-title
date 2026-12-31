@@ -46,6 +46,7 @@ import {
 import {
   keysHeardOnThePage,
   onTheNextPress,
+  theNextReleaseIsLostToAMenu,
   theFieldOutsideThePanel,
   thePanelOn,
 } from './panel.page-object';
@@ -754,6 +755,31 @@ describe('a field pressed while the focus is in another', () => {
     await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
 
     timer.advance(longerThanADoubleClick);
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('says what the field right-pressed asks for when the press is let go outside the panel, with no click before it', async () => {
+    const { timer } = await withTheFocusInThePage();
+    placeTheGraphBesideThePanel();
+    await settled();
+
+    await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
+
+    timer.advance(longerThanADoubleClick);
+    await expect.element(field(theSentence)).toHaveFocus();
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('says what the field pressed asks for when the press opens a menu and its release never reaches the page', async () => {
+    const { timer } = await withTheFocusInThePage();
+    theNextReleaseIsLostToAMenu();
+
+    await writer.clicksIn(theSentence);
+
+    timer.advance(longerThanADoubleClick);
+    await expect.element(field(theSentence)).toHaveFocus();
     await expect.element(theLine).toBeVisible();
     await expect.element(thePageLine).not.toBeVisible();
   });

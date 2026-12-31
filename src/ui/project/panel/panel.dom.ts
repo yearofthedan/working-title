@@ -84,7 +84,6 @@ const closeThePanelOnEsc = (element: HTMLElement, close: () => void): void => {
 };
 
 const longestDoubleClick = 500;
-const primaryButton = 0;
 
 interface PanelHelp {
   drawAtOnce(): void;
@@ -129,14 +128,15 @@ const helpWhereTheFocusIs = (
   element.addEventListener('keydown', () => {
     keyUsedLast = true;
   });
-  element.addEventListener('pointerdown', ({ button }) => {
+  element.addEventListener('pointerdown', () => {
     keyUsedLast = false;
-    if (button === primaryButton) stop();
+    stop();
   });
   element.addEventListener('focusin', onFocusMove);
   element.addEventListener('focusout', onFocusMove);
   element.addEventListener('pointerup', drawOnceNoClickCanFollow);
   element.addEventListener('pointercancel', draw);
+  element.addEventListener('contextmenu', draw);
   element.addEventListener('dragend', draw);
   element.addEventListener('pointerleave', (event) => {
     if (isPressed()) element.setPointerCapture(event.pointerId);
