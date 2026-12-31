@@ -1,6 +1,6 @@
 import type { ChangedPiece, OpenProject, PieceView } from '../../application/project/project';
 import type { Timer } from '../../application/utils/timer';
-import { strings } from '../strings/strings';
+import { strings } from '../toolkit/strings/strings';
 import { renderGraph, type Graph } from './graph/graph.dom';
 import { renderHeading } from './heading/heading.dom';
 import { renderPanel, type Panel } from './panel/panel.dom';

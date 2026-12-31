@@ -2,9 +2,9 @@ import type {
   ProjectsFolder,
   StartedProject,
 } from '../../../../application/projects-folder/projects-folder';
-import { html } from '../../../markup/lit';
-import { rootOf } from '../../../markup/render-template.dom';
-import { strings } from '../../../strings/strings';
+import { html } from '../../../toolkit/markup/lit';
+import { rootOf } from '../../../toolkit/markup/render-template.dom';
+import { strings } from '../../../toolkit/strings/strings';
 import { theNameReads } from './start-a-project';
 import './start-a-project.css';
 

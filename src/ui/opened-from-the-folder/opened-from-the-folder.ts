@@ -1,5 +1,5 @@
 import type { Rehomed } from '../../application/restore/restore';
-import { strings } from '../strings/strings';
+import { strings } from '../toolkit/strings/strings';
 
 export const linesFor = (
   title: string,

@@ -5,10 +5,10 @@ import type {
   PieceView,
 } from '../../../application/project/project';
 import type { Timer } from '../../../application/utils/timer';
-import { html } from '../../markup/lit';
-import { rootOf } from '../../markup/render-template.dom';
-import { strings } from '../../strings/strings';
-import { renderHelpLine, type HelpLine } from '../../toolkit/help-line/help-line.dom';
+import { html } from '../../toolkit/markup/lit';
+import { rootOf } from '../../toolkit/markup/render-template.dom';
+import { strings } from '../../toolkit/strings/strings';
+import { renderFacetLabel, type FacetLabel } from '../shared/facet-label/facet-label.dom';
 import { fieldsFor } from './panel';
 import {
   renderChangedFile,
@@ -47,7 +47,7 @@ const theTitleOf = (piece: PieceView): HTMLElement =>
 interface PanelField {
   readonly element: HTMLElement;
   readonly input: HTMLTextAreaElement;
-  readonly help: HelpLine;
+  readonly facetLabel: FacetLabel;
 }
 
 const aFieldFor = (
@@ -56,10 +56,10 @@ const aFieldFor = (
   { id, text, label, guidance }: FacetView,
 ): PanelField => {
   const fieldId = `panel-${pieceId}-${id}`;
-  const help = renderHelpLine({ fieldId, label, guidance });
+  const facetLabel = renderFacetLabel({ fieldId, label, guidance });
   const element = rootOf(
     html`<div class="facet">
-      ${help.element}
+      ${facetLabel.element}
       <textarea id=${fieldId}></textarea>
     </div>`,
     HTMLDivElement,
@@ -67,7 +67,7 @@ const aFieldFor = (
   const input = element.querySelector('textarea')!;
   input.value = text;
   input.addEventListener('input', () => void elaborate(pieceId, id, input.value));
-  return { element, input, help };
+  return { element, input, facetLabel };
 };
 
 const focusTheFieldIn = (fields: ReadonlyMap<string, PanelField>): void => {
@@ -105,16 +105,16 @@ const helpWhereTheFocusIs = (
   };
   const draw = (): void => {
     stop();
-    for (const { input, help } of fields()) {
-      const ease = help.easing();
-      help.describe(input, helpShown);
-      help.show(helpShown && input === document.activeElement);
+    for (const { input, facetLabel } of fields()) {
+      const ease = facetLabel.easing();
+      facetLabel.describe(input, helpShown);
+      facetLabel.show(helpShown && input === document.activeElement);
       ease();
     }
   };
   const drawAtOnce = (): void => {
     draw();
-    for (const { help } of fields()) help.settle();
+    for (const { facetLabel } of fields()) facetLabel.settle();
   };
   const isPressed = (): boolean => element.matches(':active');
   const drawOnceNoClickCanFollow = (): void => {

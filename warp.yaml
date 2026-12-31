@@ -51,33 +51,31 @@ project:
     ui:
       description: What the writer sees and does
       dir: src/ui
-      provides: { uiToolkit: [strings, icons, markup, motion, toolkit] }
       ruleset:
         rules:
-          scattered-use: { ignore: [strings, markup] }
-          too-many-dependencies: { ignore: [strings, icons, markup, motion] }
+          scattered-use: { ignore: [toolkit] }
+          too-many-dependencies: { ignore: [toolkit] }
       modules:
-        strings: { dir: strings, exposes: { files: [strings.ts] } }
-        icons: { dir: icons, dependencies: [markup] }
-        markup:
-          {
-            description: Turns lit templates into the elements of the page,
-            dir: markup,
-            dependencies: [npm:lit-html],
-            ruleset: { rules: { overshared-export: off } },
-          }
-        motion: { files: transition.ts }
         toolkit:
-          description: Small parts of the page that any component may use, such as the line that says what a field asks for
+          description: "What any component may use: the app's words, and parts that know nothing about the app"
           dir: toolkit
-          dependencies: [icons, markup]
+          exposes: [strings, icons, markup, motion]
           modules:
-            everyPart: { dir: '*', dependencies: [icons, markup] }
+            strings: { dir: strings, exposes: { files: [strings.ts] } }
+            icons: { dir: icons, dependencies: [markup] }
+            markup:
+              {
+                description: Turns lit templates into the elements of the page,
+                dir: markup,
+                dependencies: [npm:lit-html],
+                ruleset: { rules: { overshared-export: off } },
+              }
+            motion: { files: transition.ts }
         everyOtherFolder:
           description: A part of the page, such as a screen or the notification
           dir: '*'
           archetype: component
-          dependencies: [application, uiToolkit]
+          dependencies: { application: application, strings: toolkit.strings, toolkit: toolkit }
           test:
             {
               dependencies:
@@ -158,14 +156,14 @@ project:
 archetypes:
   component:
     marker: '{name}.dom.ts'
-    requires: [application, strings, icons, markup, motion, toolkit]
-    provides: { uiToolkit: [strings, icons, markup, motion, toolkit] }
+    requires: [application, strings, toolkit]
+    provides: { toolkitForInside: [toolkit, shared] }
     exposes: [render]
     modules:
       subcomponent:
         dir: '*'
         archetype: component
-        dependencies: [application, uiToolkit]
+        dependencies: { application: application, strings: strings, toolkit: toolkitForInside }
         ruleset: { rules: { requires-too-broad: off } }
         test:
           {
@@ -180,6 +178,28 @@ archetypes:
                 domain: domain,
               },
           }
+      shared:
+        description: Components that several of the components inside this one draw
+        dir: shared
+        test: { exposes: [eachShared] }
+        modules:
+          eachShared:
+            dir: '*'
+            archetype: component
+            dependencies: { application: application, strings: strings, toolkit: toolkit }
+            test:
+              {
+                dependencies:
+                  {
+                    testHelpers: testHelpers,
+                    browserDriver: browserDriver,
+                    above: above,
+                    ports: ports,
+                    adapters: adapters,
+                    methods: methods,
+                    domain: domain,
+                  },
+              }
       logic:
         {
           description: 'What a component works out without the DOM, such as its layout or what a key does',
@@ -188,7 +208,7 @@ archetypes:
         }
       render:
         files: '{name}.dom.ts'
-        dependencies: [logic, subcomponent.render, application, uiToolkit]
+        dependencies: [logic, subcomponent.render, application, toolkit]
     test:
       requires: [testHelpers, browserDriver, above, domain, ports, adapters, methods]
       provides: { helpersAbove: [helpers, above] }

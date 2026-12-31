@@ -10,7 +10,7 @@ export default {
      (https://stryker-mutator.io/docs/stryker-js/vitest-runner#limitations). A component's
      *.harness.ts is browser-mode test code and is left out for the same reason, and so is a
      test-helpers/ folder, which holds measures, staging and seed code for browser tests. The app's
-     words in src/ui/strings/ are left out too: the browser tests and the approved scenarios pin
+     words in src/ui/toolkit/strings/ are left out too: the browser tests and the approved scenarios pin
      them; mutate them once the runner can run browser mode. */
   mutate: [
     'src/domain/**/*.ts',
@@ -22,7 +22,7 @@ export default {
     '!src/**/*.page-object.ts',
     '!src/**/*.harness.ts',
     '!src/**/test-helpers/**',
-    '!src/ui/strings/**',
+    '!src/ui/toolkit/strings/**',
     'src/test-helpers/drivers/aria-tree.ts',
     'src/ports/piece-file.ts',
   ],

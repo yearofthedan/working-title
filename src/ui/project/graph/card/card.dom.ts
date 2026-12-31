@@ -1,10 +1,10 @@
 import type { FacetView, OpenProject, PieceView } from '../../../../application/project/project';
-import { openBesideIcon } from '../../../icons/open-beside.dom';
-import { headingFor, html } from '../../../markup/lit';
-import { rootOf } from '../../../markup/render-template.dom';
-import { strings } from '../../../strings/strings';
-import { renderHelpLine, type HelpLine } from '../../../toolkit/help-line/help-line.dom';
-import { whileMeasuring } from '../../../transition';
+import { openBesideIcon } from '../../../toolkit/icons/open-beside.dom';
+import { headingFor, html } from '../../../toolkit/markup/lit';
+import { rootOf } from '../../../toolkit/markup/render-template.dom';
+import { strings } from '../../../toolkit/strings/strings';
+import { renderFacetLabel, type FacetLabel } from '../../shared/facet-label/facet-label.dom';
+import { whileMeasuring } from '../../../toolkit/transition';
 import { keyOnTheCard, type CardLook } from './card';
 import './card.css';
 
@@ -81,7 +81,7 @@ interface FacetField extends FacetView {
   readonly element: HTMLElement;
   readonly input: HTMLTextAreaElement;
   readonly shown: HTMLElement;
-  readonly help: HelpLine;
+  readonly facetLabel: FacetLabel;
 }
 
 const field = (
@@ -91,10 +91,10 @@ const field = (
 ): FacetField => {
   const { id, text, label, guidance } = facet;
   const fieldId = `facet-${pieceId}-${id}`;
-  const help = renderHelpLine({ fieldId, label, guidance });
+  const facetLabel = renderFacetLabel({ fieldId, label, guidance });
   const element = rootOf(
     html`<div class="facet">
-      ${help.element}
+      ${facetLabel.element}
       <textarea id=${fieldId} tabindex="-1"></textarea>
       <div class="shown" aria-hidden="true">${text}</div>
     </div>`,
@@ -107,7 +107,7 @@ const field = (
     shown.textContent = input.value;
     void elaborate(pieceId, id, input.value);
   });
-  return { ...facet, element, input, shown, help };
+  return { ...facet, element, input, shown, facetLabel };
 };
 
 const openBesideButton = (openBeside: () => void): HTMLElement => {
@@ -217,9 +217,9 @@ const markCurrent = (
   else element.removeAttribute('aria-current');
   if (current) element.setAttribute('aria-describedby', keys.id);
   else element.removeAttribute('aria-describedby');
-  for (const { input, help } of facets) {
-    help.describe(input, current && helpShown);
-    help.show(current && helpShown);
+  for (const { input, facetLabel } of facets) {
+    facetLabel.describe(input, current && helpShown);
+    facetLabel.show(current && helpShown);
   }
 };
 
@@ -252,7 +252,7 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
     element,
     update: (state) => applyState(parts, state),
     beforeMeasuring: (hidden) => {
-      for (const { help } of facets) help.settle();
+      for (const { facetLabel } of facets) facetLabel.settle();
       element.style.transitionProperty = whileMeasuring(
         getComputedStyle(element).transitionProperty,
         hidden,
@@ -300,7 +300,7 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       element.style.transitionProperty = '';
     },
     easingHelp: () => {
-      const eases = facets.map(({ help }) => help.easing());
+      const eases = facets.map(({ facetLabel }) => facetLabel.easing());
       return () => {
         for (const ease of eases) ease();
       };

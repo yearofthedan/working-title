@@ -2,10 +2,10 @@ import type {
   FolderChooser,
   ProjectsFolder,
 } from '../../../application/projects-folder/projects-folder';
-import { errorIcon } from '../../icons/error.dom';
-import { html } from '../../markup/lit';
-import { rootOf } from '../../markup/render-template.dom';
-import { strings } from '../../strings/strings';
+import { errorIcon } from '../../toolkit/icons/error.dom';
+import { html } from '../../toolkit/markup/lit';
+import { rootOf } from '../../toolkit/markup/render-template.dom';
+import { strings } from '../../toolkit/strings/strings';
 import { refusalFor } from './projects-folder';
 import './projects-folder.css';
 

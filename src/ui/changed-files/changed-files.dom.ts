@@ -1,7 +1,7 @@
 import type { ChangedPiece } from '../../application/project/project';
-import { html, nothing, render } from '../markup/lit';
-import { rootOf } from '../markup/render-template.dom';
-import { strings } from '../strings/strings';
+import { html, nothing, render } from '../toolkit/markup/lit';
+import { rootOf } from '../toolkit/markup/render-template.dom';
+import { strings } from '../toolkit/strings/strings';
 
 export interface ChangedFiles {
   readonly element: HTMLElement;

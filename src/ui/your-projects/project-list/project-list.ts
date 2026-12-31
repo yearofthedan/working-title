@@ -1,5 +1,5 @@
 import type { ListedProject } from '../../../application/projects-folder/projects-folder';
-import { strings } from '../../strings/strings';
+import { strings } from '../../toolkit/strings/strings';
 
 export const shownProjects = (projects: readonly ListedProject[]): readonly ListedProject[] =>
   projects

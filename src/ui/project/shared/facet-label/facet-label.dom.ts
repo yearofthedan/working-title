@@ -1,15 +1,15 @@
-import { helpIcon } from '../../icons/help.dom';
-import { html, nothing } from '../../markup/lit';
-import { rootOf } from '../../markup/render-template.dom';
-import './help-line.css';
+import { helpIcon } from '../../../toolkit/icons/help.dom';
+import { html, nothing } from '../../../toolkit/markup/lit';
+import { rootOf } from '../../../toolkit/markup/render-template.dom';
+import './facet-label.css';
 
-interface HelpedField {
+interface LabelledField {
   readonly fieldId: string;
   readonly label: string;
   readonly guidance?: string | undefined;
 }
 
-export interface HelpLine {
+export interface FacetLabel {
   readonly element: HTMLElement;
   describe(field: HTMLElement, described: boolean): void;
   show(shown: boolean): void;
@@ -33,7 +33,7 @@ const timingOf = (line: HTMLElement): KeyframeAnimationOptions => {
   };
 };
 
-const lineShownIn = (line: HTMLElement): Pick<HelpLine, 'show' | 'settle' | 'easing'> => {
+const lineShownIn = (line: HTMLElement): Pick<FacetLabel, 'show' | 'settle' | 'easing'> => {
   let shown = !line.hidden;
   let running: Animation | undefined;
 
@@ -78,14 +78,14 @@ const lineShownIn = (line: HTMLElement): Pick<HelpLine, 'show' | 'settle' | 'eas
   };
 };
 
-const nothingToShow: Omit<HelpLine, 'element'> = {
+const nothingToShow: Omit<FacetLabel, 'element'> = {
   describe: () => undefined,
   show: () => undefined,
   settle: () => undefined,
   easing: () => () => undefined,
 };
 
-export const renderHelpLine = ({ fieldId, label, guidance }: HelpedField): HelpLine => {
+export const renderFacetLabel = ({ fieldId, label, guidance }: LabelledField): FacetLabel => {
   const element = rootOf(
     html`<div class="name-line">
       <label for=${fieldId}>${label}</label>

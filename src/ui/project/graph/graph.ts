@@ -1,5 +1,5 @@
 import type { PieceView } from '../../../application/project/project';
-import { strings } from '../../strings/strings';
+import { strings } from '../../toolkit/strings/strings';
 
 export interface Entry {
   readonly piece: PieceView;

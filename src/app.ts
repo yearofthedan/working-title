@@ -35,7 +35,7 @@ import { renderMissingFolder } from './ui/missing-folder/missing-folder.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
-import { strings } from './ui/strings/strings';
+import { strings } from './ui/toolkit/strings/strings';
 import { renderYourProjects, type YourProjects } from './ui/your-projects/your-projects.dom';
 
 export interface StartUp {
