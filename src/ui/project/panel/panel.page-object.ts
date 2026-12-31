@@ -36,6 +36,20 @@ export const theNextReleaseIsLostToAMenu = (): void => {
   );
 };
 
+export const releasesAndMenusSeenOnThePage = (): {
+  readonly seen: readonly string[];
+  stop(): void;
+} => {
+  const seen: string[] = [];
+  const listener = (event: Event): void => {
+    seen.push(event.type);
+  };
+  const stopping = new AbortController();
+  for (const type of ['pointerup', 'contextmenu'])
+    window.addEventListener(type, listener, { capture: true, signal: stopping.signal });
+  return { seen, stop: () => stopping.abort() };
+};
+
 export const keysHeardOnThePage = (): { readonly keys: readonly string[]; stop(): void } => {
   const keys: string[] = [];
   const listener = (event: KeyboardEvent): void => {

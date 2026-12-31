@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, inject, it, vi } from 'vite-plus/test';
 import { commands } from 'vite-plus/test/browser';
 import type { PieceView } from '../../../application/project/project';
 import {
@@ -46,6 +46,7 @@ import {
 import {
   keysHeardOnThePage,
   onTheNextPress,
+  releasesAndMenusSeenOnThePage,
   theNextReleaseIsLostToAMenu,
   theFieldOutsideThePanel,
   thePanelOn,
@@ -771,6 +772,24 @@ describe('a field pressed while the focus is in another', () => {
     await expect.element(theLine).toBeVisible();
     await expect.element(thePageLine).not.toBeVisible();
   });
+
+  it.runIf(inject('menuOpensOnTheRelease'))(
+    'opens the menu after the right button is let go, in the browser set to open it on the release',
+    async () => {
+      await withTheFocusInThePage();
+      placeTheGraphBesideThePanel();
+      await settled();
+      const { seen, stop } = releasesAndMenusSeenOnThePage();
+
+      try {
+        await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
+
+        await expect.poll(() => seen).toEqual(['pointerup', 'contextmenu']);
+      } finally {
+        stop();
+      }
+    },
+  );
 
   it('says what the field pressed asks for when the press opens a menu and its release never reaches the page', async () => {
     const { timer } = await withTheFocusInThePage();

@@ -7,6 +7,12 @@ const themeColor = '#f4f2ed';
 
 const approving = process.env.SCENARIO_APPROVE !== undefined;
 
+declare module 'vite-plus/test' {
+  interface ProvidedContext {
+    menuOpensOnTheRelease?: true;
+  }
+}
+
 declare module 'vite-plus/test/browser' {
   interface BrowserCommands {
     emulateReducedMotion(motion: 'reduce' | 'no-preference'): Promise<void>;
@@ -118,6 +124,7 @@ export default defineConfig({
                 browser: 'chromium',
                 name: 'a menu opens on the release, as on Windows',
                 include: ['src/ui/project/panel/panel.component.test.ts'],
+                provide: { menuOpensOnTheRelease: true },
                 provider: playwright({
                   launchOptions: { args: ['--blink-settings=showContextMenuOnMouseUp=true'] },
                 }),
