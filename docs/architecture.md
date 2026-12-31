@@ -33,13 +33,11 @@ Design size is about 300 pieces and 2,000 links.
 
 ### For the code
 
-`./do check` is the one check, and the ruleset on `main` requires it ([the workflow](../.github/workflows/ci.yml)).
-
 | Attribute | What it guards against |
 | --- | --- |
-| Security of the development environment: integrity and resistance | A malicious release running when it is installed, on the builder's machine or in CI. |
+| Security of the development environment: integrity and resistance | A malicious release running when it is installed, on the builder's machine or in CI |
 | Security of the development environment: confidentiality | A credential leaking, committed to the repository or read off the machine by an install script or an agent |
-| Security of the app: integrity | A compromised dependency shipping into the writer's tab, which holds their manuscript and their folder's permission. The runtime dependencies the tab loads are exact-pinned |
+| Security of the app: integrity | A compromised dependency shipping into the writer's tab, which holds their manuscript and their folder's permission |
 | Modifiability | Moving storage, replacing the editor or changing the method forcing a change in the domain ([the layers](#the-layers), [record 5](adr/0005-how-the-app-knows-the-writing-method.md)) |
 | Testability | Behaviour that can only be checked in a browser, and tests that pass while the code is wrong ([testing](standards/testing.md), [record 13](adr/0013-where-knowledge-of-the-page-sits-in-test-code.md)) |
 | Analysability | Code, files and docs an agent takes longer to read or find than it needs to, since agents write most of the code and copy what they find |
