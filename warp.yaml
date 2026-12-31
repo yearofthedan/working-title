@@ -165,7 +165,6 @@ archetypes:
         dir: '*'
         archetype: component
         dependencies: { application: application, strings: strings, toolkit: toolkitForInside }
-        ruleset: { rules: { requires-too-broad: off } }
         test:
           {
             dependencies:
