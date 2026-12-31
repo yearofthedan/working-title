@@ -19,6 +19,8 @@ const aWriter = (
     readonly timer?: FakeTimer;
     readonly project?: Project;
     readonly record?: (change: WriteChange) => Promise<void>;
+    readonly couldNotWrite?: () => void;
+    readonly wroteAgain?: () => void;
   } = {},
 ) => {
   let project = options.project ?? aProjectWithTwoItems();
@@ -36,6 +38,8 @@ const aWriter = (
         project = recorded(project, change.pieceId, change);
       }),
     timer,
+    couldNotWrite: options.couldNotWrite,
+    wroteAgain: options.wroteAgain,
   });
   return {
     writer,
@@ -47,6 +51,30 @@ const aWriter = (
       project = next;
     },
   };
+};
+
+const whenATextIsDigested = (run: (text: string) => void): { readonly restore: () => void } => {
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  const digests = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (name, data) => {
+    run(new TextDecoder().decode(data));
+    return digest(name, data);
+  });
+  return { restore: () => digests.mockRestore() };
+};
+
+const without = (project: Project, pieceId: string): Project => ({
+  ...project,
+  pieces: project.pieces.filter(({ id }) => id !== pieceId),
+});
+
+const aFolderHoldingItsWrites = (timer: FakeTimer) => {
+  const asked = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const folder = aFakeFolder(timer, () => {
+    asked.resolve();
+    return release.promise;
+  });
+  return { asked: asked.promise, release, folder };
 };
 
 describe('writing a piece as the writer types', () => {
@@ -283,6 +311,24 @@ describe('a write that cannot go through', () => {
     await writer.settled();
 
     expect(writer.stateOf('id-2')).toBe('failed');
+  });
+
+  it('does not try a piece again for a change made during the write that failed for good', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const { writer } = aWriter({ folder, timer });
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked;
+    writer.changed('id-2');
+    release.reject(new TypeError('the platform refuses that name'));
+    await writer.settled();
+    timer.advance(10000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('failed');
+    expect(folder.writes).toHaveLength(1);
   });
 
   it('writes nothing for a piece the project does not have', async () => {
@@ -607,6 +653,108 @@ describe('a piece’s file changed outside the app', () => {
     expect(again.changes).toEqual([]);
   });
 
+  it('does not report a file recorded as the piece’s while the app was working out what it would write', async () => {
+    const theFilesText = 'the writer’s own text';
+    const theFilesDigest = await digestOf(theFilesText);
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 1.md', theFilesText);
+    const again = aWriter({
+      folder,
+      timer: aFakeTimer(),
+      project: writtenBefore('a digest of text written before'),
+    });
+    const digests = whenATextIsDigested((text) => {
+      if (text === wrote.text) {
+        again.setProject(recorded(again.project(), 'id-2', { written: theFilesDigest }));
+      }
+    });
+    try {
+      again.writer.observe('id-2');
+      await again.writer.settled();
+    } finally {
+      digests.restore();
+    }
+
+    expect(again.project().pieces.find(({ id }) => id === 'id-2')?.written).toBe(theFilesDigest);
+    expect(again.writer.stateOf('id-2')).toBe('written');
+    expect(again.writer.changeOf('id-2')).toBeUndefined();
+  });
+
+  it('reports nothing on open for a piece that went while the app was working out what it would write', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const again = aWriter({ folder, timer: aFakeTimer() });
+    const digests = whenATextIsDigested((text) => {
+      if (text === wrote.text) again.setProject(without(again.project(), 'id-2'));
+    });
+    try {
+      again.writer.observe('id-2');
+      await again.writer.settled();
+    } finally {
+      digests.restore();
+    }
+
+    expect(again.project().pieces.map(({ id }) => id)).toEqual(['id-1', 'id-3']);
+    expect(again.writer.changes()).toEqual([]);
+  });
+
+  const aRefusedWriteWhere = async (
+    whileComparing: (project: Project, theFilesDigest: string) => Project,
+  ) => {
+    const theFilesText = 'the writer’s own text';
+    const theFilesDigest = await digestOf(theFilesText);
+    const { wrote } = await aPieceWrittenByTheApp();
+    const timer = aFakeTimer();
+    let fileRead = false;
+    const folder = aFakeFolder(timer, undefined, () => {
+      fileRead = true;
+    });
+    folder.files.set('item/Item 1.md', theFilesText);
+    const refused = aWriter({ folder, timer });
+    const digests = whenATextIsDigested((text) => {
+      if (fileRead && text === wrote.text) {
+        refused.setProject(whileComparing(refused.project(), theFilesDigest));
+      }
+    });
+    try {
+      refused.writer.changed('id-2');
+      timer.advance(2000);
+      await refused.writer.settled();
+    } finally {
+      digests.restore();
+    }
+    return { ...refused, theFilesDigest };
+  };
+
+  it('does not report a change after a refused write where the file’s text was recorded as the piece’s during the comparison', async () => {
+    const { writer, project, theFilesDigest } = await aRefusedWriteWhere((held, written) =>
+      recorded(held, 'id-2', { written }),
+    );
+
+    expect(project().pieces.find(({ id }) => id === 'id-2')?.written).toBe(theFilesDigest);
+    expect(writer.stateOf('id-2')).toBe('written');
+    expect(writer.changes()).toEqual([]);
+  });
+
+  it('does not report a change after a refused write where the piece went during the comparison', async () => {
+    const { writer, project } = await aRefusedWriteWhere((held) => without(held, 'id-2'));
+
+    expect(project().pieces.map(({ id }) => id)).toEqual(['id-1', 'id-3']);
+    expect(writer.changes()).toEqual([]);
+  });
+
+  it('marks a piece changed on open where its file holds what the app wrote for another piece', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 2.md', wrote.text);
+    const again = aWriter({ folder, timer: aFakeTimer(), project: writtenBefore(wrote.gave) });
+
+    again.writer.observe('id-3');
+    await again.writer.settled();
+
+    expect(again.writer.stateOf('id-3')).toBe('changed');
+    expect(again.writer.changeOf('id-3')?.text).toBe(wrote.text);
+  });
+
   it('marks a piece changed where its file does not decode as UTF-8, and says the text was not decoded strictly', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
@@ -702,6 +850,37 @@ describe('a piece’s file changed outside the app', () => {
     expect(told).toBe(1);
     expect(writer.changeOf('id-2')?.text).toBe('the writer’s own text, changed');
   });
+
+  it('reads nothing again for a piece the project does not have', async () => {
+    const { writer } = aWriter();
+
+    expect(await writer.reread('a piece the project does not have')).toBeUndefined();
+  });
+
+  it('reports no change for a piece it was never told of', () => {
+    const { writer } = aWriter();
+
+    expect(writer.changeOf('a piece it was never told of')).toBeUndefined();
+  });
+
+  it('has nothing to settle after observing a piece the project does not have', async () => {
+    const whole = aProjectWithTwoItems();
+    const { writer, setProject } = aWriter({ project: without(whole, 'id-2') });
+    let settled = false;
+
+    writer.observe('id-2');
+    const settling = writer.settled().then(() => {
+      settled = true;
+    });
+    // shortcut: 20 microtask hops stand in for "let settling end", since a wait that never ends would hold the whole run; raise them if the writer's chain grows
+    for (let hop = 0; hop < 20; hop += 1) await Promise.resolve();
+    const settledAtOnce = settled;
+    setProject(whole);
+    writer.observe('id-2');
+    await settling;
+
+    expect(settledAtOnce).toBe(true);
+  });
 });
 
 describe('leaving the folder', () => {
@@ -730,6 +909,33 @@ describe('leaving the folder', () => {
     await writer.settled();
 
     expect(folder.finished).toEqual(['id-2']);
+  });
+
+  it('writes a piece at once where it is added while leaving', async () => {
+    const { writer, folder } = aWriter();
+    writer.writeNow();
+
+    writer.changed('id-2');
+    await writer.settled();
+
+    expect(folder.writes.map(({ piece, at }) => [piece.id, at])).toEqual([['id-2', 0]]);
+  });
+
+  it('writes text typed during a write as soon as that write ends', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const { writer, project, setProject } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    writer.writeNow();
+    await asked;
+
+    setProject(elaborate(project(), 'id-2', 'title', 'typed while the write was in flight'));
+    writer.changed('id-2');
+    release.resolve();
+    await writer.settled();
+
+    expect(folder.writes.map(({ at }) => at)).toEqual([0, 0]);
+    expect(folder.files.get('item/Item 1.md')).toContain('typed while the write was in flight');
   });
 
   it('tries a write that fails once, and settles', async () => {
@@ -768,6 +974,65 @@ describe('leaving the folder', () => {
 
     expect(folder.writes).toHaveLength(1);
     expect(changes).toHaveLength(recordedBefore);
+  });
+
+  it('leaves no timer waiting where it is stopped during a write with a change still owed', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const { writer } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked;
+    writer.changed('id-2');
+
+    writer.stop();
+    release.resolve();
+    await writer.settled();
+
+    expect(timer.fire()).toBe(false);
+  });
+
+  it('does not say a write failed where it is stopped before the failure', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const couldNotWrite = vi.fn();
+    const { writer } = aWriter({ folder, timer, couldNotWrite });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked;
+
+    writer.stop();
+    release.reject(new Error('the disk went away'));
+    await writer.settled();
+
+    expect(couldNotWrite).not.toHaveBeenCalled();
+  });
+
+  it('does not say it wrote again where it is stopped before the retry ends', async () => {
+    const timer = aFakeTimer();
+    const retried = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let attempts = 0;
+    const folder = aFakeFolder(timer, () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('the disk went away');
+      retried.resolve();
+      return release.promise;
+    });
+    const wroteAgain = vi.fn();
+    const { writer } = aWriter({ folder, timer, wroteAgain });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    timer.advance(2000);
+    await retried.promise;
+
+    writer.stop();
+    release.resolve();
+    await writer.settled();
+
+    expect(folder.finished).toEqual(['id-2']);
+    expect(wroteAgain).not.toHaveBeenCalled();
   });
 
   it('starts no write it was only preparing when it is stopped', async () => {

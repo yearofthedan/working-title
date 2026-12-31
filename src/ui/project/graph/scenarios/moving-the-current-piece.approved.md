@@ -11,6 +11,7 @@ Then the first scene becomes current, and has focus
     - group "Scene 1" [active] [current]:
       - heading "Scene 1" [level=4]
       - text: List line
+      - paragraph: Who the scene follows and what happens, in one line.
       - textbox "List line"
       - button "Open beside"
       - paragraph: Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level
@@ -27,6 +28,7 @@ Then the second beat becomes current, and has focus
     - group "Beat 2" [active] [current]:
       - heading "Beat 2" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"
@@ -54,6 +56,7 @@ Then the second scene becomes current, and has focus
     - group "Scene 2" [active] [current]:
       - heading "Scene 2" [level=4]
       - text: List line
+      - paragraph: Who the scene follows and what happens, in one line.
       - textbox "List line"
       - button "Open beside"
       - paragraph: Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level
@@ -78,6 +81,7 @@ Then scene 1 under beat 1 is current, with beat 1 above it and scene 2 beside it
     - group "Scene 1" [current]:
       - heading "Scene 1" [level=4]
       - text: List line
+      - paragraph: Who the scene follows and what happens, in one line.
       - textbox "List line"
       - button "Open beside"
       - paragraph: Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level
@@ -102,6 +106,7 @@ Then beat 1 is current, with scenes 1 and 2 under it
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"
@@ -125,6 +130,7 @@ And focus moves to its card
     - group "Beat 1" [active] [current]:
       - heading "Beat 1" [level=3]
       - text: One-sentence summary
+      - paragraph: What changes in this part of the story, in one sentence.
       - textbox "One-sentence summary"
       - button "Add a scene"
       - button "Open beside"
@@ -146,6 +152,7 @@ Then scene 2 under beat 1 is current, and has focus
     - group "Scene 2" [active] [current]:
       - heading "Scene 2" [level=4]
       - text: List line
+      - paragraph: Who the scene follows and what happens, in one line.
       - textbox "List line"
       - button "Open beside"
       - paragraph: Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level

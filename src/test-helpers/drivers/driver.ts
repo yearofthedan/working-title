@@ -15,6 +15,11 @@ export interface Point {
   readonly y: number;
 }
 
+export interface DragPoints {
+  readonly from: Point;
+  readonly onto: Point;
+}
+
 export interface Opening {
   fresh(): Promise<void>;
   reopen(): Promise<void>;
@@ -32,12 +37,13 @@ export const farEnoughToReachTheEnd = 1_000_000;
 export interface Driver {
   reload?(): Promise<void>;
   press(key: string): Promise<void>;
-  click(role: Role, name: string, within?: Within, at?: Point): Promise<void>;
+  click(role: Role, name: string, within?: Within, at?: Point, times?: number): Promise<void>;
   focus(role: Role, name: string, within?: Within): Promise<void>;
   hover(role: Role, name: string, within?: Within): Promise<void>;
   scrollToTheEnd(role: Role, name: string, within?: Within): Promise<void>;
   scrollSideways(role: Role, name: string, dx: number, within?: Within): Promise<void>;
-  drag(from: Held, onto: Within): Promise<void>;
+  drag(from: Held, onto: Within, at?: DragPoints): Promise<void>;
+  rightPress(on: Held, releasedOver: Within): Promise<void>;
   type(text: string, label: string, within?: Within): Promise<void>;
   clickAway(): Promise<void>;
   value(label: string, within: Within): Promise<string>;
@@ -50,7 +56,7 @@ export interface ReloadingDriver extends Driver {
 }
 
 interface Clickable {
-  click(options?: { readonly position?: Point }): Promise<void>;
+  click(options?: { readonly position?: Point; readonly clickCount?: number }): Promise<void>;
 }
 
 interface Found extends Clickable {
@@ -72,10 +78,17 @@ const rootIn = (page: Finds, within?: Within): Finds =>
 
 export const clicking =
   (page: Finds): Driver['click'] =>
-  async (role, name, within, at) => {
+  async (role, name, within, at, times) => {
     await rootIn(page, within)
       .getByRole(role, { name: wholeNameAnyCase(name) })
-      .click(at === undefined ? undefined : { position: at });
+      .click(
+        at === undefined && times === undefined
+          ? undefined
+          : {
+              ...(at === undefined ? {} : { position: at }),
+              ...(times === undefined ? {} : { clickCount: times }),
+            },
+      );
   };
 
 export const typing =

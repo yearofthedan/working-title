@@ -12,8 +12,22 @@ export const theBeat: PieceView = {
   childLabel: 'Scene',
 };
 
+export const aGuidedBeat: PieceView = {
+  ...theBeat,
+  facets: [
+    {
+      id: 'one-sentence-summary',
+      label: 'One-sentence summary',
+      text: '',
+      guidance: 'Say it in a line.',
+    },
+    { id: 'mood', label: 'Mood', text: '', guidance: 'Say how it feels.' },
+  ],
+};
+
 export interface CardHooks {
   readonly piece?: PieceView;
+  readonly helpShown?: boolean;
   readonly elaborate?: OpenProject['elaborate'];
   readonly addChild?: () => void;
   readonly openBeside?: () => void;
@@ -36,6 +50,7 @@ export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
     focus: { element: true, fields: true, name: false },
     open: false,
     shown: undefined,
+    helpShown: hooks.helpShown ?? true,
   });
   main.append(card.element);
   return card;

@@ -75,12 +75,21 @@ export const vitestBrowserDriver = (graph?: string, reads: 'main' | 'page' = 'ma
     scrollSideways: async (role, name, dx, group) => {
       await found(role, name, group).wheel({ delta: { x: dx } });
     },
-    drag: async (from, onto) => {
+    drag: async (from, onto, at) => {
       await browser.userEvent.dragAndDrop(
         found(from.role, from.name, from.within),
         found(onto.role, onto.name),
-        { steps: stepsInADrag },
+        {
+          steps: stepsInADrag,
+          ...(at === undefined ? {} : { sourcePosition: at.from, targetPosition: at.onto }),
+        },
       );
+    },
+    rightPress: async (on, releasedOver) => {
+      await found(on.role, on.name, on.within).hover();
+      await browser.commands.holdTheRightButton();
+      await found(releasedOver.role, releasedOver.name).hover();
+      await browser.commands.letGoOfTheRightButton();
     },
     type: typing(within),
     clickAway: async () => {

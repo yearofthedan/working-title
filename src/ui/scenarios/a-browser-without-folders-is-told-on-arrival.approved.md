@@ -14,4 +14,7 @@ Then the writer sees
     - heading "This browser can't keep your projects in a folder" [level=2]
     - paragraph: working-title is for planning a story and writing it, one piece at a time. Each story is a project.
     - paragraph: Open working-title in Chrome or Edge on a computer.
+- group "Actions":
+  - button "Actions" [expanded]
+  - button "Hide help"
 ```

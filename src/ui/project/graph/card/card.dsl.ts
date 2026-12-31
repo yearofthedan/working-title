@@ -1,10 +1,12 @@
 import type { Driver, Within } from '../../../../test-helpers/drivers/driver';
 import type { Role } from '../../../../test-helpers/drivers/narrowing';
 import {
+  reporting,
   reportingFocus,
   type Evidence,
   type StepAction,
 } from '../../../../test-helpers/runner/steps';
+import { facetLabelSeesOn, facetLabelWriterOn } from '../../shared/facet-label/facet-label.dsl';
 
 const beat = 'Beat 2';
 const theCard: Within = { role: 'group', name: beat };
@@ -25,6 +27,7 @@ export interface CardWriter {
 }
 
 export interface CardSees {
+  asks(piece: string, text: string): Promise<Evidence>;
   focusIsInTheSummary(): Promise<Evidence>;
   focusIsOnTheAction(): Promise<Evidence>;
   focusIsOnTheCard(): Promise<Evidence>;
@@ -38,7 +41,7 @@ export const cardWriterOn = (
   opensTheCard: stage,
   showsTheCard: stageUnfocused,
   clicksTheCard: () => driver.click('heading', beat, theCard),
-  putsTheFocusInTheSummary: () => driver.focus('textbox', summary, theCard),
+  putsTheFocusInTheSummary: () => facetLabelWriterOn(driver, theCard).putsTheFocusIn(summary),
   putsTheFocusOnTheAction: () => driver.focus('button', action, theCard),
   putsTheFocusOnOpenBeside: () => driver.focus('button', openBeside, theCard),
   presses: (key) => driver.press(key === 'Esc' ? 'Escape' : key),
@@ -59,6 +62,14 @@ const insistTheFocusIs = async (
 };
 
 export const cardSeesOn = (driver: Driver): CardSees => ({
+  asks: async (piece, text) => {
+    const card: Within = { role: 'group', name: piece };
+    const read = await facetLabelSeesOn(driver, card).whatTheFacetAsks();
+    if (read !== text) {
+      throw new Error(`${piece}'s card reads ${JSON.stringify(read)}, not ${JSON.stringify(text)}`);
+    }
+    return reporting({ role: 'paragraph', within: card });
+  },
   focusIsInTheSummary: async () => {
     await insistTheFocusIs(driver, 'textbox', summary, `in ${beat}'s ${summary}`, theCard);
     return reportingFocus(theCard);

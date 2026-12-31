@@ -1,5 +1,5 @@
-import { html } from '../markup/lit';
-import { rootOf } from '../markup/render-template.dom';
+import { html } from '../toolkit/markup/lit';
+import { rootOf } from '../toolkit/markup/render-template.dom';
 import './banner.css';
 
 const mostUrgentFirst = [

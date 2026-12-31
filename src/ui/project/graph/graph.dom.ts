@@ -41,6 +41,7 @@ export interface Graph {
   goTo(pieceId: string): void;
   show(pieceId: string, facetId: string, text: string): void;
   showOpen(pieceId: string): void;
+  showHelp(shown: boolean): void;
   closedBeside(pieceId: string): void;
   stop(): void;
 }
@@ -74,6 +75,7 @@ interface State {
   readonly focus: Map<string, CardState['focus']>;
   readonly shown: Map<string, { facetId: string; text: string }>;
   open: string | undefined;
+  helpShown: boolean;
   readonly shifts: Map<string, number>;
   hovered: string | undefined;
   mouseY: number | undefined;
@@ -437,6 +439,7 @@ const push = (st: State, id: string): void => {
     look: drawnAs(st.entries, st.current, id),
     focus: st.focus.get(id) ?? { element: false, fields: false, name: false },
     open: st.open === id,
+    helpShown: st.helpShown,
     shown: st.shown.get(id),
   });
 };
@@ -655,6 +658,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     focus: new Map(),
     shown: new Map(),
     open: undefined,
+    helpShown: true,
     shifts: new Map(),
     hovered: undefined,
     mouseY: undefined,
@@ -684,6 +688,14 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     showOpen: (pieceId) => {
       st.open = pieceId;
       pushAll(st);
+    },
+    showHelp: (shown) => {
+      st.helpShown = shown;
+      const current = st.cards.get(st.current);
+      if (current === undefined) return;
+      const easeTheHelp = current.easingHelp();
+      place(st);
+      easeTheHelp();
     },
     closedBeside: (pieceId) => {
       st.open = undefined;

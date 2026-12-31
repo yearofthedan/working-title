@@ -4,6 +4,7 @@ export interface FacetDefinition {
   readonly id: string;
   readonly label: string;
   readonly long?: boolean;
+  readonly guidance?: string;
 }
 
 export interface PieceDefinition {
@@ -106,37 +107,57 @@ export const namingOf = (
   return { name, stem: freeStem(pieces, definition, folderNameFor(name)) };
 };
 
-export const newProject = (method: Method, newId: () => string, title = ''): Project => {
-  const root: Piece = {
-    id: newId(),
-    definition: method.rootDefinition.id,
-    parent: null,
-    order: 0,
-    facets: {},
-    stem: namingOf([], method.rootDefinition, null, 0).stem,
-  };
+const withPiece = (
+  project: Project,
+  parent: string | null,
+  definition: PieceDefinition,
+  id: string,
+): Project => {
+  const order = project.pieces.filter((piece) => piece.parent === parent).length;
   return {
-    title,
-    method: method.name,
-    version: method.version,
-    pieces: [root],
+    ...project,
+    pieces: [
+      ...project.pieces,
+      {
+        id,
+        definition: definition.id,
+        parent,
+        order,
+        facets: {},
+        stem: namingOf(project.pieces, definition, parent, order).stem,
+      },
+    ],
   };
 };
 
+export const newProject = (method: Method, newId: () => string, title = ''): Project =>
+  withPiece(
+    { title, method: method.name, version: method.version, pieces: [] },
+    null,
+    method.rootDefinition,
+    newId(),
+  );
+
+export const branch = (
+  project: Project,
+  parentId: string,
+  definition: PieceDefinition,
+  id: string,
+): Project => withPiece(project, parentId, definition, id);
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
 const isFacetText = (value: unknown): value is FacetText =>
-  typeof value === 'object' &&
-  value !== null &&
-  Object.values(value).every((text) => typeof text === 'string');
+  isRecord(value) && Object.values(value).every((text) => typeof text === 'string');
 
 // shortcut: the method and version a stored value names are not compared, until #2 acts on them.
 export const isProject = (value: unknown): value is Project => {
-  if (value === null || typeof value !== 'object') return false;
-  if (!('method' in value && 'version' in value && 'pieces' in value && 'title' in value))
-    return false;
+  if (!isRecord(value)) return false;
   const { method, version, pieces, title } = value;
   if (typeof method !== 'string' || typeof version !== 'number') return false;
   if (typeof title !== 'string') return false;
-  if ('folder' in value && typeof value.folder !== 'string') return false;
+  if ('folder' in value && typeof value['folder'] !== 'string') return false;
   if (!Array.isArray(pieces)) return false;
   return pieces.every(
     (piece: Piece) =>
@@ -161,29 +182,6 @@ export const elaborate = (
     piece.id === pieceId ? { ...piece, facets: { ...piece.facets, [facetId]: text } } : piece,
   ),
 });
-
-export const branch = (
-  project: Project,
-  parentId: string,
-  definition: PieceDefinition,
-  id: string,
-): Project => {
-  const order = project.pieces.filter((piece) => piece.parent === parentId).length;
-  return {
-    ...project,
-    pieces: [
-      ...project.pieces,
-      {
-        id,
-        definition: definition.id,
-        parent: parentId,
-        order,
-        facets: {},
-        stem: namingOf(project.pieces, definition, parentId, order).stem,
-      },
-    ],
-  };
-};
 
 export const recorded = (project: Project, pieceId: string, write: PieceWrite): Project => ({
   ...project,

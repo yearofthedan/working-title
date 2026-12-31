@@ -12,6 +12,7 @@ Then the first scene becomes current, and has focus
     - group "Scene 1" [active] [current]:
       - heading "Scene 1" [level=4]
       - text: List line
+      - paragraph: Who the scene follows and what happens, in one line.
       - textbox "List line"
       - button "Open beside"
       - paragraph: Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level

@@ -5,16 +5,21 @@ body {
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) var(--footer-height);
   grid-template-areas:
     'banner panel'
     'heading panel'
-    'main panel';
+    'main panel'
+    'footer panel';
   margin: 0;
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-interface);
   font-size: var(--text-interface);
+}
+
+body:has(> .app-actions.folded) {
+  grid-template-rows: auto auto minmax(0, 1fr) 0;
 }
 
 body > header {
@@ -63,9 +68,28 @@ body > aside {
   grid-area: panel;
 }
 
+body > .app-actions {
+  grid-area: footer;
+  position: relative;
+  align-self: end;
+  width: 100%;
+  height: var(--footer-height);
+}
+
+body > .app-actions.folded {
+  width: calc(var(--space-1) + 24px);
+  height: 32px;
+}
+
 ::view-transition-group(root) {
   animation-duration: var(--move);
   animation-timing-function: var(--move-ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(> .app-actions.folded)) {
+    transition: grid-template-rows var(--move) step-end;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

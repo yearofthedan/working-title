@@ -19,6 +19,16 @@ describe('the graph DSL', () => {
   });
 });
 
+describe('putting the focus in a facet', () => {
+  it('reaches the field by its label, inside the piece’s card', async () => {
+    const { calls, driver, opening } = recording(storyDrawn);
+
+    await writerOn(driver, opening).putsTheFocusInTheFacetOf('beat one', 'List line');
+
+    expect(calls).toEqual(['focus textbox "List line" in group "Beat 1"']);
+  });
+});
+
 describe('what a graph step returns', () => {
   it('returns the sentence it read, in the card it read it on', async () => {
     const { driver } = recording(storyDrawn);
@@ -52,6 +62,38 @@ describe('what a graph step returns', () => {
       'The story\'s One-sentence summary on its card reads "", not "Something else"',
     );
   });
+
+  const theStoryAsking = [
+    '- main:',
+    '  - group "The story":',
+    '    - paragraph: Your whole story in one line.',
+    '  - group "Beat 1":',
+    '    - paragraph: What changes in this beat.',
+  ];
+
+  const theStorysCardReads = (text: string) => {
+    const driver = driverIn(theStoryAsking);
+    const { opening } = recording(theStoryAsking);
+    return graphSteps(writerOn(driver, opening), seesOn(driver))[
+      'the story\'s card reads "{text}"'
+    ]!({ text });
+  };
+
+  it('returns the paragraph it read on the story’s card', async () => {
+    expect(await theStorysCardReads('Your whole story in one line.')).toEqual({
+      kind: 'part',
+      parts: [{ role: 'paragraph', within: { role: 'group', name: 'The story' } }],
+    });
+  });
+
+  it.each(['Your whole story', 'What changes in this beat.'])(
+    'refuses "%s" where the story’s card reads something else',
+    async (text) => {
+      await expect(theStorysCardReads(text)).rejects.toThrow(
+        `The story's card reads "Your whole story in one line.", not "${text}"`,
+      );
+    },
+  );
 
   it('returns the part that holds focus, telling the runner to mark it', async () => {
     const { driver } = recording(storyDrawn);

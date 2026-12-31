@@ -7,9 +7,17 @@ const themeColor = '#f4f2ed';
 
 const approving = process.env.SCENARIO_APPROVE !== undefined;
 
+declare module 'vite-plus/test' {
+  interface ProvidedContext {
+    menuOpensOnTheRelease?: true;
+  }
+}
+
 declare module 'vite-plus/test/browser' {
   interface BrowserCommands {
     emulateReducedMotion(motion: 'reduce' | 'no-preference'): Promise<void>;
+    holdTheRightButton(): Promise<void>;
+    letGoOfTheRightButton(): Promise<void>;
   }
 }
 
@@ -110,10 +118,27 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             viewport: { width: 1280, height: 896 },
-            instances: [{ browser: 'chromium' }],
+            instances: [
+              { browser: 'chromium' },
+              {
+                browser: 'chromium',
+                name: 'a menu opens on the release, as on Windows',
+                include: ['src/ui/project/panel/panel.component.test.ts'],
+                provide: { menuOpensOnTheRelease: true },
+                provider: playwright({
+                  launchOptions: { args: ['--blink-settings=showContextMenuOnMouseUp=true'] },
+                }),
+              },
+            ],
             commands: {
               emulateReducedMotion: async ({ page }, motion: 'reduce' | 'no-preference') => {
                 await page.emulateMedia({ reducedMotion: motion });
+              },
+              holdTheRightButton: async ({ page }) => {
+                await page.mouse.down({ button: 'right' });
+              },
+              letGoOfTheRightButton: async ({ page }) => {
+                await page.mouse.up({ button: 'right' });
               },
             },
           },

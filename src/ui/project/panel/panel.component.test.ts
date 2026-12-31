@@ -1,28 +1,73 @@
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, describe, expect, inject, it, vi } from 'vite-plus/test';
+import { commands } from 'vite-plus/test/browser';
 import type { PieceView } from '../../../application/project/project';
 import {
   bottomOfTheTextIn,
   focusWithoutScrolling,
   lineHeightOf,
+  pressedAndMoved,
   scrollHeightOf,
   scrollTo,
+  theMiddleOf,
   textHeightOf,
   whatCoversTheTopOf,
   writerCanScroll,
 } from './test-helpers/measures';
 import { settled } from '../../../test-helpers/drivers/driver';
+import { aFakeTimer, type FakeTimer } from '../../../test-helpers/folders/fake-timer';
+import { easesOut } from '../test-helpers/frames';
+import {
+  bringMovesToTheirLastMoment,
+  finishMoves,
+  holdMoves,
+  holdNewMovesAtTheirStart,
+  moving,
+  partWay,
+} from '../../test-helpers/staging';
 import { theViewport } from '../test-helpers/staging';
 import { vitestBrowserDriver } from '../../test-helpers/vitest-browser.driver';
-import { panelWriterOn } from './panel.dsl';
-import { mountThePanel, theAppClosesThePanel, theAppSetsAField, theBeat } from './panel.harness';
-import { keysHeardOnThePage, thePanelOn } from './panel.page-object';
-import { caretOf, heightOf, widthOf } from '../test-helpers/measures';
+import { panelWriterOn, type PanelWriter } from './panel.dsl';
+import type { Panel } from './panel.dom';
+import {
+  aGuidedBeat,
+  mountThePanel,
+  placeAFieldBesideThePanel,
+  placeTheGraphBesideThePanel,
+  theAppClosesThePanel,
+  theAppLeavesTheProject,
+  theAppOpensThePanelAgain,
+  theAppSetsAField,
+  theAppShowsAChangedFile,
+  theAppShowsHelp,
+  theBeat,
+  theFieldBesideThePanel,
+  theGraphBesideThePanel,
+} from './panel.harness';
+import {
+  keysHeardOnThePage,
+  onTheNextPress,
+  releasesAndMenusSeenOnThePage,
+  theNextReleaseIsLostToAMenu,
+  theFieldOutsideThePanel,
+  thePanelOn,
+} from './panel.page-object';
+import {
+  bottomOf,
+  caretOf,
+  heightOf,
+  roomBetween,
+  selectedIn,
+  selectedOnThePage,
+  topOf,
+  widthOf,
+} from '../test-helpers/measures';
 
 const writer = panelWriterOn(vitestBrowserDriver(), theBeat.name);
 
 const theMostLinesTheParagraphShows = 6;
 const theLeastLinesThePageShows = 8;
 const onePixelOfRounding = 1;
+const longerThanADoubleClick = 500;
 
 const theSentence = 'One-sentence summary';
 const theParagraph = 'Paragraph';
@@ -91,6 +136,11 @@ She rows out before first light with the chart under a stone.
 The bell buoy rings, and there is no hand on the rope.
 She ties the knot her husband taught her and lets it down.
 The water takes the crate, and the harbour keeps its dead.`;
+
+const aGuidedBeatSaying = (sentence: string): PieceView => ({
+  ...aGuidedBeat,
+  facets: aGuidedBeat.facets.map((facet) => ({ ...facet, text: sentence })),
+});
 
 const holdingALongPage = (paragraph: string, page: string): PieceView => ({
   ...holding(theText, paragraph),
@@ -218,6 +268,235 @@ describe('the panel mounted alone', () => {
     mountThePanel(holding(theText, longParagraph));
 
     await expect.element(thePanelOn('Beat 2').field(theParagraph)).toHaveFocus();
+  });
+
+  it('says what a field asks for while the focus is in it, and in no other field', async () => {
+    mountThePanel(aGuidedBeat);
+    const { guidance } = thePanelOn('Beat 2');
+
+    await writer.putsTheFocusIn(theSentence);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+
+    await writer.putsTheFocusIn(thePage);
+
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+
+    await writer.putsTheFocusOnClose();
+
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('describes each field by what it asks for, with the focus in it or not', async () => {
+    mountThePanel(aGuidedBeat);
+    const { field } = thePanelOn('Beat 2');
+
+    await writer.putsTheFocusIn(theSentence);
+
+    await expect.element(field(theSentence)).toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(field(thePage)).toHaveAccessibleDescription('Say it in a page.');
+  });
+
+  it('leaves room between what a field asks for and the outline of its focus', async () => {
+    mountThePanel(aGuidedBeat);
+    const { field, guidance } = thePanelOn('Beat 2');
+    await writer.putsTheFocusIn(theSentence);
+    await settled();
+
+    await expect.element(field(theSentence)).toHaveStyle({ outlineStyle: 'solid' });
+    expect(roomBetween(guidance('Say it in a line.'), field(theSentence))).toBeGreaterThanOrEqual(
+      4,
+    );
+  });
+
+  it('hides what the fields ask for while help is hidden, and keeps it hidden when the panel is opened again', async () => {
+    const panel = mountThePanel(aGuidedBeat);
+    const { guidance, field } = thePanelOn('Beat 2');
+    await writer.putsTheFocusIn(theSentence);
+
+    theAppShowsHelp(panel, false);
+
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+    await expect.element(field(theSentence)).not.toHaveAttribute('aria-describedby');
+    await expect.element(field(thePage)).not.toHaveAttribute('aria-describedby');
+
+    theAppOpensThePanelAgain(panel, aGuidedBeat);
+    await writer.putsTheFocusIn(thePage);
+
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+    await expect.element(field(thePage)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('says what the field with the focus asks for as soon as help is shown again', async () => {
+    const panel = mountThePanel(aGuidedBeat);
+    const { guidance, field } = thePanelOn('Beat 2');
+    theAppShowsHelp(panel, false);
+    await writer.putsTheFocusIn(theSentence);
+
+    theAppShowsHelp(panel, true);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(field(theSentence)).toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+    await expect.element(field(thePage)).toHaveAccessibleDescription('Say it in a page.');
+    await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('fills the panel to its foot with the last field while its line shows', async () => {
+    mountThePanel(aGuidedBeat);
+    await settled();
+    const { panel, field, guidance } = thePanelOn('Beat 2');
+    const theGapBelow = 16;
+
+    await writer.putsTheFocusIn(thePage);
+
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+    expect(bottomOf(field(thePage).element())).toBeCloseTo(
+      bottomOf(panel.element()) - theGapBelow,
+      0,
+    );
+    expect(scrollHeightOf(panel.element())).toBeLessThanOrEqual(
+      heightOf(panel.element()) + onePixelOfRounding,
+    );
+  });
+
+  it.each([
+    { choice: 'mine', chosen: (as: PanelWriter) => as.choosesToKeepMine() },
+    { choice: 'file', chosen: (as: PanelWriter) => as.choosesToUseTheFile() },
+  ])(
+    'takes "$choice" for the changed file on one press, with the panel scrolled to its end and the focus in a field that says what it asks for',
+    async ({ choice, chosen }) => {
+      const { innerWidth, innerHeight } = window;
+      await theViewport(innerWidth, 800);
+      try {
+        const chosenThe: string[] = [];
+        const panel = mountThePanel(aGuidedBeat, {
+          choose: (_pieceId, which) => {
+            chosenThe.push(which);
+            return Promise.resolve('Beat 2 (from the folder).md');
+          },
+        });
+        theAppShowsAChangedFile(panel);
+        await writer.putsTheFocusIn(thePage);
+        await writer.scrollsToTheEnd();
+
+        await chosen(writer);
+
+        expect(chosenThe).toEqual([choice]);
+      } finally {
+        await theViewport(innerWidth, innerHeight);
+      }
+    },
+  );
+
+  it('keeps the caret on the line pressed when the pointer moves a pixel before its release, in a field above the one with the focus', async () => {
+    const timer = aFakeTimer();
+    mountThePanel(aGuidedBeatSaying('one\ntwo\nthree\nfour'), { timer });
+    await settled();
+    const { panel, field, guidance } = thePanelOn('Beat 2');
+    const sentence = field(theSentence);
+    await writer.putsTheFocusIn(thePage);
+
+    await writer.dragsFromTheField(
+      theSentence,
+      pressedAndMoved(
+        sentence,
+        { x: 10, y: 2.5 * lineHeightOf(sentence.element()) },
+        { x: 0, y: 1 },
+        panel,
+      ),
+    );
+
+    timer.advance(longerThanADoubleClick);
+
+    await expect.element(sentence).toHaveFocus();
+    expect(selectedIn(sentence)).toBe('');
+    expect(caretOf(sentence)).toBe(8);
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('says what the field asks for that selected text was dragged into, and no longer what the field it came from asks for', async () => {
+    mountThePanel(aGuidedBeatSaying(longParagraph));
+    await settled();
+    const { field, guidance } = thePanelOn('Beat 2');
+
+    await writer.dragsTheTextOf(theSentence, thePage);
+
+    await expect.element(field(thePage)).toHaveFocus();
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+  });
+
+  it('stops saying what a field asks for once its text was dragged into a field outside the panel', async () => {
+    mountThePanel(aGuidedBeatSaying(longParagraph));
+    placeAFieldBesideThePanel('');
+    await settled();
+    const { guidance } = thePanelOn('Beat 2');
+
+    await writer.dragsTheTextOf(theSentence, theFieldBesideThePanel);
+
+    await expect.element(theFieldOutsideThePanel(theFieldBesideThePanel)).toHaveFocus();
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+  });
+
+  it('says what the field asks for that text from outside the panel was dragged into', async () => {
+    mountThePanel(aGuidedBeat);
+    placeAFieldBesideThePanel(longParagraph);
+    await settled();
+    const { field, guidance } = thePanelOn('Beat 2');
+
+    await writer.dragsTheTextOf(theFieldBesideThePanel, thePage);
+
+    await expect.element(field(thePage)).toHaveFocus();
+    await expect.element(guidance('Say it in a page.')).toBeVisible();
+  });
+
+  it('says what the field pressed asks for once the pointer is released outside the panel', async () => {
+    const timer = aFakeTimer();
+    mountThePanel(aGuidedBeat, { timer });
+    placeTheGraphBesideThePanel();
+    await settled();
+    const { guidance } = thePanelOn('Beat 2');
+    await writer.putsTheFocusIn(thePage);
+
+    await writer.dragsOutOfThePanelFrom(theSentence, theGraphBesideThePanel);
+
+    timer.advance(longerThanADoubleClick);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+  });
+
+  it('selects the text of the changed file that the writer drags over, with the panel scrolled to its end', async () => {
+    const { innerWidth, innerHeight } = window;
+    await theViewport(innerWidth, 800);
+    try {
+      const timer = aFakeTimer();
+      theAppShowsAChangedFile(mountThePanel(aGuidedBeat, { timer }));
+      await settled();
+      const { panel, changedFile, guidance } = thePanelOn('Beat 2');
+      await writer.putsTheFocusIn(thePage);
+      await writer.scrollsToTheEnd();
+      const lineHeight = lineHeightOf(changedFile.fileText.element());
+
+      await writer.dragsFromTheFileText(
+        pressedAndMoved(
+          changedFile.fileText,
+          { x: 9, y: 6.5 * lineHeight },
+          { x: 300, y: 0 },
+          panel,
+        ),
+      );
+
+      expect(selectedOnThePage()).toBe('## One-sentence summary');
+      timer.advance(longerThanADoubleClick);
+      await expect.element(guidance('Say it in a page.')).not.toBeVisible();
+    } finally {
+      await theViewport(innerWidth, innerHeight);
+    }
   });
 
   it('stands 560 px wide open, and takes no width at all when it is closed', async () => {
@@ -367,5 +646,323 @@ describe('the panel mounted alone', () => {
 
     await expect.element(thePageField).toBeInViewport({ ratio: 1 });
     expect(bottomOfTheTextIn(thePageField)).toBeLessThanOrEqual(window.innerHeight);
+  });
+});
+
+describe('a field pressed while the focus is in another', () => {
+  const { panel: thePanel, field, guidance, label } = thePanelOn('Beat 2');
+  const theLine = guidance('Say it in a line.');
+  const thePageLine = guidance('Say it in a page.');
+  const placesOf = (): readonly number[] =>
+    [theSentence, theParagraph, thePage].map((label) => topOf(field(label).element()));
+  const twoLines = 'Maren rows out\nThe bell rings';
+  const onTheWordRows = { x: 75, y: 14 };
+
+  const withTheFocusInThePage = async (): Promise<{
+    readonly timer: FakeTimer;
+    readonly panel: Panel;
+  }> => {
+    await commands.emulateReducedMotion('reduce');
+    const timer = aFakeTimer();
+    const panel = mountThePanel(aGuidedBeatSaying(twoLines), { timer });
+    await writer.putsTheFocusIn(thePage);
+    return { timer, panel };
+  };
+
+  afterEach(async () => {
+    await commands.emulateReducedMotion('no-preference');
+  });
+
+  it.each([
+    {
+      clicks: 'double-clicked',
+      what: 'word',
+      click: () => writer.doubleClicksIn(theSentence, onTheWordRows),
+      selected: 'rows',
+    },
+    {
+      clicks: 'triple-clicked',
+      what: 'line of text',
+      click: () => writer.tripleClicksIn(theSentence, onTheWordRows),
+      selected: 'Maren rows out',
+    },
+  ])('selects the $what $clicks, and then says what the field asks for', async (one) => {
+    const { timer } = await withTheFocusInThePage();
+
+    await one.click();
+
+    await expect.element(field(theSentence)).toHaveFocus();
+    expect(selectedIn(field(theSentence)).trim()).toBe(one.selected);
+
+    timer.advance(longerThanADoubleClick);
+
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+    expect(selectedIn(field(theSentence)).trim()).toBe(one.selected);
+  });
+
+  it('keeps every field where it is until the time for a second click has passed', async () => {
+    const { timer } = await withTheFocusInThePage();
+    const places = placesOf();
+
+    await writer.clicksIn(theSentence);
+    timer.advance(longerThanADoubleClick - 1);
+
+    expect(placesOf()).toEqual(places);
+    await expect.element(theLine).not.toBeVisible();
+
+    timer.advance(1);
+
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('waits again from the release of another press, however long that press is held', async () => {
+    const { timer } = await withTheFocusInThePage();
+    const places = placesOf();
+    await writer.clicksIn(theSentence);
+    let placesWhileHeld: readonly number[] = [];
+    onTheNextPress(() => {
+      timer.advance(longerThanADoubleClick);
+      placesWhileHeld = placesOf();
+    });
+
+    await writer.clicksIn(theSentence);
+
+    expect(placesWhileHeld).toEqual(places);
+    timer.advance(longerThanADoubleClick - 1);
+    expect(placesOf()).toEqual(places);
+    timer.advance(1);
+    await expect.element(theLine).toBeVisible();
+  });
+
+  it('says what the field clicked asks for when a right press just after the click is let go outside the panel', async () => {
+    const { timer } = await withTheFocusInThePage();
+    placeTheGraphBesideThePanel();
+    await settled();
+    await writer.clicksIn(theSentence);
+
+    await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
+
+    timer.advance(longerThanADoubleClick);
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('says what the field right-pressed asks for when the press is let go outside the panel, with no click before it', async () => {
+    const { timer } = await withTheFocusInThePage();
+    placeTheGraphBesideThePanel();
+    await settled();
+
+    await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
+
+    timer.advance(longerThanADoubleClick);
+    await expect.element(field(theSentence)).toHaveFocus();
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it.runIf(inject('menuOpensOnTheRelease'))(
+    'opens the menu after the right button is let go, in the browser set to open it on the release',
+    async () => {
+      await withTheFocusInThePage();
+      placeTheGraphBesideThePanel();
+      await settled();
+      const { seen, stop } = releasesAndMenusSeenOnThePage();
+
+      try {
+        await writer.rightPressesInAndLetsGoOver(theSentence, theGraphBesideThePanel);
+
+        await expect.poll(() => seen).toEqual(['pointerup', 'contextmenu']);
+      } finally {
+        stop();
+      }
+    },
+  );
+
+  it('says what the field pressed asks for when the press opens a menu and its release never reaches the page', async () => {
+    const { timer } = await withTheFocusInThePage();
+    theNextReleaseIsLostToAMenu();
+
+    await writer.clicksIn(theSentence);
+
+    timer.advance(longerThanADoubleClick);
+    await expect.element(field(theSentence)).toHaveFocus();
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('selects the text dragged over, and then says what the field asks for', async () => {
+    const { timer } = await withTheFocusInThePage();
+
+    await writer.dragsFromTheField(
+      theSentence,
+      pressedAndMoved(field(theSentence), { x: 9, y: 14 }, { x: 300, y: 0 }, thePanel),
+    );
+
+    expect(selectedIn(field(theSentence))).toBe('Maren rows out');
+    timer.advance(longerThanADoubleClick);
+    await expect.element(theLine).toBeVisible();
+    expect(selectedIn(field(theSentence))).toBe('Maren rows out');
+  });
+
+  it('selects the word double-clicked in the label of a field', async () => {
+    await withTheFocusInThePage();
+    await writer.putsTheFocusIn(theSentence);
+
+    await writer.doubleClicksInThePanel(theMiddleOf(label(thePage), thePanel));
+
+    expect(selectedOnThePage().trim()).toBe(thePage);
+  });
+
+  it('says what the field asks for whose label was clicked, once the time for a second click has passed', async () => {
+    const { timer } = await withTheFocusInThePage();
+    await writer.putsTheFocusIn(theSentence);
+    const places = placesOf();
+
+    await writer.clicksInThePanel(theMiddleOf(label(thePage), thePanel));
+
+    await expect.element(field(thePage)).toHaveFocus();
+    expect(placesOf()).toEqual(places);
+    timer.advance(longerThanADoubleClick);
+    await expect.element(thePageLine).toBeVisible();
+    await expect.element(theLine).not.toBeVisible();
+  });
+
+  it('says what a field asks for at once when the keyboard moves the focus to it just after a click', async () => {
+    await withTheFocusInThePage();
+    await writer.clicksIn(theParagraph);
+
+    await writer.tabsBackward();
+
+    await expect.element(field(theSentence)).toHaveFocus();
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('waits for nothing once the writer has left the project', async () => {
+    const { timer, panel } = await withTheFocusInThePage();
+    await writer.clicksIn(theSentence);
+
+    theAppLeavesTheProject(panel);
+
+    expect(timer.fire()).toBe(false);
+  });
+});
+
+describe('the motion of what the fields ask for', () => {
+  const { field, guidance } = thePanelOn('Beat 2');
+  const placesOf = (): readonly number[] =>
+    [theSentence, theParagraph, thePage].map((label) => topOf(field(label).element()));
+  const farthestApart = (some: readonly number[], others: readonly number[]): number =>
+    Math.max(...some.map((top, at) => Math.abs(top - others[at]!)));
+
+  const showing = async (panel: Panel): Promise<void> => theAppShowsHelp(panel, true);
+  const hiding = async (panel: Panel): Promise<void> => theAppShowsHelp(panel, false);
+  const changes = [
+    {
+      what: 'the focus moves to a field below',
+      before: () => writer.putsTheFocusIn(theSentence),
+      change: () => writer.putsTheFocusIn(thePage),
+      back: () => writer.putsTheFocusIn(theSentence),
+    },
+    {
+      what: 'the focus moves to a field above',
+      before: () => writer.putsTheFocusIn(thePage),
+      change: () => writer.putsTheFocusIn(theSentence),
+      back: () => writer.putsTheFocusIn(thePage),
+    },
+    {
+      what: 'help is hidden',
+      before: () => writer.putsTheFocusIn(theSentence),
+      change: hiding,
+      back: showing,
+    },
+    {
+      what: 'help is shown',
+      before: async (panel: Panel) => {
+        await writer.putsTheFocusIn(theSentence);
+        await hiding(panel);
+      },
+      change: showing,
+      back: hiding,
+    },
+  ];
+
+  const atRestBeforeTheChange = async (before: (panel: Panel) => Promise<void>): Promise<Panel> => {
+    const panel = mountThePanel(aGuidedBeat);
+    await before(panel);
+    await settled();
+    return panel;
+  };
+
+  it('moves nothing but the panel itself as it opens', async () => {
+    mountThePanel(aGuidedBeat);
+
+    expect(moving().filter((animation) => !(animation instanceof CSSTransition))).toEqual([]);
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+  });
+
+  it.each(changes)('eases the fields to their new places when $what', async (one) => {
+    const panel = await atRestBeforeTheChange(one.before);
+    const from = placesOf();
+
+    await one.change(panel);
+
+    const eased = moving().map((animation) => animation.effect!.getComputedTiming());
+    expect(eased.length).toBeGreaterThan(0);
+    for (const { duration, easing } of eased) {
+      expect(duration).toBeGreaterThanOrEqual(200);
+      expect(duration).toBeLessThanOrEqual(300);
+      expect(easesOut(easing)).toBe(true);
+    }
+    holdNewMovesAtTheirStart();
+    expect(farthestApart(from, placesOf())).toBeLessThan(1);
+
+    bringMovesToTheirLastMoment();
+    const arriving = placesOf();
+    finishMoves();
+    await settled();
+
+    expect(farthestApart(from, placesOf())).toBeGreaterThan(20);
+    expect(farthestApart(arriving, placesOf())).toBeLessThan(1);
+  });
+
+  it.each(changes)(
+    'eases the fields back from where they have got to when the writer changes their mind just after $what',
+    async (one) => {
+      const panel = await atRestBeforeTheChange(one.before);
+      const from = placesOf();
+      await one.change(panel);
+      await partWay();
+      holdMoves();
+      const partWayThere = placesOf();
+      expect(farthestApart(from, partWayThere)).toBeGreaterThan(1);
+
+      await one.back(panel);
+
+      expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+      expect(farthestApart(partWayThere, placesOf())).toBeLessThan(1);
+      finishMoves();
+      await settled();
+      expect(farthestApart(from, placesOf())).toBeLessThan(1);
+    },
+  );
+
+  describe('under reduced motion', () => {
+    afterEach(async () => {
+      await commands.emulateReducedMotion('no-preference');
+    });
+
+    it.each(changes)('moves nothing when $what', async (one) => {
+      await commands.emulateReducedMotion('reduce');
+      const panel = await atRestBeforeTheChange(one.before);
+      const from = placesOf();
+
+      await one.change(panel);
+
+      expect(moving()).toEqual([]);
+      expect(farthestApart(from, placesOf())).toBeGreaterThan(20);
+    });
   });
 });

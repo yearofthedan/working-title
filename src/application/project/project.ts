@@ -5,6 +5,7 @@ import {
   nameOf,
   newProject,
   recorded,
+  type FacetDefinition,
   type Method,
   type Piece,
   type PieceDefinition,
@@ -30,6 +31,7 @@ export interface FacetView {
   readonly id: string;
   readonly label: string;
   readonly text: string;
+  readonly guidance?: string;
 }
 
 export interface PieceView {
@@ -76,15 +78,24 @@ export interface OpenProject {
   readonly leave: () => Promise<void>;
 }
 
+interface Connection {
+  readonly folder: ProjectFolder;
+  readonly writing: FolderWriter;
+}
+
+interface Watcher {
+  readonly listener: () => void;
+  stop: () => void;
+}
+
 interface Opened {
   readonly method: Method;
   readonly store: ProjectStore;
-  folder?: ProjectFolder;
   readonly newId: () => string;
   readonly timer: Timer;
   readonly settling: Map<string, Promise<string | undefined>>;
-  readonly watching: Map<() => void, () => void>;
-  writing?: FolderWriter;
+  readonly watching: Set<Watcher>;
+  connection?: Connection;
   readonly writeListeners: Set<WriteListener>;
   project: Project;
   left: boolean;
@@ -98,15 +109,22 @@ const saveUnlessLeft = async (opened: Opened, project: Project): Promise<void> =
 const listed = (project: Project, method: Method): PieceView => {
   const definitions = definitionsOf(method);
 
+  const viewOf = (piece: Piece, { id, label, guidance }: FacetDefinition): FacetView => ({
+    id,
+    label,
+    text: piece.facets[id] ?? '',
+    ...(guidance === undefined ? {} : { guidance }),
+  });
+
   const listedUnder = (piece: Piece, definition: PieceDefinition, name: string): PieceView => ({
     id: piece.id,
     name,
     facets: definition.facets
       .filter(({ long }) => long !== true)
-      .map(({ id, label }) => ({ id, label, text: piece.facets[id] ?? '' })),
+      .map((facet) => viewOf(piece, facet)),
     longFacets: definition.facets
       .filter(({ long }) => long === true)
-      .map(({ id, label }) => ({ id, label, text: piece.facets[id] ?? '' })),
+      .map((facet) => viewOf(piece, facet)),
     ...(definition.plural === undefined ? {} : { plural: definition.plural }),
     ...(definition.childDefinition === undefined
       ? {}
@@ -135,8 +153,7 @@ const pieceIn = (root: PieceView, pieceId: string): PieceView | undefined => {
 };
 
 const documentFor = (opened: Opened, pieceId: string): PieceDocument => {
-  const piece = opened.project.pieces.find(({ id }) => id === pieceId);
-  if (piece === undefined) throw new Error(`the project has no piece ${pieceId}`);
+  const piece = opened.project.pieces.find(({ id }) => id === pieceId)!;
   return documentOf(definitionsOf(opened.method).get(piece.definition)!, piece);
 };
 
@@ -146,8 +163,8 @@ const facetsOfTheFile = (
 ): readonly string[] | undefined => (content.strict ? facetsIn(content.text, document) : undefined);
 
 const changedPieces = (opened: Opened): readonly ChangedPiece[] => {
-  const writing = opened.writing;
-  if (writing === undefined) return [];
+  if (opened.connection === undefined) return [];
+  const { writing } = opened.connection;
   const contents = new Map(writing.changes().map(({ pieceId, content }) => [pieceId, content]));
   const tree = listed(opened.project, opened.method);
   const definitions = definitionsOf(opened.method);
@@ -158,7 +175,7 @@ const changedPieces = (opened: Opened): readonly ChangedPiece[] => {
     return [
       {
         id: piece.id,
-        name: pieceIn(tree, piece.id)?.name ?? '',
+        name: pieceIn(tree, piece.id)!.name,
         text: content.text,
         usable: facetsOfTheFile(document, content) !== undefined,
       },
@@ -174,7 +191,7 @@ const putFacets = (
 ): Project => {
   let next = project;
   for (const [at, facet] of definition.facets.entries())
-    next = withFacet(next, pieceId, facet.id, facets[at] ?? '');
+    next = withFacet(next, pieceId, facet.id, facets[at]!);
   return next;
 };
 
@@ -184,28 +201,39 @@ const theDigestFound = (shown: FileContent, found: FileContent | undefined): Pie
     ? { pending: shown.digest }
     : { written: found.digest, pending: found.digest };
 
-const recordTheChoice = async (
-  opened: Opened,
-  pieceId: string,
-  shown: FileContent,
-  found: FileContent | undefined,
-): Promise<void> => {
+interface Choosing {
+  readonly opened: Opened;
+  readonly pieceId: string;
+  readonly document: PieceDocument;
+  readonly label: string;
+  readonly shown: FileContent;
+}
+
+type Choice = (choosing: Choosing) => Promise<string | undefined>;
+
+const folderNow = (opened: Opened): ProjectFolder => opened.connection!.folder;
+
+const writerNow = (opened: Opened): FolderWriter => opened.connection!.writing;
+
+const keepingMine: Choice = async ({ opened, pieceId, document, label, shown }) => {
+  const copy = await folderNow(opened).keepCopy(
+    document.directory,
+    document.stem,
+    label,
+    shown.blob,
+  );
+  const found = await writerNow(opened).reread(pieceId);
+  if (found !== undefined && found.digest !== shown.digest) return undefined;
   const taken = (): Project => recorded(opened.project, pieceId, theDigestFound(shown, found));
   await saveUnlessLeft(opened, taken());
   opened.project = taken();
-  opened.writing!.changed(pieceId);
+  writerNow(opened).changed(pieceId);
+  return copy;
 };
 
-const settlingWithTheFiles = async (
-  opened: Opened,
-  writing: FolderWriter,
-  folder: ProjectFolder,
-  pieceId: string,
-  document: PieceDocument,
-  label: string,
-  shown: FileContent,
-  facets: readonly string[],
-): Promise<string | undefined> => {
+const usingTheFiles: Choice = async ({ opened, pieceId, document, label, shown }) => {
+  const facets = facetsOfTheFile(document, shown);
+  if (facets === undefined) return undefined;
   const definition = definitionsOf(opened.method).get(document.definition)!;
   const taken = (found: FileContent | undefined): Project =>
     recorded(
@@ -223,8 +251,13 @@ const settlingWithTheFiles = async (
 
   try {
     for (;;) {
-      const copy = await folder.keepCopy(document.directory, document.stem, label, copied);
-      const found = await writing.reread(pieceId);
+      const copy = await folderNow(opened).keepCopy(
+        document.directory,
+        document.stem,
+        label,
+        copied,
+      );
+      const found = await writerNow(opened).reread(pieceId);
       if (found !== undefined && found.digest !== shown.digest) break;
       const ours = thePiecesText();
       if (ours !== copied) {
@@ -239,7 +272,7 @@ const settlingWithTheFiles = async (
         continue;
       }
       opened.project = taken(found);
-      writing.changed(pieceId);
+      writerNow(opened).changed(pieceId);
       return copy;
     }
   } catch (error) {
@@ -255,32 +288,20 @@ const settlingOf = async (
   opened: Opened,
   pieceId: string,
   label: string,
-  choice: 'mine' | 'file',
+  choice: Choice,
 ): Promise<string | undefined> => {
-  const writing = opened.writing;
-  const folder = opened.folder;
-  if (writing === undefined || folder === undefined) return undefined;
-  const shown = writing.changeOf(pieceId);
+  const { connection } = opened;
+  if (connection === undefined) return undefined;
+  const shown = connection.writing.changeOf(pieceId);
   if (shown === undefined) return undefined;
   const document = documentFor(opened, pieceId);
-
-  if (choice === 'mine') {
-    const copy = await folder.keepCopy(document.directory, document.stem, label, shown.blob);
-    const found = await writing.reread(pieceId);
-    if (found !== undefined && found.digest !== shown.digest) return undefined;
-    await recordTheChoice(opened, pieceId, shown, found);
-    return copy;
-  }
-
-  const facets = facetsOfTheFile(document, shown);
-  if (facets === undefined) return undefined;
-  return settlingWithTheFiles(opened, writing, folder, pieceId, document, label, shown, facets);
+  return choice({ opened, pieceId, document, label, shown });
 };
 
 const settle = (
   opened: Opened,
   pieceId: string,
-  choice: 'mine' | 'file',
+  choice: Choice,
   label: string,
 ): Promise<string | undefined> => {
   const running = opened.settling.get(pieceId);
@@ -290,13 +311,20 @@ const settle = (
   return one.finally(() => opened.settling.delete(pieceId));
 };
 
-const watchingTheWriter = (opened: Opened, listener: () => void): void => {
-  opened.watching.set(listener, opened.writing?.watchChanges(listener) ?? (() => undefined));
+const watchingTheWriter = (opened: Opened, listener: () => void): (() => void) => {
+  const watcher: Watcher = {
+    listener,
+    stop: opened.connection?.writing.watchChanges(listener) ?? (() => undefined),
+  };
+  opened.watching.add(watcher);
+  return () => {
+    watcher.stop();
+    opened.watching.delete(watcher);
+  };
 };
 
 const connecting = (opened: Opened, folder: ProjectFolder): void => {
-  if (opened.left || opened.writing !== undefined) return;
-  opened.folder = folder;
+  if (opened.left || opened.connection !== undefined) return;
   const writing = folderWriter({
     method: opened.method,
     folder,
@@ -313,8 +341,8 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
       for (const listener of opened.writeListeners) listener.wroteAgain();
     },
   });
-  opened.writing = writing;
-  for (const listener of opened.watching.keys()) watchingTheWriter(opened, listener);
+  opened.connection = { folder, writing };
+  for (const watcher of opened.watching) watcher.stop = writing.watchChanges(watcher.listener);
   for (const piece of opened.project.pieces) {
     writing.changed(piece.id);
     writing.observe(piece.id);
@@ -323,24 +351,24 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
 
 const reconnecting = (opened: Opened, folder: ProjectFolder): void => {
   if (opened.left) return;
-  opened.writing?.stop();
-  opened.writing = undefined;
+  opened.connection?.writing.stop();
+  opened.connection = undefined;
   connecting(opened, folder);
-  for (const listener of opened.watching.keys()) listener();
+  for (const { listener } of opened.watching) listener();
 };
 
 const everythingSettled = async (opened: Opened): Promise<void> => {
   do {
     await Promise.allSettled(opened.settling.values());
-    await opened.writing?.settled();
+    await opened.connection?.writing.settled();
   } while (opened.settling.size > 0);
 };
 
 const leaving = async (opened: Opened): Promise<void> => {
-  opened.writing?.writeNow();
+  opened.connection?.writing.writeNow();
   await inTime(opened.timer, everythingSettled(opened));
   opened.left = true;
-  opened.writing?.stop();
+  opened.connection?.writing.stop();
 };
 
 const projectOf = (opened: Opened): OpenProject => ({
@@ -348,10 +376,10 @@ const projectOf = (opened: Opened): OpenProject => ({
   folderName: opened.project.folder ?? '',
   root: listed(opened.project, opened.method),
   get folder() {
-    return opened.folder;
+    return opened.connection?.folder;
   },
-  stateOf: (pieceId) => opened.writing?.stateOf(pieceId) ?? 'written',
-  settled: () => opened.writing?.settled() ?? Promise.resolve(),
+  stateOf: (pieceId) => opened.connection?.writing.stateOf(pieceId) ?? 'written',
+  settled: () => opened.connection?.writing.settled() ?? Promise.resolve(),
 
   read: (pieceId) => {
     const found = pieceIn(listed(opened.project, opened.method), pieceId);
@@ -361,7 +389,7 @@ const projectOf = (opened: Opened): OpenProject => ({
 
   elaborate: (pieceId, facetId, text) => {
     opened.project = withFacet(opened.project, pieceId, facetId, text);
-    opened.writing?.changed(pieceId);
+    opened.connection?.writing.changed(pieceId);
     return opened.store.save(opened.project);
   },
 
@@ -371,20 +399,14 @@ const projectOf = (opened: Opened): OpenProject => ({
     const id = opened.newId();
     opened.project = withBranch(opened.project, pieceId, definition, id);
     await opened.store.save(opened.project);
-    opened.writing?.changed(id);
+    opened.connection?.writing.changed(id);
     return { project: projectOf(opened), added: id };
   },
 
   changes: () => changedPieces(opened),
-  watchChanges: (listener) => {
-    watchingTheWriter(opened, listener);
-    return () => {
-      opened.watching.get(listener)?.();
-      opened.watching.delete(listener);
-    };
-  },
-  keepMine: (pieceId, label) => settle(opened, pieceId, 'mine', label),
-  useTheFiles: (pieceId, label) => settle(opened, pieceId, 'file', label),
+  watchChanges: (listener) => watchingTheWriter(opened, listener),
+  keepMine: (pieceId, label) => settle(opened, pieceId, keepingMine, label),
+  useTheFiles: (pieceId, label) => settle(opened, pieceId, usingTheFiles, label),
   connect: (folder) => connecting(opened, folder),
   reconnect: (folder) => reconnecting(opened, folder),
   watchWrites: (listener) => {
@@ -405,7 +427,7 @@ const openedWith = (
   newId,
   timer,
   settling: new Map(),
-  watching: new Map(),
+  watching: new Set(),
   writeListeners: new Set(),
   project,
   left: false,

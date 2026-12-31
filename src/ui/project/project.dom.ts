@@ -1,10 +1,12 @@
 import type { ChangedPiece, OpenProject, PieceView } from '../../application/project/project';
-import { strings } from '../strings/strings';
+import type { Timer } from '../../application/utils/timer';
+import { strings } from '../toolkit/strings/strings';
 import { renderGraph, type Graph } from './graph/graph.dom';
 import { renderHeading } from './heading/heading.dom';
 import { renderPanel, type Panel } from './panel/panel.dom';
 
 export interface ProjectHooks {
+  readonly timer: Timer;
   readonly enterTheCurrentPiece?: boolean;
   readonly showHeading: (element: HTMLElement) => void;
   readonly showChanges: (
@@ -17,6 +19,7 @@ export interface ProjectHooks {
 export interface ProjectScreen {
   readonly drawn: Promise<void>;
   keys(event: KeyboardEvent): void;
+  showHelp(shown: boolean): void;
   stop(): void;
   settled(): Promise<void>;
 }
@@ -125,6 +128,7 @@ export const renderProject = (
   };
 
   const panel = renderPanel({
+    timer: hooks.timer,
     elaborate: relay,
     close: closeBeside,
     choose: (pieceId, choice) =>
@@ -174,10 +178,15 @@ export const renderProject = (
   return {
     drawn: drawing(),
     keys,
+    showHelp: (shown) => {
+      graph.showHelp(shown);
+      panel.showHelp(shown);
+    },
     settled: () => settleTheScreen(() => held.settled(), waiting),
     stop: () => {
       stopTheChanges();
       graph.stop();
+      panel.stop();
       graph.element.remove();
       panel.element.remove();
       heading.element.remove();

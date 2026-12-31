@@ -17,6 +17,8 @@
   --color-line: #c9c3b8;
   --color-focus: #2f5fa8;
   --color-error: #9a2a1c;
+  --color-help: #1f3f70;
+  --color-help-surface: #e1eaf6;
 
   --font-prose: 'Literata Variable', serif;
   --font-interface: 'Inter Variable', sans-serif;
@@ -34,6 +36,7 @@
   --space-8: 2rem;
   --space-12: 3rem;
 
+  --footer-height: 40px;
   --field-box: calc(2 * var(--space-1) + 2px);
 
   --move: 250ms;

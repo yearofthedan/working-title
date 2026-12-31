@@ -30,7 +30,8 @@ import {
   topOf,
   widthOf,
 } from './test-helpers/measures';
-import { moving, narrowThePane } from './test-helpers/staging';
+import { moving } from '../test-helpers/staging';
+import { narrowThePane } from './test-helpers/staging';
 import { holdingSaves } from './test-helpers/seed';
 
 const theStory = "A widow hunts the man who sank her husband's ship";
@@ -186,6 +187,17 @@ describe('opening a piece beside the graph', () => {
     await writer.clicksOpenBesideOn('Beat 1');
 
     await sees.noPanelIsOpen();
+  });
+
+  it('waits for nothing in the panel once the writer has left the project', async () => {
+    const { stage, writer, timer } = projectWith(aProject(story(beat())));
+    await stage.fresh();
+    await writer.opensBeside('Beat 1');
+    await writer.typesBeside(theStory, { piece: 'Beat 1', facet: 'Paragraph' });
+
+    await stage.reopen();
+
+    expect(timer.fire()).toBe(false);
   });
 
   it('runs the panel the full height of the page, past the heading', async () => {

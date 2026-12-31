@@ -90,6 +90,11 @@
     color: var(--color-text-muted);
   }
 
+  :where(:scope).card .name-line,
+  :where(:scope).hidden .name-line {
+    display: contents;
+  }
+
   :where(:scope).card .facet label,
   :where(:scope).hidden .facet label {
     position: absolute;

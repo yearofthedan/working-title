@@ -5,6 +5,7 @@ import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver
 import type { CardLook } from './card';
 import { theCard, timesDrawn } from './card.page-object';
 import {
+  aGuidedBeat,
   mountTheCard,
   placeInTheMiddle,
   stageTheCard,
@@ -13,13 +14,15 @@ import {
   theCardSettles,
 } from './card.harness';
 import { cardSeesOn, cardSteps, cardWriterOn } from './card.dsl';
-import { bottomOf, topOf } from '../../test-helpers/measures';
+import { bottomOf, roomBetween, topOf } from '../../test-helpers/measures';
 
 const theSentence = "A widow hunts the man who sank her husband's ship";
 
 const cardLooks: readonly CardLook[] = ['current', 'card', 'hidden'];
 
 const writer = cardWriterOn(vitestBrowserDriver(), stageTheCard, stageTheCardUnfocused);
+
+const sees = cardSeesOn(vitestBrowserDriver());
 
 const beatWith = (text: string): PieceView => ({
   ...theBeat,
@@ -124,6 +127,74 @@ describe('the card mounted alone', () => {
     expect(keys.element().textContent?.replace(/\n\s*/g, '')).toBe(
       'Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level',
     );
+  });
+
+  it('reads what the first facet on the card asks for, and refuses any other words', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+
+    expect(await sees.asks('Beat 2', 'Say it in a line.')).toEqual({
+      kind: 'part',
+      parts: [{ role: 'paragraph', within: { role: 'group', name: 'Beat 2' } }],
+    });
+    await expect(sees.asks('Beat 2', 'Say how it feels.')).rejects.toThrow(
+      'Beat 2\'s card reads "Say it in a line.", not "Say how it feels."',
+    );
+  });
+
+  it('says what each field asks for on the current card, to the eye and as its description', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+
+    const { guidance, field } = theCard(theBeat.name);
+
+    await expect.element(guidance('Say it in a line.')).toBeVisible();
+    await expect
+      .element(field('One-sentence summary'))
+      .toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(guidance('Say how it feels.')).toBeVisible();
+    await expect.element(field('Mood')).toHaveAccessibleDescription('Say how it feels.');
+  });
+
+  it('leaves room between what a field asks for and the outline of its focus', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+    const { guidance, sentence } = theCard(theBeat.name);
+
+    await writer.putsTheFocusInTheSummary();
+
+    await expect.element(sentence).toHaveStyle({ outlineStyle: 'solid' });
+    expect(roomBetween(guidance('Say it in a line.'), sentence)).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(cardLooks.filter((look) => look !== 'current'))(
+    'says nothing of what the fields ask for on a %s card',
+    async (as) => {
+      mountTheCard(as, { piece: aGuidedBeat });
+
+      const { guidance, field } = theCard(theBeat.name);
+
+      await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+      await expect.element(field('One-sentence summary')).not.toHaveAttribute('aria-describedby');
+    },
+  );
+
+  it('says nothing of what the fields ask for on the current card while help is hidden', async () => {
+    mountTheCard('current', { piece: aGuidedBeat, helpShown: false });
+
+    const { guidance, field } = theCard(theBeat.name);
+
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
+    await expect.element(guidance('Say how it feels.')).not.toBeVisible();
+    await expect.element(field('One-sentence summary')).not.toHaveAttribute('aria-describedby');
+    await expect.element(field('Mood')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('leaves no gap on a card for the line it does not show', () => {
+    const plain = mountTheCard('card').size();
+
+    const guided = mountTheCard('card', {
+      piece: { ...theBeat, facets: aGuidedBeat.facets.slice(0, 1) },
+    }).size();
+
+    expect(guided).toEqual(plain);
   });
 
   it('elaborates the field with its text on each keystroke', async () => {

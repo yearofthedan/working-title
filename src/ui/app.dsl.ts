@@ -20,6 +20,7 @@ import {
 } from './test-helpers/folders';
 import { settleTheWriting } from './test-helpers/settling';
 import { changedFilesWriterOn, type ChangedFilesWriter } from './changed-files/changed-files.dsl';
+import { appActionsWriterOn, type AppActionsWriter } from './app-actions/app-actions.dsl';
 import {
   missingFolderWriterOn,
   type MissingFolderWriter,
@@ -49,7 +50,8 @@ export interface AppWriter
     YourProjectsWriter,
     FolderConnectionWriter,
     MissingFolderWriter,
-    ChangedFilesWriter {}
+    ChangedFilesWriter,
+    AppActionsWriter {}
 
 export interface AppSees extends ProjectSees, YourProjectsSees {
   yourProjectsIn(folder: string): Promise<Evidence>;
@@ -143,6 +145,7 @@ export const appWriterOn = (
   ...folderConnectionWriterOn(driver),
   ...missingFolderWriterOn(driver),
   ...changedFilesWriterOn(driver),
+  ...appActionsWriterOn(driver),
 });
 
 export const appSeesOn = (driver: Driver): AppSees => ({
@@ -250,6 +253,7 @@ export const appSteps = (
     Retry: () => writer.retriesTheFolder(),
     'Keep mine': () => writer.choosesToKeepMine(),
     'Use the file’s': () => writer.choosesToUseTheFile(),
+    'Hide help': () => writer.hidesHelp(),
   };
   const choosing = async (choice: string): Promise<void> => {
     const said = theWordsForTheButtons[choice];
@@ -374,6 +378,8 @@ export const appSteps = (
     'beat 2\'s one-sentence summary reads "{text}"': ({ text }) =>
       sees.readsOnTheCard('beat 2', 'one-sentence summary', text),
     'the writer pauses': () => staged.pauses(),
+    "the story's card shows no help": () => reporting({ role: 'group', name: 'The story' }),
+    'the app actions read "{button}"': ({ button }) => reporting({ role: 'button', name: button }),
     'the notification reads "{text}"': ({ text }) => sees.says(text),
     'the app says "{text}"': async ({ text }) => {
       await settleTheWriting();

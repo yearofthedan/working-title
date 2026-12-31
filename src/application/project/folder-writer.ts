@@ -59,13 +59,13 @@ export interface FolderWriterOptions {
 }
 
 interface Watched {
-  dirty: boolean;
+  dirty?: boolean;
   since?: number;
   at?: number;
   cancel?: () => void;
-  running: boolean;
-  failed: boolean;
-  retrying: boolean;
+  running?: boolean;
+  failed?: boolean;
+  retrying?: boolean;
   failing?: boolean;
   changed?: FileContent;
   started?: Promise<void>;
@@ -93,7 +93,7 @@ const permanent = (error: unknown): boolean =>
 const watchedOf = (held: Held, pieceId: string): Watched => {
   let state = held.watched.get(pieceId);
   if (state === undefined) {
-    state = { dirty: false, running: false, failed: false, retrying: false };
+    state = {};
     held.watched.set(pieceId, state);
   }
   return state;
@@ -120,6 +120,9 @@ const pieceOf = (
 
 const oursOf = (piece: Piece): readonly string[] =>
   [piece.written, piece.pending].filter((digest): digest is string => digest !== undefined);
+
+const isTheirs = (held: Held, pieceId: string, digest: string): boolean =>
+  held.project().pieces.some((piece) => piece.id === pieceId && !oursOf(piece).includes(digest));
 
 const contentOf = async (blob: Blob): Promise<FileContent> => {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -151,14 +154,13 @@ const refused = async (held: Held, piece: Piece, document: PieceDocument): Promi
     await held.record({ pieceId: piece.id, written: content.digest });
     return;
   }
-  enter(held, piece.id, content);
+  if (isTheirs(held, piece.id, content.digest)) enter(held, piece.id, content);
 };
 
 const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
   const digest = await digestOf(pieceFileText(document));
   const fileMayHold = piece.pending ?? piece.written;
   if (digest === piece.written && fileMayHold === piece.written) return;
-  if (held.stopped) return;
   await held.record({ pieceId: piece.id, pending: digest });
   if (held.stopped) return;
   let written: string;
@@ -176,10 +178,11 @@ const readOnOpen = async (held: Held, pieceId: string, document: PieceDocument):
   const blob = await held.folder.read(document.directory, document.stem).catch(() => undefined);
   if (blob === undefined) return;
   const content = await contentOf(blob);
-  const now = held.project().pieces.find(({ id }) => id === pieceId);
-  if (now === undefined || oursOf(now).includes(content.digest)) return;
-  const nowDocument = documentOf(held.definitions.get(now.definition)!, now);
-  if (content.digest === (await digestOf(pieceFileText(nowDocument)))) {
+  const now = pieceOf(held, pieceId);
+  if (now === undefined) return;
+  const wouldWrite = await digestOf(pieceFileText(now.document));
+  if (!isTheirs(held, pieceId, content.digest)) return;
+  if (content.digest === wouldWrite) {
     await held.record({ pieceId, written: content.digest });
     return;
   }
@@ -188,7 +191,6 @@ const readOnOpen = async (held: Held, pieceId: string, document: PieceDocument):
 
 const observe = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.running || state.failed) return;
   const found = pieceOf(held, pieceId);
   if (found === undefined) return;
   state.running = true;
@@ -219,7 +221,7 @@ const reread = async (held: Held, pieceId: string): Promise<FileContent | undefi
 
 const start = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.failed || state.running || !state.dirty) return;
+  if (state.failed || state.running) return;
   const found = pieceOf(held, pieceId);
   if (found === undefined) return;
   if (state.changed !== undefined) return;
@@ -259,7 +261,7 @@ const start = (held: Held, pieceId: string): void => {
 
 const schedule = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.failed || !state.dirty) return;
+  if (held.stopped || !state.dirty) return;
   const due = Math.min(state.at! + afterAChange, state.since! + atTheLatest);
   const wait = held.leaving && !state.retrying ? 0 : due - held.timer.now();
   if (wait > 0) {
@@ -275,13 +277,7 @@ const schedule = (held: Held, pieceId: string): void => {
 
 const changed = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.failed) return;
-  const piece = held.project().pieces.find(({ id }) => id === pieceId);
-  if (
-    state.changed !== undefined &&
-    piece !== undefined &&
-    oursOf(piece).includes(state.changed.digest)
-  ) {
+  if (state.changed !== undefined && !isTheirs(held, pieceId, state.changed.digest)) {
     state.changed = undefined;
     notify(held);
   }

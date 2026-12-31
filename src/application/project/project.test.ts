@@ -132,6 +132,33 @@ describe('opening a project', () => {
     expect(item?.longFacets).toEqual([{ id: 'body', label: 'Body', text: '' }]);
   });
 
+  it('lists what a facet asks for, on the card and in the panel, and nothing for a facet whose definition does not say', async () => {
+    const guided: Method = {
+      ...toyMethod,
+      rootDefinition: {
+        id: 'root',
+        label: 'Root',
+        facets: [
+          { id: 'note', label: 'Note', guidance: 'Say it in a line.' },
+          { id: 'title', label: 'Title' },
+          { id: 'body', label: 'Body', long: true, guidance: 'Say it in a page.' },
+          { id: 'rest', label: 'Rest', long: true },
+        ],
+      },
+    };
+
+    const project = await openingTheKept(guided, storeOf(), ids());
+
+    expect(project.root.facets).toStrictEqual([
+      { id: 'note', label: 'Note', text: '', guidance: 'Say it in a line.' },
+      { id: 'title', label: 'Title', text: '' },
+    ]);
+    expect(project.root.longFacets).toStrictEqual([
+      { id: 'body', label: 'Body', text: '', guidance: 'Say it in a page.' },
+      { id: 'rest', label: 'Rest', text: '' },
+    ]);
+  });
+
   it('reads one piece of the project as it is now, holding the text typed since', async () => {
     const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const item2 = item2Of(project.root.children).id;
@@ -179,10 +206,9 @@ describe('opening a project', () => {
 
     const reopened = await openingTheKept(snowflakeExtended, store, ids());
 
-    expect(reopened.root.children[0]?.children[0]?.longFacets).toEqual([
-      { id: 'narrative', label: 'Narrative', text: typed },
-      { id: 'prose', label: 'Prose', text: '' },
-    ]);
+    const [narrative, prose] = reopened.root.children[0]!.children[0]!.longFacets;
+    expect(narrative).toMatchObject({ id: 'narrative', label: 'Narrative', text: typed });
+    expect(prose).toMatchObject({ id: 'prose', label: 'Prose', text: '' });
   });
 
   it("saves a scene's prose, line breaks and all, and reads it back on the next open", async () => {
@@ -194,10 +220,9 @@ describe('opening a project', () => {
 
     const reopened = await openingTheKept(snowflakeExtended, store, ids());
 
-    expect(reopened.root.children[0]?.children[0]?.longFacets).toEqual([
-      { id: 'narrative', label: 'Narrative', text: '' },
-      { id: 'prose', label: 'Prose', text: typed },
-    ]);
+    const [narrative, prose] = reopened.root.children[0]!.children[0]!.longFacets;
+    expect(narrative).toMatchObject({ id: 'narrative', label: 'Narrative', text: '' });
+    expect(prose).toMatchObject({ id: 'prose', label: 'Prose', text: typed });
   });
 
   it('lists the root first and its children by their order, however the store holds them', async () => {
@@ -380,6 +405,25 @@ describe('starting a project', () => {
       { title: 'The Ferryman', name: 'The Ferryman' },
       { title: 'Salt Road', name: 'Salt Road' },
     ]);
+  });
+
+  it('gives the name of the folder it was started in', async () => {
+    const opened = await startProject(
+      toyMethod,
+      copyingStore(),
+      'Salt Year',
+      aStartedProject,
+      ids(),
+      aFakeTimer(),
+    );
+
+    expect(opened.folderName).toBe('The Ferryman');
+  });
+
+  it('gives no folder name for a project kept without one', async () => {
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
+
+    expect(opened.folderName).toBe('');
   });
 
   it('mints the story’s id when it is started with no id maker', async () => {
@@ -650,6 +694,33 @@ describe('connecting a folder to an open project', () => {
     opened.reconnect(later.folder);
 
     expect(opened.folder).toBeUndefined();
+  });
+
+  it('writes every piece into the folder found on a retry, where none was found before', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), undefined, timer);
+
+    opened.reconnect(folder.folder);
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+
+    expect(opened.folder).toBe(folder.folder);
+  });
+
+  it('keeps its folder, and tells no one of a change, where it is reconnected after the writer has left', async () => {
+    const timer = aFakeTimer();
+    const first = aFakeFolder(timer);
+    const later = aFakeFolder(timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), first.folder, timer);
+    const told = vi.fn();
+    opened.watchChanges(told);
+    await opened.leave();
+
+    opened.reconnect(later.folder);
+
+    expect(opened.folder).toBe(first.folder);
+    expect(told).not.toHaveBeenCalled();
   });
 
   it('keeps writing into the first folder where a second is connected', async () => {
@@ -1199,6 +1270,71 @@ describe('a piece’s file changed outside the app', () => {
     );
   });
 
+  it.each([
+    ['keeping mine', keepMine],
+    ['using the file’s', useTheFile],
+  ])(
+    'does not ask again where the folder reconnects while the browser saves the choice, %s',
+    async (_, choose) => {
+      const { store, hold, saving, release } = aStoreHoldingItsNextSave();
+      const { folder, opened } = await aChangedFileFoundOnOpen({ store });
+      hold();
+
+      const choosing = choose(opened);
+      await saving;
+      opened.reconnect(folder.folder);
+      await vi.waitFor(() => expect(opened.stateOf('id-2')).toBe('changed'));
+      release();
+      await choosing;
+
+      expect(opened.changes()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['keeping mine', keepMine],
+    ['using the file’s', useTheFile],
+  ])(
+    'shows the file’s new text where the folder reconnects and the file then changes again as the copy is made, %s',
+    async (_, choose) => {
+      const timer = aFakeTimer();
+      const release = Promise.withResolvers<void>();
+      const folder = aFakeFolder(timer, undefined, undefined, () => release.promise);
+      const { opened } = await aChangedFileFoundOnOpen({ folder, timer });
+
+      const choosing = choose(opened);
+      opened.reconnect(folder.folder);
+      await vi.waitFor(() => expect(opened.stateOf('id-2')).toBe('changed'));
+      folder.files.set(
+        theFileKey,
+        theFileOf(folder).replace('the file says this', 'the file says that'),
+      );
+      release.resolve();
+      await choosing;
+
+      expect(opened.changes()[0]?.text).toContain('the file says that');
+    },
+  );
+
+  it('makes the second copy in the folder reconnected while the first was being made', async () => {
+    const timer = aFakeTimer();
+    const release = Promise.withResolvers<void>();
+    const before = aFakeFolder(timer, undefined, undefined, () => release.promise);
+    const { opened } = await aChangedFileFoundOnOpen({ folder: before, timer });
+    const after = aFakeFolder(timer);
+    after.files.set(theFileKey, theFileOf(before));
+
+    const choosing = useTheFile(opened);
+    await opened.elaborate('id-2', 'title', 'typed during the copy');
+    opened.reconnect(after.folder);
+    release.resolve();
+    await choosing;
+
+    expect(before.copies).toHaveLength(1);
+    expect(after.copies).toHaveLength(1);
+    expect(after.files.get(theWorkingTitleCopy)).toContain('typed during the copy');
+  });
+
   it('makes one copy when the writer chooses twice', async () => {
     const timer = aFakeTimer();
     const release = Promise.withResolvers<void>();
@@ -1523,6 +1659,23 @@ describe('opening a project from its folder', () => {
     expect(folder.files.get('beat/Beat 2.md')).toBe(edited);
   });
 
+  it('mints its own ids for the pieces it makes when it is opened with no id maker', async () => {
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      savingStore(),
+      heldFrom(aFakeFolder(aFakeTimer())),
+      labels,
+    );
+    const theStory = result!.opened.root.id;
+
+    const { added } = await result!.opened.branch(theStory);
+
+    expect(theStory).toEqual(expect.any(String));
+    expect(added).toEqual(expect.any(String));
+    expect(added).not.toBe(theStory);
+    await result!.opened.leave();
+  });
+
   it('gives the files it left out and the new pieces it made', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
@@ -1784,6 +1937,39 @@ describe('leaving an open project', () => {
     await leaving;
 
     expect(folder.files.get('item/Item 1 (from the folder).md')).toBe('the writer’s own text');
+    expect(folder.files.get('item/Item 1.md')).toContain('id: "id-2"');
+  });
+
+  it('waits until a version is kept, where the writer chose it as the last writes were ending', async () => {
+    const writing = Promise.withResolvers<void>();
+    const copying = Promise.withResolvers<void>();
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(
+      timer,
+      (piece) => (piece.id === 'id-3' ? writing.promise : undefined),
+      undefined,
+      () => copying.promise,
+    );
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const store = copyingStore();
+    await store.save(twoItems());
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
+    await vi.waitFor(() => expect(opened.changes()).toHaveLength(1));
+    let left = false;
+    const leaving = opened.leave().then(() => {
+      left = true;
+    });
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(2));
+
+    const choosing = opened.keepMine('id-2', 'from the folder');
+    writing.resolve();
+    await vi.waitFor(() => expect(folder.finished).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(left).toBe(false);
+    copying.resolve();
+    await choosing;
+    await leaving;
+
     expect(folder.files.get('item/Item 1.md')).toContain('id: "id-2"');
   });
 

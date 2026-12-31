@@ -1,7 +1,7 @@
 import type { PieceView } from '../../../application/project/project';
-import { html } from '../../markup/lit';
-import { rootOf } from '../../markup/render-template.dom';
-import { strings } from '../../strings/strings';
+import { html } from '../../toolkit/markup/lit';
+import { rootOf } from '../../toolkit/markup/render-template.dom';
+import { strings } from '../../toolkit/strings/strings';
 import './heading.css';
 
 export interface Heading {
