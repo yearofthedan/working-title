@@ -9,11 +9,12 @@ import {
   partWay,
 } from '../../../test-helpers/staging';
 import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver';
-import { facetLabelWriterOn } from './facet-label.dsl';
+import { facetLabelSeesOn, facetLabelWriterOn } from './facet-label.dsl';
 import { mountAFacetLabelWithoutGuidance, mountTheFacetLabel } from './facet-label.harness';
 import { theFacetLabel } from './facet-label.page-object';
 
 const writer = facetLabelWriterOn(vitestBrowserDriver());
+const sees = facetLabelSeesOn(vitestBrowserDriver());
 
 describe('the facet label mounted alone', () => {
   it('names the field it is for', async () => {
@@ -40,6 +41,16 @@ describe('the facet label mounted alone', () => {
     facetLabel.show(false);
 
     await expect.element(line).not.toBeVisible();
+  });
+
+  it('tells a test what the facet asks for only while the line is shown', async () => {
+    const facetLabel = mountTheFacetLabel();
+
+    expect(await sees.whatTheFacetAsks()).toBe('');
+
+    facetLabel.show(true);
+
+    expect(await sees.whatTheFacetAsks()).toBe('Say it in a page.');
   });
 
   it('describes the field by what the facet asks for, with the line shown or not', async () => {

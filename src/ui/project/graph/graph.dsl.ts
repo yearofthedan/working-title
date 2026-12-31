@@ -1,4 +1,4 @@
-import { nodesIn, type AriaNode } from '../../../test-helpers/drivers/aria-tree';
+import type { AriaNode } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver, Opening, Point } from '../../../test-helpers/drivers/driver';
 import type { Part } from '../../../test-helpers/drivers/narrowing';
 import { aProject, beat, scene, story, type SeededProject } from '../../../test-helpers/seed/seed';
@@ -9,6 +9,7 @@ import {
   type Evidence,
   type StepAction,
 } from '../../../test-helpers/runner/steps';
+import { cardSeesOn } from './card/card.dsl';
 
 const keys: Readonly<Record<string, string>> = {
   '↑': 'ArrowUp',
@@ -266,17 +267,6 @@ export const seesOn = (driver: Driver): Sees => {
     });
   };
 
-  const cardAsks = async (piece: string, text: string): Promise<Evidence> => {
-    const card = nodesIn(await driver.tree()).find(
-      ({ role, name }) => role === 'group' && name === piece,
-    );
-    const read = card?.children.find(({ role }) => role === 'paragraph')?.text ?? '';
-    if (read !== text) {
-      throw new Error(`${piece}'s card reads ${JSON.stringify(read)}, not ${JSON.stringify(text)}`);
-    }
-    return reporting({ role: 'paragraph', within: { role: 'group', name: piece } });
-  };
-
   const partsOfTheCurrent = async (piece: string, around: Around = {}): Promise<Part[]> => {
     const pieces = await drawn(driver);
     const current = theCurrent(pieces, piece);
@@ -349,7 +339,7 @@ export const seesOn = (driver: Driver): Sees => {
       return reportingFocus({ role: 'group', name: named });
     },
     readsOnTheCard,
-    cardAsks,
+    cardAsks: (piece, text) => cardSeesOn(driver, piece).asks(text),
   };
 };
 

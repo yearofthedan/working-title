@@ -1,11 +1,12 @@
 import type { Driver, Within } from '../../../../test-helpers/drivers/driver';
 import type { Role } from '../../../../test-helpers/drivers/narrowing';
 import {
+  reporting,
   reportingFocus,
   type Evidence,
   type StepAction,
 } from '../../../../test-helpers/runner/steps';
-import { facetLabelWriterOn } from '../../shared/facet-label/facet-label.dsl';
+import { facetLabelSeesOn, facetLabelWriterOn } from '../../shared/facet-label/facet-label.dsl';
 
 const beat = 'Beat 2';
 const theCard: Within = { role: 'group', name: beat };
@@ -26,6 +27,7 @@ export interface CardWriter {
 }
 
 export interface CardSees {
+  asks(text: string): Promise<Evidence>;
   focusIsInTheSummary(): Promise<Evidence>;
   focusIsOnTheAction(): Promise<Evidence>;
   focusIsOnTheCard(): Promise<Evidence>;
@@ -59,20 +61,32 @@ const insistTheFocusIs = async (
   }
 };
 
-export const cardSeesOn = (driver: Driver): CardSees => ({
-  focusIsInTheSummary: async () => {
-    await insistTheFocusIs(driver, 'textbox', summary, `in ${beat}'s ${summary}`, theCard);
-    return reportingFocus(theCard);
-  },
-  focusIsOnTheAction: async () => {
-    await insistTheFocusIs(driver, 'button', action, `on ${beat}'s "${action}"`, theCard);
-    return reportingFocus(theCard);
-  },
-  focusIsOnTheCard: async () => {
-    await insistTheFocusIs(driver, 'group', beat, `on ${beat}'s card`);
-    return reportingFocus(theCard);
-  },
-});
+export const cardSeesOn = (driver: Driver, piece = beat): CardSees => {
+  const card: Within = { role: 'group', name: piece };
+  return {
+    asks: async (text) => {
+      const read = await facetLabelSeesOn(driver, card).whatTheFacetAsks();
+      if (read !== text) {
+        throw new Error(
+          `${piece}'s card reads ${JSON.stringify(read)}, not ${JSON.stringify(text)}`,
+        );
+      }
+      return reporting({ role: 'paragraph', within: card });
+    },
+    focusIsInTheSummary: async () => {
+      await insistTheFocusIs(driver, 'textbox', summary, `in ${piece}'s ${summary}`, card);
+      return reportingFocus(card);
+    },
+    focusIsOnTheAction: async () => {
+      await insistTheFocusIs(driver, 'button', action, `on ${piece}'s "${action}"`, card);
+      return reportingFocus(card);
+    },
+    focusIsOnTheCard: async () => {
+      await insistTheFocusIs(driver, 'group', piece, `on ${piece}'s card`);
+      return reportingFocus(card);
+    },
+  };
+};
 
 export const cardSteps = (writer: CardWriter, sees: CardSees): Record<string, StepAction> => ({
   'a beat card is current': () => writer.showsTheCard(),

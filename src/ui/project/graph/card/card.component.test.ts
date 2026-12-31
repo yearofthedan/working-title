@@ -22,6 +22,8 @@ const cardLooks: readonly CardLook[] = ['current', 'card', 'hidden'];
 
 const writer = cardWriterOn(vitestBrowserDriver(), stageTheCard, stageTheCardUnfocused);
 
+const sees = cardSeesOn(vitestBrowserDriver());
+
 const beatWith = (text: string): PieceView => ({
   ...theBeat,
   facets: [{ id: 'one-sentence-summary', label: 'One-sentence summary', text }],
@@ -124,6 +126,18 @@ describe('the card mounted alone', () => {
 
     expect(keys.element().textContent?.replace(/\n\s*/g, '')).toBe(
       'Enter to write · Tab for the next row · ← → along the row · ↑ ↓ a level',
+    );
+  });
+
+  it('reads what the first facet on the card asks for, and refuses any other words', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+
+    expect(await sees.asks('Say it in a line.')).toEqual({
+      kind: 'part',
+      parts: [{ role: 'paragraph', within: { role: 'group', name: 'Beat 2' } }],
+    });
+    await expect(sees.asks('Say how it feels.')).rejects.toThrow(
+      'Beat 2\'s card reads "Say it in a line.", not "Say how it feels."',
     );
   });
 
