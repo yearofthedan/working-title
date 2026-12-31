@@ -49,6 +49,20 @@ const aWriter = (
   };
 };
 
+const whenATextIsDigested = (run: (text: string) => void): { readonly restore: () => void } => {
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  const digests = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (name, data) => {
+    run(new TextDecoder().decode(data));
+    return digest(name, data);
+  });
+  return { restore: () => digests.mockRestore() };
+};
+
+const without = (project: Project, pieceId: string): Project => ({
+  ...project,
+  pieces: project.pieces.filter(({ id }) => id !== pieceId),
+});
+
 describe('writing a piece as the writer types', () => {
   it('writes a piece 2 s after its last change, and not before', async () => {
     const { writer, folder, timer } = aWriter();
@@ -617,23 +631,84 @@ describe('a piece’s file changed outside the app', () => {
       timer: aFakeTimer(),
       project: writtenBefore('a digest of text written before'),
     });
-    const digest = crypto.subtle.digest.bind(crypto.subtle);
-    const digests = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (name, data) => {
-      if (new TextDecoder().decode(data) === wrote.text) {
+    const digests = whenATextIsDigested((text) => {
+      if (text === wrote.text) {
         again.setProject(recorded(again.project(), 'id-2', { written: theFilesDigest }));
       }
-      return digest(name, data);
     });
     try {
       again.writer.observe('id-2');
       await again.writer.settled();
     } finally {
-      digests.mockRestore();
+      digests.restore();
     }
 
     expect(again.project().pieces.find(({ id }) => id === 'id-2')?.written).toBe(theFilesDigest);
     expect(again.writer.stateOf('id-2')).toBe('written');
     expect(again.writer.changeOf('id-2')).toBeUndefined();
+  });
+
+  it('reports nothing on open for a piece that went while the app was working out what it would write', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const again = aWriter({ folder, timer: aFakeTimer() });
+    const digests = whenATextIsDigested((text) => {
+      if (text === wrote.text) again.setProject(without(again.project(), 'id-2'));
+    });
+    try {
+      again.writer.observe('id-2');
+      await again.writer.settled();
+    } finally {
+      digests.restore();
+    }
+
+    expect(again.project().pieces.map(({ id }) => id)).toEqual(['id-1', 'id-3']);
+    expect(again.writer.changes()).toEqual([]);
+  });
+
+  const aRefusedWriteWhere = async (
+    whileComparing: (project: Project, theFilesDigest: string) => Project,
+  ) => {
+    const theFilesText = 'the writer’s own text';
+    const theFilesDigest = await digestOf(theFilesText);
+    const { wrote } = await aPieceWrittenByTheApp();
+    const timer = aFakeTimer();
+    let fileRead = false;
+    const folder = aFakeFolder(timer, undefined, () => {
+      fileRead = true;
+    });
+    folder.files.set('item/Item 1.md', theFilesText);
+    const refused = aWriter({ folder, timer });
+    const digests = whenATextIsDigested((text) => {
+      if (fileRead && text === wrote.text) {
+        refused.setProject(whileComparing(refused.project(), theFilesDigest));
+      }
+    });
+    try {
+      refused.writer.changed('id-2');
+      timer.advance(2000);
+      await refused.writer.settled();
+    } finally {
+      digests.restore();
+    }
+    return { ...refused, theFilesDigest };
+  };
+
+  it('does not report a refused write’s file recorded as the piece’s while the app was comparing it', async () => {
+    const { writer, project, theFilesDigest } = await aRefusedWriteWhere((held, written) =>
+      recorded(held, 'id-2', { written }),
+    );
+
+    expect(project().pieces.find(({ id }) => id === 'id-2')?.written).toBe(theFilesDigest);
+    expect(writer.stateOf('id-2')).toBe('written');
+    expect(writer.changes()).toEqual([]);
+  });
+
+  it('does not report a refused write’s file for a piece that went while the app was comparing it', async () => {
+    const { writer, project } = await aRefusedWriteWhere((held) => without(held, 'id-2'));
+
+    expect(project().pieces.map(({ id }) => id)).toEqual(['id-1', 'id-3']);
+    expect(writer.changes()).toEqual([]);
   });
 
   it('marks a piece changed on open where its file holds what the app wrote for another piece', async () => {

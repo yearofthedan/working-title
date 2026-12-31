@@ -121,8 +121,8 @@ const pieceOf = (
 const oursOf = (piece: Piece): readonly string[] =>
   [piece.written, piece.pending].filter((digest): digest is string => digest !== undefined);
 
-const isOurs = (held: Held, pieceId: string, digest: string): boolean =>
-  held.project().pieces.some((piece) => piece.id === pieceId && oursOf(piece).includes(digest));
+const isTheirs = (held: Held, pieceId: string, digest: string): boolean =>
+  held.project().pieces.some((piece) => piece.id === pieceId && !oursOf(piece).includes(digest));
 
 const contentOf = async (blob: Blob): Promise<FileContent> => {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -154,7 +154,7 @@ const refused = async (held: Held, piece: Piece, document: PieceDocument): Promi
     await held.record({ pieceId: piece.id, written: content.digest });
     return;
   }
-  enter(held, piece.id, content);
+  if (isTheirs(held, piece.id, content.digest)) enter(held, piece.id, content);
 };
 
 const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
@@ -182,7 +182,7 @@ const readOnOpen = async (held: Held, pieceId: string, document: PieceDocument):
   const now = pieceOf(held, pieceId);
   if (now === undefined) return;
   const wouldWrite = await digestOf(pieceFileText(now.document));
-  if (isOurs(held, pieceId, content.digest)) return;
+  if (!isTheirs(held, pieceId, content.digest)) return;
   if (content.digest === wouldWrite) {
     await held.record({ pieceId, written: content.digest });
     return;
@@ -280,7 +280,7 @@ const schedule = (held: Held, pieceId: string): void => {
 const changed = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
   if (held.stopped || state.failed) return;
-  if (state.changed !== undefined && isOurs(held, pieceId, state.changed.digest)) {
+  if (state.changed !== undefined && !isTheirs(held, pieceId, state.changed.digest)) {
     state.changed = undefined;
     notify(held);
   }
