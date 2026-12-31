@@ -34,7 +34,7 @@ import {
 import { filesIn, type AppWriter } from './app.dsl';
 import { headingWriterOn } from './project/heading/heading.dsl';
 import { yourProjectsWriterOn } from './your-projects/your-projects.dsl';
-import { theFooter } from './footer/footer.page-object';
+import { theAppActions } from './app-actions/app-actions.page-object';
 import { thePanelOn } from './project/panel/panel.page-object';
 import { theGraph } from './project/graph/graph.page-object';
 import { theHeading } from './project/heading/heading.page-object';
@@ -61,10 +61,10 @@ describe('starting the app', () => {
     await expect(startApp(aPageWithoutAMain())).rejects.toThrow('the page has no <main>');
   });
 
-  it('places the banner and the heading before the main, and the footer after it', async () => {
+  it('places the banner and the heading before the main, and the actions after it', async () => {
     await theAppWithoutAProject().stage.fresh();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'footer']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'div']);
   });
 
   it('shows the app’s title in the heading before the first screen is ready', async () => {
@@ -246,7 +246,7 @@ describe('the page drawn again', () => {
 
     await stage.reopen();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'footer']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'div']);
   });
 
   it('gives the chosen folder from the path the harness holds when the page is drawn again', async () => {
@@ -462,7 +462,7 @@ describe('hiding help', () => {
 
     await stage.reopen();
 
-    await expect.element(theFooter().showHelp).toBeVisible();
+    await expect.element(theAppActions().showHelp).toBeVisible();
     await expect.element(theCard('The story').card).toBeCurrent();
     await expect.element(theCard('The story').guidance(theStorysLine)).not.toBeVisible();
   });
@@ -494,15 +494,15 @@ describe('hiding help', () => {
   });
 });
 
-describe('the footer', () => {
+describe('the app actions', () => {
   it('runs along the foot of Your projects', async () => {
     const { writer } = theAppWithoutAProject();
     await writer.opensANewProject();
-    const { footer } = theFooter();
+    const { group } = theAppActions();
 
-    await expect.element(footer).toBeVisible();
-    expect(bottomOf(footer.element())).toBe(window.innerHeight);
-    expect(rightOf(footer.element())).toBe(window.innerWidth);
+    await expect.element(group).toBeVisible();
+    expect(bottomOf(group.element())).toBe(window.innerHeight);
+    expect(rightOf(group.element())).toBe(window.innerWidth);
   });
 
   it('sits under the graph and beside the panel', async () => {
@@ -510,12 +510,12 @@ describe('the footer', () => {
     await stage.fresh();
     await writer.opensBeside('Beat 1');
     await settled();
-    const { footer } = theFooter();
+    const { group } = theAppActions();
     const { panel } = thePanelOn('Beat 1');
 
-    expect(topOf(footer.element())).toBe(bottomOf(theGraph().pane.element()));
-    expect(bottomOf(footer.element())).toBe(window.innerHeight);
-    expect(rightOf(footer.element())).toBe(leftOf(panel.element()));
+    expect(topOf(group.element())).toBe(bottomOf(theGraph().pane.element()));
+    expect(bottomOf(group.element())).toBe(window.innerHeight);
+    expect(rightOf(group.element())).toBe(leftOf(panel.element()));
     expect(bottomOf(panel.element())).toBe(window.innerHeight);
   });
 
@@ -524,14 +524,14 @@ describe('the footer', () => {
     await stage.fresh();
     expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight - 40);
 
-    await writer.foldsTheFooter();
+    await writer.foldsTheActions();
 
-    await expect.element(theFooter().hideHelp).not.toBeVisible();
+    await expect.element(theAppActions().hideHelp).not.toBeVisible();
     expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight);
 
     await stage.reopen();
 
-    await expect.element(theFooter().actions).toHaveAttribute('aria-expanded', 'false');
+    await expect.element(theAppActions().arrow).toHaveAttribute('aria-expanded', 'false');
     expect(bottomOf(theGraph().pane.element())).toBe(window.innerHeight);
   });
 
@@ -539,14 +539,14 @@ describe('the footer', () => {
     const { stage, writer } = pageWith(aProject(story()));
     await stage.fresh();
 
-    await writer.foldsTheFooter();
+    await writer.foldsTheActions();
     await settled();
 
-    const { actions, footer } = theFooter();
-    await expect.element(actions).toBeVisible();
-    expect(leftOf(footer.element())).toBe(0);
-    expect(bottomOf(footer.element())).toBe(window.innerHeight);
-    expect(rightOf(footer.element())).toBeLessThanOrEqual(
+    const { arrow, group } = theAppActions();
+    await expect.element(arrow).toBeVisible();
+    expect(leftOf(group.element())).toBe(0);
+    expect(bottomOf(group.element())).toBe(window.innerHeight);
+    expect(rightOf(group.element())).toBeLessThanOrEqual(
       leftOf(theCard('The story').card.element()),
     );
   });
@@ -555,17 +555,17 @@ describe('the footer', () => {
     {
       what: 'folds it away',
       before: () => Promise.resolve(),
-      change: (writer: AppWriter) => writer.foldsTheFooter(),
-      back: (writer: AppWriter) => writer.opensTheFooter(),
+      change: (writer: AppWriter) => writer.foldsTheActions(),
+      back: (writer: AppWriter) => writer.opensTheActions(),
     },
     {
       what: 'opens it',
-      before: (writer: AppWriter) => writer.foldsTheFooter(),
-      change: (writer: AppWriter) => writer.opensTheFooter(),
-      back: (writer: AppWriter) => writer.foldsTheFooter(),
+      before: (writer: AppWriter) => writer.foldsTheActions(),
+      change: (writer: AppWriter) => writer.opensTheActions(),
+      back: (writer: AppWriter) => writer.foldsTheActions(),
     },
   ];
-  const theRightEdge = (): number => rightOf(theFooter().footer.element());
+  const theRightEdge = (): number => rightOf(theAppActions().group.element());
 
   const aProjectWithThePanelOpen = async (
     before: (writer: AppWriter) => Promise<void>,
@@ -628,9 +628,9 @@ describe('the footer', () => {
   );
 
   it('covers the foot of the graph until it has opened', async () => {
-    const writer = await aProjectWithThePanelOpen((as) => as.foldsTheFooter());
+    const writer = await aProjectWithThePanelOpen((as) => as.foldsTheActions());
 
-    await writer.opensTheFooter();
+    await writer.opensTheActions();
     holdNewMovesAtTheirStart();
     bringMovesToTheirLastMoment();
 
@@ -900,7 +900,7 @@ describe('going back to Your projects', () => {
     await expect
       .element(yourProjects().list(theProjectsFolderName).project('The Ferryman'))
       .toBeInTheDocument();
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'footer']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'div']);
   });
 
   it('takes away the line about files the app couldn’t open', async () => {
@@ -949,7 +949,7 @@ describe('going back to Your projects', () => {
 
     await writer.startsAProjectTitled('Salt Road');
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside', 'footer']);
+    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside', 'div']);
   });
 
   it('shows no line about the folder of a project left before it was drawn', async () => {

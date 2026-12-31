@@ -18,7 +18,7 @@ body {
   font-size: var(--text-interface);
 }
 
-body:has(> footer.folded) {
+body:has(> .app-actions.folded) {
   grid-template-rows: auto auto minmax(0, 1fr) 0;
 }
 
@@ -68,10 +68,17 @@ body > aside {
   grid-area: panel;
 }
 
-body > footer {
+body > .app-actions {
   grid-area: footer;
   position: relative;
   align-self: end;
+  width: 100%;
+  height: var(--footer-height);
+}
+
+body > .app-actions.folded {
+  width: calc(var(--space-1) + 24px);
+  height: 32px;
 }
 
 ::view-transition-group(root) {
@@ -80,7 +87,7 @@ body > footer {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body:not(:has(> footer.folded)) {
+  body:not(:has(> .app-actions.folded)) {
     transition: grid-template-rows var(--move) step-end;
   }
 }

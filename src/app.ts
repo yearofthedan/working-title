@@ -27,10 +27,10 @@ import type { FolderHandles } from './ports/folder-handles';
 import type { Preferences } from './ports/preferences';
 import type { HeldFolder } from './ports/projects-folder';
 import type { ProjectStore } from './ports/project-store';
+import { renderAppActions } from './ui/app-actions/app-actions.dom';
 import { renderBanner, type Notice } from './ui/banner/banner.dom';
 import { renderChangedFiles } from './ui/changed-files/changed-files.dom';
 import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
-import { renderFooter } from './ui/footer/footer.dom';
 import { renderMissingFolder } from './ui/missing-folder/missing-folder.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
@@ -179,13 +179,13 @@ interface Frame {
 
 const frameAround = (
   main: HTMLElement,
-  footer: HTMLElement,
+  actions: HTMLElement,
   newVersion: NewVersion | undefined,
 ): Frame => {
   let heading: HTMLElement | undefined;
   const banner = renderBanner();
   main.before(banner.element);
-  main.after(footer);
+  main.after(actions);
   if (newVersion !== undefined) banner.show('newVersion', renderNotification(newVersion));
 
   return {
@@ -203,13 +203,13 @@ const frameAround = (
     remove: () => {
       heading?.remove();
       banner.element.remove();
-      footer.remove();
+      actions.remove();
     },
   };
 };
 
 interface HelpSwitch {
-  readonly footer: HTMLElement;
+  readonly actions: HTMLElement;
   readonly helpShown: () => boolean;
 }
 
@@ -217,19 +217,19 @@ const switchingHelp = (
   preferences: Preferences,
   showHelp: (shown: boolean) => void,
 ): HelpSwitch => {
-  const { footerFolded, ...kept } = preferences.read();
+  const { actionsFolded, ...kept } = preferences.read();
   let { helpShown } = kept;
-  const { element } = renderFooter({
+  const { element } = renderAppActions({
     helpShown,
-    folded: footerFolded,
+    folded: actionsFolded,
     showHelp: (shown) => {
       helpShown = shown;
       preferences.save({ helpShown });
       showHelp(shown);
     },
-    fold: (folded) => preferences.save({ footerFolded: folded }),
+    fold: (folded) => preferences.save({ actionsFolded: folded }),
   });
-  return { footer: element, helpShown: () => helpShown };
+  return { actions: element, helpShown: () => helpShown };
 };
 
 type ChangeOfScreen = (update: () => void | Promise<void>) => Promise<void>;
@@ -335,7 +335,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
   if (main === null) throw new Error('the page has no <main>');
 
   const help = switchingHelp(preferences, (shown) => app?.showHelp(shown));
-  const frame = frameAround(main, help.footer, newVersion);
+  const frame = frameAround(main, help.actions, newVersion);
   const show = fadingAfterTheFirst();
 
   const keys = new AbortController();

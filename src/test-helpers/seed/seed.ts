@@ -84,7 +84,7 @@ export const inMemory = (): ProjectStore => {
 };
 
 export const preferencesInMemory = (): Preferences => {
-  let kept: ReturnType<Preferences['read']> = { helpShown: true, footerFolded: false };
+  let kept: ReturnType<Preferences['read']> = { helpShown: true, actionsFolded: false };
   return {
     read: () => kept,
     save: (changed) => {

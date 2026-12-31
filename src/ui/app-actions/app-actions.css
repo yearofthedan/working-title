@@ -1,11 +1,9 @@
-@scope (footer) {
+@scope (.app-actions) {
   :scope {
     box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    width: 100%;
-    height: var(--footer-height);
     padding-left: var(--space-1);
     border-top: 1px solid var(--color-edge);
     background: var(--color-background);
@@ -13,8 +11,6 @@
   }
 
   :scope.folded {
-    width: calc(var(--space-1) + 24px);
-    height: 32px;
     padding-bottom: 1px;
     border-top-color: transparent;
     background: transparent;

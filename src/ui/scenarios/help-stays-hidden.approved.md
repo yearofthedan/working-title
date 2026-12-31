@@ -15,6 +15,6 @@ Then the story's card shows no help
       - textbox "One-sentence summary"
       - button "Add a beat"
 And the footer reads "Show help"
-- contentinfo:
+- group "Actions":
   - button "Show help"
 ```

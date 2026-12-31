@@ -4,15 +4,15 @@ type Choices = ReturnType<Preferences['read']>;
 
 const key = 'working-title:preferences';
 
-const untilTheWriterChooses: Choices = { helpShown: true, footerFolded: false };
+const untilTheWriterChooses: Choices = { helpShown: true, actionsFolded: false };
 
 const isChoices = (value: unknown): value is Choices =>
   typeof value === 'object' &&
   value !== null &&
   'helpShown' in value &&
   typeof value.helpShown === 'boolean' &&
-  'footerFolded' in value &&
-  typeof value.footerFolded === 'boolean';
+  'actionsFolded' in value &&
+  typeof value.actionsFolded === 'boolean';
 
 export const localStoragePreferences = (
   storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,

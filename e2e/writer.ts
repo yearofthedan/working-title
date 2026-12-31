@@ -30,7 +30,7 @@ export interface Fixture extends Journey {
   descriptionOfTheCard(piece: string): Promise<string>;
   theKeysLine(): Promise<string>;
   theLinesOnTheCard(piece: string): Promise<readonly string[]>;
-  theButtonsInTheFooter(): Promise<readonly string[]>;
+  theButtonsInTheActions(): Promise<readonly string[]>;
 }
 
 const openingOn = (page: Page): Opening => ({
@@ -132,10 +132,12 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
         .map((node) => node.text ?? '');
     },
 
-    theButtonsInTheFooter: async () => {
-      const footer = nodesIn(await driver.tree()).find((node) => node.role === 'contentinfo');
-      if (footer === undefined) throw new Error('the page shows no footer');
-      return nodesIn(footer.children)
+    theButtonsInTheActions: async () => {
+      const actions = nodesIn(await driver.tree()).find(
+        (node) => node.role === 'group' && node.name === 'Actions',
+      );
+      if (actions === undefined) throw new Error('the page shows no actions');
+      return nodesIn(actions.children)
         .filter((node) => node.role === 'button')
         .map((node) => node.name ?? '');
     },

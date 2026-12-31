@@ -3,24 +3,27 @@ import { helpIcon } from '../toolkit/icons/help.dom';
 import { html, render } from '../toolkit/markup/lit';
 import { rootOf } from '../toolkit/markup/render-template.dom';
 import { strings } from '../toolkit/strings/strings';
-import './footer.css';
+import './app-actions.css';
 
-export interface FooterHooks {
+export interface AppActionsHooks {
   readonly helpShown: boolean;
   readonly folded: boolean;
   readonly showHelp: (shown: boolean) => void;
   readonly fold: (folded: boolean) => void;
 }
 
-export interface Footer {
+export interface AppActions {
   readonly element: HTMLElement;
 }
 
 const leavingTheFocus = (event: MouseEvent): void => event.preventDefault();
 
-export const renderFooter = (hooks: FooterHooks): Footer => {
-  const { actions, foldAway, open, hideHelp, showHelp } = strings.footer;
-  const element = rootOf(html`<footer></footer>`, HTMLElement);
+export const renderAppActions = (hooks: AppActionsHooks): AppActions => {
+  const { actions, foldAway, open, hideHelp, showHelp } = strings.appActions;
+  const element = rootOf(
+    html`<div class="app-actions" role="group" aria-label=${actions}></div>`,
+    HTMLElement,
+  );
   const [arrow, bulb] = [foldIcon(), helpIcon()];
   let { helpShown, folded } = hooks;
 

@@ -1,17 +1,17 @@
 import type { Driver } from '../../test-helpers/drivers/driver';
 
-export interface FooterWriter {
+export interface AppActionsWriter {
   hidesHelp(): Promise<void>;
   showsHelp(): Promise<void>;
-  foldsTheFooter(): Promise<void>;
-  opensTheFooter(): Promise<void>;
+  foldsTheActions(): Promise<void>;
+  opensTheActions(): Promise<void>;
   putsTheFocusOnHideHelp(): Promise<void>;
 }
 
-export const footerWriterOn = (driver: Driver): FooterWriter => ({
+export const appActionsWriterOn = (driver: Driver): AppActionsWriter => ({
   hidesHelp: () => driver.click('button', 'Hide help'),
   showsHelp: () => driver.click('button', 'Show help'),
-  foldsTheFooter: () => driver.click('button', 'Actions'),
-  opensTheFooter: () => driver.click('button', 'Actions'),
+  foldsTheActions: () => driver.click('button', 'Actions'),
+  opensTheActions: () => driver.click('button', 'Actions'),
   putsTheFocusOnHideHelp: () => driver.focus('button', 'Hide help'),
 });

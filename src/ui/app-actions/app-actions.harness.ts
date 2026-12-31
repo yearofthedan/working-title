@@ -1,19 +1,19 @@
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
-import { renderFooter, type FooterHooks } from './footer.dom';
+import { renderAppActions, type AppActionsHooks } from './app-actions.dom';
 
-export const mountTheFooter = (hooks: Partial<FooterHooks> = {}): void => {
-  const footer = renderFooter({
+export const mountTheActions = (hooks: Partial<AppActionsHooks> = {}): void => {
+  const appActions = renderAppActions({
     helpShown: true,
     folded: false,
     showHelp: () => undefined,
     fold: () => undefined,
     ...hooks,
   });
-  document.body.replaceChildren(footer.element);
+  document.body.replaceChildren(appActions.element);
 };
 
-export const aFieldWithTheFocusAboveTheFooter = (): Locator => {
+export const aFieldWithTheFocusAboveTheActions = (): Locator => {
   const field = document.createElement('textarea');
   field.setAttribute('aria-label', 'Prose');
   document.body.prepend(field);

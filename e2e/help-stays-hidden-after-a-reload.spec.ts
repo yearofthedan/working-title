@@ -12,6 +12,6 @@ test('help the writer hides is still hidden after a reload', async ({ writer }) 
   await writer.hidesHelp();
   await writer.reloads();
 
-  expect(await writer.theButtonsInTheFooter()).toContain('Show help');
+  expect(await writer.theButtonsInTheActions()).toContain('Show help');
   expect(await writer.theLinesOnTheCard('The story')).not.toContain(whatTheSentenceAsksFor);
 });
