@@ -407,6 +407,25 @@ describe('starting a project', () => {
     ]);
   });
 
+  it('gives the name of the folder it was started in', async () => {
+    const opened = await startProject(
+      toyMethod,
+      copyingStore(),
+      'Salt Year',
+      aStartedProject,
+      ids(),
+      aFakeTimer(),
+    );
+
+    expect(opened.folderName).toBe('The Ferryman');
+  });
+
+  it('gives no folder name for a project kept without one', async () => {
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
+
+    expect(opened.folderName).toBe('');
+  });
+
   it('mints the story’s id when it is started with no id maker', async () => {
     const one = await startProject(
       toyMethod,
@@ -675,6 +694,33 @@ describe('connecting a folder to an open project', () => {
     opened.reconnect(later.folder);
 
     expect(opened.folder).toBeUndefined();
+  });
+
+  it('writes every piece into the folder found on a retry, where none was found before', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), undefined, timer);
+
+    opened.reconnect(folder.folder);
+    timer.advance(2000);
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(3));
+
+    expect(opened.folder).toBe(folder.folder);
+  });
+
+  it('keeps its folder, and tells no one of a change, where it is reconnected after the writer has left', async () => {
+    const timer = aFakeTimer();
+    const first = aFakeFolder(timer);
+    const later = aFakeFolder(timer);
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids(), first.folder, timer);
+    const told = vi.fn();
+    opened.watchChanges(told);
+    await opened.leave();
+
+    opened.reconnect(later.folder);
+
+    expect(opened.folder).toBe(first.folder);
+    expect(told).not.toHaveBeenCalled();
   });
 
   it('keeps writing into the first folder where a second is connected', async () => {
@@ -1548,6 +1594,23 @@ describe('opening a project from its folder', () => {
     expect(folder.files.get('beat/Beat 2.md')).toBe(edited);
   });
 
+  it('mints its own ids for the pieces it makes when it is opened with no id maker', async () => {
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      savingStore(),
+      heldFrom(aFakeFolder(aFakeTimer())),
+      labels,
+    );
+    const theStory = result!.opened.root.id;
+
+    const { added } = await result!.opened.branch(theStory);
+
+    expect(theStory).toEqual(expect.any(String));
+    expect(added).toEqual(expect.any(String));
+    expect(added).not.toBe(theStory);
+    await result!.opened.leave();
+  });
+
   it('gives the files it left out and the new pieces it made', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
@@ -1809,6 +1872,39 @@ describe('leaving an open project', () => {
     await leaving;
 
     expect(folder.files.get('item/Item 1 (from the folder).md')).toBe('the writer’s own text');
+    expect(folder.files.get('item/Item 1.md')).toContain('id: "id-2"');
+  });
+
+  it('waits for a version chosen while the last writes end to be kept', async () => {
+    const writing = Promise.withResolvers<void>();
+    const copying = Promise.withResolvers<void>();
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(
+      timer,
+      (piece) => (piece.id === 'id-3' ? writing.promise : undefined),
+      undefined,
+      () => copying.promise,
+    );
+    folder.files.set('item/Item 1.md', 'the writer’s own text');
+    const store = copyingStore();
+    await store.save(twoItems());
+    const opened = await openingTheKept(toyMethod, store, ids(), folder.folder, timer);
+    await vi.waitFor(() => expect(opened.changes()).toHaveLength(1));
+    let left = false;
+    const leaving = opened.leave().then(() => {
+      left = true;
+    });
+    await vi.waitFor(() => expect(folder.writes).toHaveLength(2));
+
+    const choosing = opened.keepMine('id-2', 'from the folder');
+    writing.resolve();
+    await vi.waitFor(() => expect(folder.finished).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(left).toBe(false);
+    copying.resolve();
+    await choosing;
+    await leaving;
+
     expect(folder.files.get('item/Item 1.md')).toContain('id: "id-2"');
   });
 
