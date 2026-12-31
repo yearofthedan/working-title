@@ -81,6 +81,7 @@ project:
               dependencies:
                 {
                   testHelpers: testHelpers,
+                  dslBase: testHelpers,
                   browserDriver: uiHelpers.browserDriver,
                   above: uiHelpers.kit,
                   ports: ports,
@@ -170,6 +171,7 @@ archetypes:
             dependencies:
               {
                 testHelpers: testHelpers,
+                dslBase: dslBaseForInside,
                 browserDriver: browserDriver,
                 above: helpersAbove,
                 ports: ports,
@@ -181,7 +183,7 @@ archetypes:
       shared:
         description: Components that several of the components inside this one draw
         dir: shared
-        test: { exposes: [eachShared] }
+        test: { exposes: [eachShared, eachShared.dsl] }
         modules:
           eachShared:
             dir: '*'
@@ -192,6 +194,7 @@ archetypes:
                 dependencies:
                   {
                     testHelpers: testHelpers,
+                    dslBase: dslBase,
                     browserDriver: browserDriver,
                     above: above,
                     ports: ports,
@@ -210,11 +213,11 @@ archetypes:
         files: '{name}.dom.ts'
         dependencies: [logic, subcomponent.render, application, toolkit]
     test:
-      requires: [testHelpers, browserDriver, above, domain, ports, adapters, methods]
-      provides: { helpersAbove: [helpers, above] }
+      requires: [testHelpers, dslBase, browserDriver, above, domain, ports, adapters, methods]
+      provides: { helpersAbove: [helpers, above], dslBaseForInside: [dslBase, shared.dsl] }
       exposes: [dsl, tests, helpers, subcomponent]
       modules:
-        dsl: { files: '*.dsl.ts', dependencies: [testHelpers, subcomponent.dsl, toolkit] }
+        dsl: { files: '*.dsl.ts', dependencies: [dslBase, subcomponent.dsl] }
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.page-object.ts']
           of: [self]
