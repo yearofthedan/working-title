@@ -607,6 +607,47 @@ describe('a piece’s file changed outside the app', () => {
     expect(again.changes).toEqual([]);
   });
 
+  it('does not report a file recorded as the piece’s while the app was working out what it would write', async () => {
+    const theFilesText = 'the writer’s own text';
+    const theFilesDigest = await digestOf(theFilesText);
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 1.md', theFilesText);
+    const again = aWriter({
+      folder,
+      timer: aFakeTimer(),
+      project: writtenBefore('a digest of text written before'),
+    });
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    const digests = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (name, data) => {
+      if (new TextDecoder().decode(data) === wrote.text) {
+        again.setProject(recorded(again.project(), 'id-2', { written: theFilesDigest }));
+      }
+      return digest(name, data);
+    });
+    try {
+      again.writer.observe('id-2');
+      await again.writer.settled();
+    } finally {
+      digests.mockRestore();
+    }
+
+    expect(again.project().pieces.find(({ id }) => id === 'id-2')?.written).toBe(theFilesDigest);
+    expect(again.writer.stateOf('id-2')).toBe('written');
+    expect(again.writer.changeOf('id-2')).toBeUndefined();
+  });
+
+  it('marks a piece changed on open where its file holds what the app wrote for another piece', async () => {
+    const { folder, wrote } = await aPieceWrittenByTheApp();
+    folder.files.set('item/Item 2.md', wrote.text);
+    const again = aWriter({ folder, timer: aFakeTimer(), project: writtenBefore(wrote.gave) });
+
+    again.writer.observe('id-3');
+    await again.writer.settled();
+
+    expect(again.writer.stateOf('id-3')).toBe('changed');
+    expect(again.writer.changeOf('id-3')?.text).toBe(wrote.text);
+  });
+
   it('marks a piece changed where its file does not decode as UTF-8, and says the text was not decoded strictly', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
