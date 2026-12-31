@@ -12,6 +12,7 @@ export const thePanelOn = (name: string) => {
     },
     guidance: (line: string): Locator => panel.getByText(line, { exact: true }),
     everyGuidance: panel.getByElement('.help'),
+    label: (name: string): Locator => panel.getByText(name, { exact: true }),
     field: (label: string): Locator => panel.getByLabelText(label, { exact: true }),
     changedFile: partsOfTheChangedFile(panel.getByElement('.changed-file')),
   };
@@ -19,6 +20,10 @@ export const thePanelOn = (name: string) => {
 
 export const theFieldOutsideThePanel = (label: string): Locator =>
   browser.page.getByRole('textbox', { name: label, exact: true });
+
+export const onTheNextPress = (run: () => void): void => {
+  document.addEventListener('pointerdown', run, { once: true });
+};
 
 export const keysHeardOnThePage = (): { readonly keys: readonly string[]; stop(): void } => {
   const keys: string[] = [];

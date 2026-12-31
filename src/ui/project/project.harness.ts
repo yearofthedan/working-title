@@ -32,6 +32,7 @@ export const comparesTheFirstChange = (): void => reported.compare(reported.ids[
 
 const mountTheProject = async (
   open: () => Promise<OpenProject>,
+  timer: FakeTimer,
   width = 1440,
   afterOpening?: (opened: OpenProject) => Promise<void>,
 ): Promise<void> => {
@@ -41,6 +42,7 @@ const mountTheProject = async (
   const opened = await open();
   await afterOpening?.(opened);
   const screen = renderProject(main, opened, {
+    timer,
     showHeading: (element) => main.before(element),
     showChanges: (changes, compare) => {
       reported = {
@@ -74,16 +76,18 @@ export const projectWith = (
   store?: Parameters<typeof seededWith>[1],
 ) => {
   const driver = vitestBrowserDriver(undefined, 'page');
+  const timer = aFakeTimer();
   const seeded = seededWith(project, store);
   const stage: Opening = {
-    fresh: () => mountTheProject(seeded.open, width),
-    reopen: () => mountTheProject(seeded.open, width),
+    fresh: () => mountTheProject(seeded.open, timer, width),
+    reopen: () => mountTheProject(seeded.open, timer, width),
   };
   return {
     stage,
     writer: projectWriterOn(driver, stage),
     sees: projectSeesOn(driver),
     store: seeded.store,
+    timer,
   };
 };
 
@@ -105,9 +109,9 @@ export const projectOverAFolder = (
   const folder = aFakeFolder(timer, undefined, undefined, holdTheCopy);
   const seeded = seededOverAFolder(project, folder.folder, timer);
   const stage: Opening = {
-    fresh: () => mountTheProject(seeded.open, width),
+    fresh: () => mountTheProject(seeded.open, timer, width),
     // shortcut: reopen waits for the reads on opening before the screen subscribes, so it covers only a change the app already holds; upgrade when a case needs those reads to finish after the screen subscribes.
-    reopen: () => mountTheProject(seeded.open, width, (opened) => opened.settled()),
+    reopen: () => mountTheProject(seeded.open, timer, width, (opened) => opened.settled()),
   };
   const driver = vitestBrowserDriver(undefined, 'page');
   return {
@@ -122,14 +126,15 @@ export const projectOverAFolder = (
 };
 
 export const projectScenarioSteps = (driver: Driver) => {
+  const timer = aFakeTimer();
   let seeded = seededWith(aProject(story()));
   const startingFrom = (project: SeededProject): Promise<void> => {
     seeded = seededWith(project);
-    return mountTheProject(seeded.open);
+    return mountTheProject(seeded.open, timer);
   };
   const opening: Opening = {
     fresh: () => startingFrom(aProject(story())),
-    reopen: () => mountTheProject(seeded.open),
+    reopen: () => mountTheProject(seeded.open, timer),
   };
   const writer = projectWriterOn(driver, opening, startingFrom);
   return projectSteps(writer, projectSeesOn(driver));

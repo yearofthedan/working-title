@@ -1,6 +1,6 @@
 import type { Locator } from 'vite-plus/test/browser';
 import type { DragPoints, Point } from '../../../../test-helpers/drivers/driver';
-import { heightOf, leftOf, topOf } from '../../test-helpers/measures';
+import { heightOf, leftOf, topOf, widthOf } from '../../test-helpers/measures';
 
 export const textHeightOf = (field: Element): number => {
   const style = getComputedStyle(field);
@@ -36,6 +36,11 @@ export const bottomOfTheTextIn = (located: Locator): number => {
   const padding = Number.parseFloat(getComputedStyle(field).paddingBottom);
   return topOf(field) + field.clientTop + field.scrollHeight - padding - field.scrollTop;
 };
+
+export const theMiddleOf = (part: Locator, within: Locator): Point => ({
+  x: leftOf(part.element()) - leftOf(within.element()) + widthOf(part.element()) / 2,
+  y: topOf(part.element()) - topOf(within.element()) + heightOf(part.element()) / 2,
+});
 
 export const pressedAndMoved = (
   pressed: Locator,

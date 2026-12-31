@@ -8,11 +8,13 @@ import {
   pressedAndMoved,
   scrollHeightOf,
   scrollTo,
+  theMiddleOf,
   textHeightOf,
   whatCoversTheTopOf,
   writerCanScroll,
 } from './test-helpers/measures';
 import { settled } from '../../../test-helpers/drivers/driver';
+import { aFakeTimer, type FakeTimer } from '../../../test-helpers/folders/fake-timer';
 import { easesOut } from '../test-helpers/frames';
 import {
   bringMovesToTheirLastMoment,
@@ -32,6 +34,7 @@ import {
   placeAFieldBesideThePanel,
   placeTheGraphBesideThePanel,
   theAppClosesThePanel,
+  theAppLeavesTheProject,
   theAppOpensThePanelAgain,
   theAppSetsAField,
   theAppShowsAChangedFile,
@@ -40,7 +43,12 @@ import {
   theFieldBesideThePanel,
   theGraphBesideThePanel,
 } from './panel.harness';
-import { keysHeardOnThePage, theFieldOutsideThePanel, thePanelOn } from './panel.page-object';
+import {
+  keysHeardOnThePage,
+  onTheNextPress,
+  theFieldOutsideThePanel,
+  thePanelOn,
+} from './panel.page-object';
 import {
   bottomOf,
   caretOf,
@@ -57,6 +65,7 @@ const writer = panelWriterOn(vitestBrowserDriver(), theBeat.name);
 const theMostLinesTheParagraphShows = 6;
 const theLeastLinesThePageShows = 8;
 const onePixelOfRounding = 1;
+const longerThanADoubleClick = 500;
 
 const theSentence = 'One-sentence summary';
 const theParagraph = 'Paragraph';
@@ -392,7 +401,8 @@ describe('the panel mounted alone', () => {
   );
 
   it('keeps the caret on the line pressed when the pointer moves a pixel before its release, in a field above the one with the focus', async () => {
-    mountThePanel(aGuidedBeatSaying('one\ntwo\nthree\nfour'));
+    const timer = aFakeTimer();
+    mountThePanel(aGuidedBeatSaying('one\ntwo\nthree\nfour'), { timer });
     await settled();
     const { panel, field, guidance } = thePanelOn('Beat 2');
     const sentence = field(theSentence);
@@ -407,6 +417,8 @@ describe('the panel mounted alone', () => {
         panel,
       ),
     );
+
+    timer.advance(longerThanADoubleClick);
 
     await expect.element(sentence).toHaveFocus();
     expect(selectedIn(sentence)).toBe('');
@@ -452,13 +464,16 @@ describe('the panel mounted alone', () => {
   });
 
   it('says what the field pressed asks for once the pointer is released outside the panel', async () => {
-    mountThePanel(aGuidedBeat);
+    const timer = aFakeTimer();
+    mountThePanel(aGuidedBeat, { timer });
     placeTheGraphBesideThePanel();
     await settled();
     const { guidance } = thePanelOn('Beat 2');
     await writer.putsTheFocusIn(thePage);
 
     await writer.dragsOutOfThePanelFrom(theSentence, theGraphBesideThePanel);
+
+    timer.advance(longerThanADoubleClick);
 
     await expect.element(guidance('Say it in a line.')).toBeVisible();
     await expect.element(guidance('Say it in a page.')).not.toBeVisible();
@@ -468,7 +483,8 @@ describe('the panel mounted alone', () => {
     const { innerWidth, innerHeight } = window;
     await theViewport(innerWidth, 800);
     try {
-      theAppShowsAChangedFile(mountThePanel(aGuidedBeat));
+      const timer = aFakeTimer();
+      theAppShowsAChangedFile(mountThePanel(aGuidedBeat, { timer }));
       await settled();
       const { panel, changedFile, guidance } = thePanelOn('Beat 2');
       await writer.putsTheFocusIn(thePage);
@@ -485,6 +501,7 @@ describe('the panel mounted alone', () => {
       );
 
       expect(selectedOnThePage()).toBe('## One-sentence summary');
+      timer.advance(longerThanADoubleClick);
       await expect.element(guidance('Say it in a page.')).not.toBeVisible();
     } finally {
       await theViewport(innerWidth, innerHeight);
@@ -638,6 +655,151 @@ describe('the panel mounted alone', () => {
 
     await expect.element(thePageField).toBeInViewport({ ratio: 1 });
     expect(bottomOfTheTextIn(thePageField)).toBeLessThanOrEqual(window.innerHeight);
+  });
+});
+
+describe('a field pressed while the focus is in another', () => {
+  const { panel: thePanel, field, guidance, label } = thePanelOn('Beat 2');
+  const theLine = guidance('Say it in a line.');
+  const thePageLine = guidance('Say it in a page.');
+  const placesOf = (): readonly number[] =>
+    [theSentence, theParagraph, thePage].map((label) => topOf(field(label).element()));
+  const twoLines = 'Maren rows out\nThe bell rings';
+  const onTheWordRows = { x: 75, y: 14 };
+
+  const withTheFocusInThePage = async (): Promise<{
+    readonly timer: FakeTimer;
+    readonly panel: Panel;
+  }> => {
+    await commands.emulateReducedMotion('reduce');
+    const timer = aFakeTimer();
+    const panel = mountThePanel(aGuidedBeatSaying(twoLines), { timer });
+    await writer.putsTheFocusIn(thePage);
+    return { timer, panel };
+  };
+
+  afterEach(async () => {
+    await commands.emulateReducedMotion('no-preference');
+  });
+
+  it.each([
+    {
+      clicks: 'double-clicked',
+      what: 'word',
+      click: () => writer.doubleClicksIn(theSentence, onTheWordRows),
+      selected: 'rows',
+    },
+    {
+      clicks: 'triple-clicked',
+      what: 'line of text',
+      click: () => writer.tripleClicksIn(theSentence, onTheWordRows),
+      selected: 'Maren rows out',
+    },
+  ])('selects the $what $clicks, and then says what the field asks for', async (one) => {
+    const { timer } = await withTheFocusInThePage();
+
+    await one.click();
+
+    await expect.element(field(theSentence)).toHaveFocus();
+    expect(selectedIn(field(theSentence)).trim()).toBe(one.selected);
+
+    timer.advance(longerThanADoubleClick);
+
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+    expect(selectedIn(field(theSentence)).trim()).toBe(one.selected);
+  });
+
+  it('keeps every field where it is until the time for a second click has passed', async () => {
+    const { timer } = await withTheFocusInThePage();
+    const places = placesOf();
+
+    await writer.clicksIn(theSentence);
+    timer.advance(longerThanADoubleClick - 1);
+
+    expect(placesOf()).toEqual(places);
+    await expect.element(theLine).not.toBeVisible();
+
+    timer.advance(1);
+
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('waits again from the release of another press, however long that press is held', async () => {
+    const { timer } = await withTheFocusInThePage();
+    const places = placesOf();
+    await writer.clicksIn(theSentence);
+    let placesWhileHeld: readonly number[] = [];
+    onTheNextPress(() => {
+      timer.advance(longerThanADoubleClick);
+      placesWhileHeld = placesOf();
+    });
+
+    await writer.clicksIn(theSentence);
+
+    expect(placesWhileHeld).toEqual(places);
+    timer.advance(longerThanADoubleClick - 1);
+    expect(placesOf()).toEqual(places);
+    timer.advance(1);
+    await expect.element(theLine).toBeVisible();
+  });
+
+  it('selects the text dragged over, and then says what the field asks for', async () => {
+    const { timer } = await withTheFocusInThePage();
+
+    await writer.dragsFromTheField(
+      theSentence,
+      pressedAndMoved(field(theSentence), { x: 9, y: 14 }, { x: 300, y: 0 }, thePanel),
+    );
+
+    expect(selectedIn(field(theSentence))).toBe('Maren rows out');
+    timer.advance(longerThanADoubleClick);
+    await expect.element(theLine).toBeVisible();
+    expect(selectedIn(field(theSentence))).toBe('Maren rows out');
+  });
+
+  it('selects the word double-clicked in the label of a field', async () => {
+    await withTheFocusInThePage();
+    await writer.putsTheFocusIn(theSentence);
+
+    await writer.doubleClicksInThePanel(theMiddleOf(label(thePage), thePanel));
+
+    expect(selectedOnThePage().trim()).toBe(thePage);
+  });
+
+  it('says what the field asks for whose label was clicked, once the time for a second click has passed', async () => {
+    const { timer } = await withTheFocusInThePage();
+    await writer.putsTheFocusIn(theSentence);
+    const places = placesOf();
+
+    await writer.clicksInThePanel(theMiddleOf(label(thePage), thePanel));
+
+    await expect.element(field(thePage)).toHaveFocus();
+    expect(placesOf()).toEqual(places);
+    timer.advance(longerThanADoubleClick);
+    await expect.element(thePageLine).toBeVisible();
+    await expect.element(theLine).not.toBeVisible();
+  });
+
+  it('says what a field asks for at once when the keyboard moves the focus to it just after a click', async () => {
+    await withTheFocusInThePage();
+    await writer.clicksIn(theParagraph);
+
+    await writer.tabsBackward();
+
+    await expect.element(field(theSentence)).toHaveFocus();
+    await expect.element(theLine).toBeVisible();
+    await expect.element(thePageLine).not.toBeVisible();
+  });
+
+  it('waits for nothing once the writer has left the project', async () => {
+    const { timer, panel } = await withTheFocusInThePage();
+    await writer.clicksIn(theSentence);
+
+    theAppLeavesTheProject(panel);
+
+    expect(timer.fire()).toBe(false);
   });
 });
 

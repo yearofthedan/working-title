@@ -1,4 +1,6 @@
 import type { OpenProject, PieceView } from '../../../application/project/project';
+import type { Timer } from '../../../application/utils/timer';
+import { aFakeTimer } from '../../../test-helpers/folders/fake-timer';
 import { renderPanel, type Panel } from './panel.dom';
 import type { ChangedFileChoice } from './changed-file/changed-file.dom';
 import { aChangedFile } from './changed-file/changed-file.harness';
@@ -33,12 +35,14 @@ export const aGuidedBeat: PieceView = {
 
 export interface PanelHooks {
   readonly elaborate?: OpenProject['elaborate'];
+  readonly timer?: Timer;
   readonly close?: () => void;
   readonly choose?: (pieceId: string, choice: ChangedFileChoice) => Promise<string | undefined>;
 }
 
 export const mountThePanel = (piece: PieceView = theBeat, hooks: PanelHooks = {}): Panel => {
   const panel = renderPanel({
+    timer: hooks.timer ?? aFakeTimer(),
     elaborate: hooks.elaborate ?? (() => Promise.resolve()),
     close: hooks.close ?? (() => undefined),
     choose: hooks.choose ?? (() => Promise.resolve(undefined)),
@@ -72,6 +76,11 @@ export const theAppSetsAField = (panel: Panel, facetId: string, text: string): v
 
 export const theAppClosesThePanel = (panel: Panel): void => {
   panel.close();
+};
+
+export const theAppLeavesTheProject = (panel: Panel): void => {
+  panel.stop();
+  panel.element.remove();
 };
 
 export const theAppShowsHelp = (panel: Panel, shown: boolean): void => {

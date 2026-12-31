@@ -1,4 +1,4 @@
-import type { Driver, DragPoints, Within } from '../../../test-helpers/drivers/driver';
+import type { Driver, DragPoints, Point, Within } from '../../../test-helpers/drivers/driver';
 import { changedFileWriterOn, type ChangedFileWriter } from './changed-file/changed-file.dsl';
 
 export interface PanelWriter extends ChangedFileWriter {
@@ -13,6 +13,11 @@ export interface PanelWriter extends ChangedFileWriter {
 
 export interface PanelWriterOn extends PanelWriter {
   scrollsToTheEnd(): Promise<void>;
+  clicksIn(label: string, at?: Point): Promise<void>;
+  doubleClicksIn(label: string, at: Point): Promise<void>;
+  tripleClicksIn(label: string, at: Point): Promise<void>;
+  clicksInThePanel(at: Point): Promise<void>;
+  doubleClicksInThePanel(at: Point): Promise<void>;
   dragsFromTheField(label: string, at: DragPoints): Promise<void>;
   dragsTheTextOf(label: string, onto: string): Promise<void>;
   dragsOutOfThePanelFrom(label: string, onto: Within): Promise<void>;
@@ -41,6 +46,11 @@ export function panelWriterOn(driver: Driver, piece?: string): PanelWriter | Pan
     ...verbsIn(driver, thePanel),
     // shortcut: wheels over the heading because Vitest's wheel hits the element's centre and a textarea there scrolls itself first, upgrade when the driver's wheel takes a position.
     scrollsToTheEnd: () => driver.scrollToTheEnd('heading', piece, thePanel),
+    clicksIn: (label, at) => driver.click('textbox', label, thePanel, at),
+    doubleClicksIn: (label, at) => driver.click('textbox', label, thePanel, at, 2),
+    tripleClicksIn: (label, at) => driver.click('textbox', label, thePanel, at, 3),
+    clicksInThePanel: (at) => driver.click('complementary', piece, undefined, at),
+    doubleClicksInThePanel: (at) => driver.click('complementary', piece, undefined, at, 2),
     dragsFromTheField: (label, at) =>
       driver.drag({ role: 'textbox', name: label, within: thePanel }, thePanel, at),
     dragsTheTextOf: async (label, onto) => {

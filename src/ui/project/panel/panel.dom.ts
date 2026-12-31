@@ -4,6 +4,7 @@ import type {
   OpenProject,
   PieceView,
 } from '../../../application/project/project';
+import type { Timer } from '../../../application/utils/timer';
 import { html } from '../../markup/lit';
 import { rootOf } from '../../markup/render-template.dom';
 import { strings } from '../../strings/strings';
@@ -17,6 +18,7 @@ import {
 import './panel.css';
 
 interface PanelHooks {
+  readonly timer: Timer;
   readonly elaborate: OpenProject['elaborate'];
   readonly close: () => void;
   readonly choose: (pieceId: string, choice: ChangedFileChoice) => Promise<string | undefined>;
@@ -30,6 +32,7 @@ export interface Panel {
   showHelp(shown: boolean): void;
   isOpenOn(pieceId: string): boolean;
   showChange(pieceId: string, change: ChangedPiece | undefined): void;
+  stop(): void;
 }
 
 const theTitleOf = (piece: PieceView): HTMLElement =>
@@ -80,17 +83,28 @@ const closeThePanelOnEsc = (element: HTMLElement, close: () => void): void => {
   });
 };
 
+const longestDoubleClick = 500;
+
 interface PanelHelp {
   drawAtOnce(): void;
   showHelp(shown: boolean): void;
+  stop(): void;
 }
 
 const helpWhereTheFocusIs = (
   element: HTMLElement,
+  timer: Timer,
   fields: () => Iterable<PanelField>,
 ): PanelHelp => {
   let helpShown = true;
+  let keyUsedLast = false;
+  let stopWaiting: (() => void) | undefined;
+  const stop = (): void => {
+    stopWaiting?.();
+    stopWaiting = undefined;
+  };
   const draw = (): void => {
+    stop();
     for (const { input, help } of fields()) {
       const ease = help.easing();
       help.describe(input, helpShown);
@@ -103,12 +117,24 @@ const helpWhereTheFocusIs = (
     for (const { help } of fields()) help.settle();
   };
   const isPressed = (): boolean => element.matches(':active');
-  const drawUnlessPressed = (): void => {
-    if (!isPressed()) draw();
+  const drawOnceNoClickCanFollow = (): void => {
+    stop();
+    stopWaiting = timer.after(longestDoubleClick, draw);
   };
-  element.addEventListener('focusin', drawUnlessPressed);
-  element.addEventListener('focusout', drawUnlessPressed);
-  element.addEventListener('pointerup', draw);
+  const onFocusMove = (): void => {
+    if (isPressed()) return;
+    if (stopWaiting === undefined || keyUsedLast) draw();
+  };
+  element.addEventListener('keydown', () => {
+    keyUsedLast = true;
+  });
+  element.addEventListener('pointerdown', () => {
+    keyUsedLast = false;
+    stop();
+  });
+  element.addEventListener('focusin', onFocusMove);
+  element.addEventListener('focusout', onFocusMove);
+  element.addEventListener('pointerup', drawOnceNoClickCanFollow);
   element.addEventListener('pointercancel', draw);
   element.addEventListener('dragend', draw);
   element.addEventListener('pointerleave', (event) => {
@@ -120,6 +146,7 @@ const helpWhereTheFocusIs = (
       helpShown = shown;
       draw();
     },
+    stop,
   };
 };
 
@@ -135,7 +162,7 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
   let blockOn: string | undefined;
 
   closeThePanelOnEsc(element, () => hooks.close());
-  const help = helpWhereTheFocusIs(element, () => fields.values());
+  const help = helpWhereTheFocusIs(element, hooks.timer, () => fields.values());
 
   const theBlock = (pieceId: string): ChangedFile => {
     const made = renderChangedFile({
@@ -192,6 +219,8 @@ export const renderPanel = (hooks: PanelHooks): Panel => {
     showHelp: (shown) => help.showHelp(shown),
 
     isOpenOn: (pieceId) => openOn === pieceId,
+
+    stop: () => help.stop(),
 
     showChange: (pieceId, change) => {
       if (openOn !== pieceId || change === undefined) return;

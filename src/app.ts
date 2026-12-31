@@ -355,6 +355,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       const changedFiles = renderChangedFiles();
       frame.showNotice('changes', changedFiles.element);
       screen = renderProject(main, opened, {
+        timer,
         enterTheCurrentPiece: entered,
         showHeading: frame.placeHeading,
         showChanges: changedFiles.show,
