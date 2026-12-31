@@ -16,7 +16,7 @@ What belongs elsewhere:
 ## Pages
 
 - [Commits and merges](commits.md): a plain imperative subject, and a push to `main` once the check passes.
-- [Components](components.md): where a component's root element comes from, who places it, what it may reach outside it, and which folder shared parts go in.
+- [Components](components.md): where a component's root element comes from, who places it and decides its size, what it may reach outside it, and which folder shared parts go in.
 - [Markup](markup.md): what an element is, what its name means to the writer hearing it, and where its words come from.
 - [Motion](motion.md): when the app may move something, how long it may take, and when nothing moves.
 - [Notifications](notifications.md): where a message about a project, its files or the app goes.

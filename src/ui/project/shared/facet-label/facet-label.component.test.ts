@@ -6,7 +6,6 @@ import {
   holdMoves,
   holdNewMovesAtTheirStart,
   moving,
-  partWay,
 } from '../../../test-helpers/staging';
 import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver';
 import { facetLabelSeesOn, facetLabelWriterOn } from './facet-label.dsl';
@@ -129,19 +128,19 @@ describe('the motion of what a facet asks for', () => {
     await expect.element(line).not.toBeVisible();
   });
 
-  it('turns back from the height it has got to', async () => {
-    const facetLabel = atRest(false);
-    facetLabel.easeTo(true);
-    await partWay();
+  it.each(changes)('turns back from the height it has got to as it is being $what', ({ shown }) => {
+    const facetLabel = atRest(!shown);
+    const height = (): number => Number.parseFloat(getComputedStyle(line.element()).height);
+    facetLabel.easeTo(shown);
     holdMoves();
-    const { height } = getComputedStyle(line.element());
-    const partWayThere = Number.parseFloat(height);
+    moving()[0]!.currentTime = 50;
+    const partWayThere = height();
     expect(partWayThere).toBeGreaterThan(1);
 
-    facetLabel.easeTo(false);
+    facetLabel.easeTo(!shown);
 
     expect(holdNewMovesAtTheirStart()).toBe(1);
-    expect(Number.parseFloat(getComputedStyle(line.element()).height)).toBeCloseTo(partWayThere, 0);
+    expect(height()).toBeCloseTo(partWayThere, 0);
   });
 
   it('lets a move run on when what it leads to is asked for again', () => {

@@ -9,6 +9,7 @@ import {
   type Evidence,
   type StepAction,
 } from '../../../test-helpers/runner/steps';
+import { facetLabelWriterOn } from '../shared/facet-label/facet-label.dsl';
 import { cardSeesOn } from './card/card.dsl';
 
 const keys: Readonly<Record<string, string>> = {
@@ -117,7 +118,7 @@ export const writerOn = (
     putsTheFocusOnTheAddButtonOf: (piece) =>
       driver.focus('button', 'Add a scene', { role: 'group', name: pieceNamed(piece) }),
     putsTheFocusInTheFacetOf: (piece, facet) =>
-      driver.focus('textbox', facet, { role: 'group', name: pieceNamed(piece) }),
+      facetLabelWriterOn(driver, { role: 'group', name: pieceNamed(piece) }).putsTheFocusIn(facet),
     clicksTheSentenceOf: (piece, at) =>
       driver.click(
         'textbox',
@@ -339,7 +340,7 @@ export const seesOn = (driver: Driver): Sees => {
       return reportingFocus({ role: 'group', name: named });
     },
     readsOnTheCard,
-    cardAsks: (piece, text) => cardSeesOn(driver, piece).asks(text),
+    cardAsks: cardSeesOn(driver).asks,
   };
 };
 

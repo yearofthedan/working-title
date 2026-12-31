@@ -14,7 +14,7 @@ Then the story's card shows no help
       - text: One-sentence summary
       - textbox "One-sentence summary"
       - button "Add a beat"
-And the footer reads "Show help"
+And the app actions read "Show help"
 - group "Actions":
   - button "Show help"
 ```

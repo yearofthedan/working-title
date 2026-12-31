@@ -19,6 +19,16 @@ describe('the graph DSL', () => {
   });
 });
 
+describe('putting the focus in a facet', () => {
+  it('reaches the field by its label, inside the piece’s card', async () => {
+    const { calls, driver, opening } = recording(storyDrawn);
+
+    await writerOn(driver, opening).putsTheFocusInTheFacetOf('beat one', 'List line');
+
+    expect(calls).toEqual(['focus textbox "List line" in group "Beat 1"']);
+  });
+});
+
 describe('what a graph step returns', () => {
   it('returns the sentence it read, in the card it read it on', async () => {
     const { driver } = recording(storyDrawn);

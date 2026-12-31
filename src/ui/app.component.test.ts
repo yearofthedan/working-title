@@ -64,7 +64,7 @@ describe('starting the app', () => {
   it('places the banner and the heading before the main, and the actions after it', async () => {
     await theAppWithoutAProject().stage.fresh();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'div']);
+    expect(thePageHolds()).toEqual(['status', 'header', 'main', 'group']);
   });
 
   it('shows the app’s title in the heading before the first screen is ready', async () => {
@@ -246,7 +246,7 @@ describe('the page drawn again', () => {
 
     await stage.reopen();
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'div']);
+    expect(thePageHolds()).toEqual(['status', 'header', 'main', 'group']);
   });
 
   it('gives the chosen folder from the path the harness holds when the page is drawn again', async () => {
@@ -900,7 +900,7 @@ describe('going back to Your projects', () => {
     await expect
       .element(yourProjects().list(theProjectsFolderName).project('The Ferryman'))
       .toBeInTheDocument();
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'div']);
+    expect(thePageHolds()).toEqual(['status', 'header', 'main', 'group']);
   });
 
   it('takes away the line about files the app couldn’t open', async () => {
@@ -949,7 +949,7 @@ describe('going back to Your projects', () => {
 
     await writer.startsAProjectTitled('Salt Road');
 
-    expect(thePageHolds()).toEqual(['div', 'header', 'main', 'aside', 'div']);
+    expect(thePageHolds()).toEqual(['status', 'header', 'main', 'aside', 'group']);
   });
 
   it('shows no line about the folder of a project left before it was drawn', async () => {

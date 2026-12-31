@@ -132,11 +132,11 @@ describe('the card mounted alone', () => {
   it('reads what the first facet on the card asks for, and refuses any other words', async () => {
     mountTheCard('current', { piece: aGuidedBeat });
 
-    expect(await sees.asks('Say it in a line.')).toEqual({
+    expect(await sees.asks('Beat 2', 'Say it in a line.')).toEqual({
       kind: 'part',
       parts: [{ role: 'paragraph', within: { role: 'group', name: 'Beat 2' } }],
     });
-    await expect(sees.asks('Say how it feels.')).rejects.toThrow(
+    await expect(sees.asks('Beat 2', 'Say how it feels.')).rejects.toThrow(
       'Beat 2\'s card reads "Say it in a line.", not "Say how it feels."',
     );
   });

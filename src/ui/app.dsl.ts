@@ -379,7 +379,7 @@ export const appSteps = (
       sees.readsOnTheCard('beat 2', 'one-sentence summary', text),
     'the writer pauses': () => staged.pauses(),
     "the story's card shows no help": () => reporting({ role: 'group', name: 'The story' }),
-    'the footer reads "{button}"': ({ button }) => reporting({ role: 'button', name: button }),
+    'the app actions read "{button}"': ({ button }) => reporting({ role: 'button', name: button }),
     'the notification reads "{text}"': ({ text }) => sees.says(text),
     'the app says "{text}"': async ({ text }) => {
       await settleTheWriting();

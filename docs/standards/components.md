@@ -1,7 +1,7 @@
 # Components
 
 **Audience:** anyone writing or placing a UI component.
-**Purpose:** where a component's root element comes from, who places it, what a component may reach outside it, and which folder shared parts go in.
+**Purpose:** where a component's root element comes from, who places it and decides its size, what a component may reach outside it, and which folder shared parts go in.
 
 - **A component builds and returns its root element from a template, and whoever creates it places it.** `rootOf` renders the template into a fragment and returns its first element; the templates and `rootOf` come from [`src/ui/toolkit/markup/`](../../src/ui/toolkit/markup/), the one place that imports lit-html. The graph builds its root and its row toolbars with `createElement`, since it draws them a row at a time. The element a component builds carries the tag and role it chose ([markup](markup.md)), the element travels with the component wherever the app places it, and its harness supplies only a place to append it ([testing](testing.md)).
 - **A component lays out what is inside it, and its parent decides where it goes and how much room it gets.** The parent's CSS sets the component's position, its outer margin and any fixed size. The component may fit its content, or change its inside to suit the room it has, for example with a container query. A tag that names a place on the page, such as `<footer>`, belongs to the parent, which may wrap the component in it.
