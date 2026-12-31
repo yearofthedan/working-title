@@ -19,6 +19,8 @@ const aWriter = (
     readonly timer?: FakeTimer;
     readonly project?: Project;
     readonly record?: (change: WriteChange) => Promise<void>;
+    readonly couldNotWrite?: () => void;
+    readonly wroteAgain?: () => void;
   } = {},
 ) => {
   let project = options.project ?? aProjectWithTwoItems();
@@ -36,6 +38,8 @@ const aWriter = (
         project = recorded(project, change.pieceId, change);
       }),
     timer,
+    couldNotWrite: options.couldNotWrite,
+    wroteAgain: options.wroteAgain,
   });
   return {
     writer,
@@ -62,6 +66,16 @@ const without = (project: Project, pieceId: string): Project => ({
   ...project,
   pieces: project.pieces.filter(({ id }) => id !== pieceId),
 });
+
+const aFolderHoldingItsWrites = (timer: FakeTimer) => {
+  const asked = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const folder = aFakeFolder(timer, () => {
+    asked.resolve();
+    return release.promise;
+  });
+  return { asked: asked.promise, release, folder };
+};
 
 describe('writing a piece as the writer types', () => {
   it('writes a piece 2 s after its last change, and not before', async () => {
@@ -297,6 +311,24 @@ describe('a write that cannot go through', () => {
     await writer.settled();
 
     expect(writer.stateOf('id-2')).toBe('failed');
+  });
+
+  it('does not try a piece again for a change made during the write that failed for good', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const { writer } = aWriter({ folder, timer });
+
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked;
+    writer.changed('id-2');
+    release.reject(new TypeError('the platform refuses that name'));
+    await writer.settled();
+    timer.advance(10000);
+    await writer.settled();
+
+    expect(writer.stateOf('id-2')).toBe('failed');
+    expect(folder.writes).toHaveLength(1);
   });
 
   it('writes nothing for a piece the project does not have', async () => {
@@ -848,6 +880,33 @@ describe('leaving the folder', () => {
     expect(folder.finished).toEqual(['id-2']);
   });
 
+  it('writes a piece added while leaving at once', async () => {
+    const { writer, folder } = aWriter();
+    writer.writeNow();
+
+    writer.changed('id-2');
+    await writer.settled();
+
+    expect(folder.writes.map(({ piece, at }) => [piece.id, at])).toEqual([['id-2', 0]]);
+  });
+
+  it('writes text typed during a write as soon as that write ends', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const { writer, project, setProject } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    writer.writeNow();
+    await asked;
+
+    setProject(elaborate(project(), 'id-2', 'title', 'typed while the write was in flight'));
+    writer.changed('id-2');
+    release.resolve();
+    await writer.settled();
+
+    expect(folder.writes.map(({ at }) => at)).toEqual([0, 0]);
+    expect(folder.files.get('item/Item 1.md')).toContain('typed while the write was in flight');
+  });
+
   it('tries a write that fails once, and settles', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer, () => {
@@ -884,6 +943,65 @@ describe('leaving the folder', () => {
 
     expect(folder.writes).toHaveLength(1);
     expect(changes).toHaveLength(recordedBefore);
+  });
+
+  it('leaves no timer waiting where it is stopped during a write with a change still owed', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const { writer } = aWriter({ folder, timer });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked;
+    writer.changed('id-2');
+
+    writer.stop();
+    release.resolve();
+    await writer.settled();
+
+    expect(timer.fire()).toBe(false);
+  });
+
+  it('does not say a write failed where it is stopped before the failure', async () => {
+    const timer = aFakeTimer();
+    const { asked, release, folder } = aFolderHoldingItsWrites(timer);
+    const couldNotWrite = vi.fn();
+    const { writer } = aWriter({ folder, timer, couldNotWrite });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await asked;
+
+    writer.stop();
+    release.reject(new Error('the disk went away'));
+    await writer.settled();
+
+    expect(couldNotWrite).not.toHaveBeenCalled();
+  });
+
+  it('does not say it wrote again where it is stopped before the retry ends', async () => {
+    const timer = aFakeTimer();
+    const retried = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    let attempts = 0;
+    const folder = aFakeFolder(timer, () => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('the disk went away');
+      retried.resolve();
+      return release.promise;
+    });
+    const wroteAgain = vi.fn();
+    const { writer } = aWriter({ folder, timer, wroteAgain });
+    writer.changed('id-2');
+    timer.advance(2000);
+    await writer.settled();
+    timer.advance(2000);
+    await retried.promise;
+
+    writer.stop();
+    release.resolve();
+    await writer.settled();
+
+    expect(folder.finished).toEqual(['id-2']);
+    expect(wroteAgain).not.toHaveBeenCalled();
   });
 
   it('starts no write it was only preparing when it is stopped', async () => {

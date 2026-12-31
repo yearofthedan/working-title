@@ -59,13 +59,13 @@ export interface FolderWriterOptions {
 }
 
 interface Watched {
-  dirty: boolean;
+  dirty?: boolean;
   since?: number;
   at?: number;
   cancel?: () => void;
-  running: boolean;
-  failed: boolean;
-  retrying: boolean;
+  running?: boolean;
+  failed?: boolean;
+  retrying?: boolean;
   failing?: boolean;
   changed?: FileContent;
   started?: Promise<void>;
@@ -93,7 +93,7 @@ const permanent = (error: unknown): boolean =>
 const watchedOf = (held: Held, pieceId: string): Watched => {
   let state = held.watched.get(pieceId);
   if (state === undefined) {
-    state = { dirty: false, running: false, failed: false, retrying: false };
+    state = {};
     held.watched.set(pieceId, state);
   }
   return state;
@@ -161,7 +161,6 @@ const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Pr
   const digest = await digestOf(pieceFileText(document));
   const fileMayHold = piece.pending ?? piece.written;
   if (digest === piece.written && fileMayHold === piece.written) return;
-  if (held.stopped) return;
   await held.record({ pieceId: piece.id, pending: digest });
   if (held.stopped) return;
   let written: string;
@@ -192,7 +191,6 @@ const readOnOpen = async (held: Held, pieceId: string, document: PieceDocument):
 
 const observe = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.running || state.failed) return;
   const found = pieceOf(held, pieceId);
   if (found === undefined) return;
   state.running = true;
@@ -223,7 +221,7 @@ const reread = async (held: Held, pieceId: string): Promise<FileContent | undefi
 
 const start = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.failed || state.running || !state.dirty) return;
+  if (state.failed || state.running) return;
   const found = pieceOf(held, pieceId);
   if (found === undefined) return;
   if (state.changed !== undefined) return;
@@ -263,7 +261,7 @@ const start = (held: Held, pieceId: string): void => {
 
 const schedule = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.failed || !state.dirty) return;
+  if (held.stopped || !state.dirty) return;
   const due = Math.min(state.at! + afterAChange, state.since! + atTheLatest);
   const wait = held.leaving && !state.retrying ? 0 : due - held.timer.now();
   if (wait > 0) {
@@ -279,7 +277,6 @@ const schedule = (held: Held, pieceId: string): void => {
 
 const changed = (held: Held, pieceId: string): void => {
   const state = watchedOf(held, pieceId);
-  if (held.stopped || state.failed) return;
   if (state.changed !== undefined && !isTheirs(held, pieceId, state.changed.digest)) {
     state.changed = undefined;
     notify(held);
