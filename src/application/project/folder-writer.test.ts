@@ -726,7 +726,7 @@ describe('a piece’s file changed outside the app', () => {
     return { ...refused, theFilesDigest };
   };
 
-  it('does not report a refused write’s file recorded as the piece’s while the app was comparing it', async () => {
+  it('does not report a change after a refused write where the file’s text was recorded as the piece’s during the comparison', async () => {
     const { writer, project, theFilesDigest } = await aRefusedWriteWhere((held, written) =>
       recorded(held, 'id-2', { written }),
     );
@@ -736,7 +736,7 @@ describe('a piece’s file changed outside the app', () => {
     expect(writer.changes()).toEqual([]);
   });
 
-  it('does not report a refused write’s file for a piece that went while the app was comparing it', async () => {
+  it('does not report a change after a refused write where the piece went during the comparison', async () => {
     const { writer, project } = await aRefusedWriteWhere((held) => without(held, 'id-2'));
 
     expect(project().pieces.map(({ id }) => id)).toEqual(['id-1', 'id-3']);
@@ -850,6 +850,37 @@ describe('a piece’s file changed outside the app', () => {
     expect(told).toBe(1);
     expect(writer.changeOf('id-2')?.text).toBe('the writer’s own text, changed');
   });
+
+  it('reads nothing again for a piece the project does not have', async () => {
+    const { writer } = aWriter();
+
+    expect(await writer.reread('a piece the project does not have')).toBeUndefined();
+  });
+
+  it('reports no change for a piece it was never told of', () => {
+    const { writer } = aWriter();
+
+    expect(writer.changeOf('a piece it was never told of')).toBeUndefined();
+  });
+
+  it('has nothing to settle after observing a piece the project does not have', async () => {
+    const whole = aProjectWithTwoItems();
+    const { writer, setProject } = aWriter({ project: without(whole, 'id-2') });
+    let settled = false;
+
+    writer.observe('id-2');
+    const settling = writer.settled().then(() => {
+      settled = true;
+    });
+    // shortcut: 20 microtask hops stand in for "let settling end", since a wait that never ends would hold the whole run; raise them if the writer's chain grows
+    for (let hop = 0; hop < 20; hop += 1) await Promise.resolve();
+    const settledAtOnce = settled;
+    setProject(whole);
+    writer.observe('id-2');
+    await settling;
+
+    expect(settledAtOnce).toBe(true);
+  });
 });
 
 describe('leaving the folder', () => {
@@ -880,7 +911,7 @@ describe('leaving the folder', () => {
     expect(folder.finished).toEqual(['id-2']);
   });
 
-  it('writes a piece added while leaving at once', async () => {
+  it('writes a piece at once where it is added while leaving', async () => {
     const { writer, folder } = aWriter();
     writer.writeNow();
 

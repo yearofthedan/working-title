@@ -87,6 +87,12 @@ describe('the facets read back from a piece’s file', () => {
     expect(facetsIn(pieceFileText(piece), piece)).toEqual([text, 'Maren does not look back.']);
   });
 
+  it('reads no facets from the file of a piece that has none', () => {
+    const piece = aPiece({ facets: [] });
+
+    expect(facetsIn(pieceFileText(piece), piece)).toEqual([]);
+  });
+
   it('reads a file whose lines end CRLF', () => {
     const piece = aPiece();
 
