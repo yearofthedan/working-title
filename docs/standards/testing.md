@@ -20,6 +20,7 @@ Most cases are unit or component tests; a journey is kept for what only the buil
 
 - **A case is tested at the lowest level that can catch it.** Everything a unit test can reach is pushed down, where it runs in milliseconds and reads in one screen. A component test is for what only the rendered page shows. A journey is the last resort: it is worth its cost only where the built app, a driver, or the browser's own storage is what could break.
 - **The file's name decides what runs it**: a `*.component.test.ts` runs in Vitest's browser project, any other test file under `src/` in node, and Playwright runs `e2e/`, which Vitest excludes.
+- **The panel's component tests run in two browsers**, both named in `vite.config.ts`: Chromium as it is, where a right press opens the menu at once, and Chromium with the menu opening on the release, as on Windows. Another file whose cases press the right button is added to the second one's `include`.
 
 ## Where test code goes
 

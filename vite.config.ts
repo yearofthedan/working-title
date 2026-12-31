@@ -112,7 +112,17 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             viewport: { width: 1280, height: 896 },
-            instances: [{ browser: 'chromium' }],
+            instances: [
+              { browser: 'chromium' },
+              {
+                browser: 'chromium',
+                name: 'a menu opens on the release, as on Windows',
+                include: ['src/ui/project/panel/panel.component.test.ts'],
+                provider: playwright({
+                  launchOptions: { args: ['--blink-settings=showContextMenuOnMouseUp=true'] },
+                }),
+              },
+            ],
             commands: {
               emulateReducedMotion: async ({ page }, motion: 'reduce' | 'no-preference') => {
                 await page.emulateMedia({ reducedMotion: motion });
