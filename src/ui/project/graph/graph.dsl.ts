@@ -1,4 +1,4 @@
-import type { AriaNode } from '../../../test-helpers/drivers/aria-tree';
+import { nodesIn, type AriaNode } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver, Opening, Point } from '../../../test-helpers/drivers/driver';
 import type { Part } from '../../../test-helpers/drivers/narrowing';
 import { aProject, beat, scene, story, type SeededProject } from '../../../test-helpers/seed/seed';
@@ -58,6 +58,7 @@ export interface Sees {
   focusIsOnTheName(piece: string): Promise<Evidence>;
   focusIsOnTheCard(): Promise<Evidence>;
   readsOnTheCard(piece: string, facet: string, text: string): Promise<Evidence>;
+  cardAsks(piece: string, text: string): Promise<Evidence>;
   isNoLongerCurrent(piece: string): Promise<Evidence>;
   isNoLongerCurrentAndHasNoFocus(piece: string): Promise<Evidence>;
 }
@@ -265,6 +266,17 @@ export const seesOn = (driver: Driver): Sees => {
     });
   };
 
+  const cardAsks = async (piece: string, text: string): Promise<Evidence> => {
+    const card = nodesIn(await driver.tree()).find(
+      ({ role, name }) => role === 'group' && name === piece,
+    );
+    const read = card?.children.find(({ role }) => role === 'paragraph')?.text ?? '';
+    if (read !== text) {
+      throw new Error(`${piece}'s card reads ${JSON.stringify(read)}, not ${JSON.stringify(text)}`);
+    }
+    return reporting({ role: 'paragraph', within: { role: 'group', name: piece } });
+  };
+
   const partsOfTheCurrent = async (piece: string, around: Around = {}): Promise<Part[]> => {
     const pieces = await drawn(driver);
     const current = theCurrent(pieces, piece);
@@ -337,6 +349,7 @@ export const seesOn = (driver: Driver): Sees => {
       return reportingFocus({ role: 'group', name: named });
     },
     readsOnTheCard,
+    cardAsks,
   };
 };
 
@@ -346,8 +359,7 @@ const aBeatWithTwoScenes = story(beat(scene(), scene()));
 export const graphSteps = (writer: Writer, sees: Sees): Record<string, StepAction> => ({
   'a new project': () => writer.opensANewProject(),
   'the writer opens the app': () => writer.opensANewProject(),
-  'the story\'s card reads "{text}"': () =>
-    reporting({ role: 'paragraph', within: { role: 'group', name: 'The story' } }),
+  'the story\'s card reads "{text}"': ({ text }) => sees.cardAsks('The story', text),
   'the story is on screen': () => writer.startsFrom(aProject(story())),
   '{piece} is in focus': ({ piece }) => sees.focusIsOn(piece),
   'the writer types "{text}" as {piece}\'s {facet}': ({ text, piece, facet }) =>

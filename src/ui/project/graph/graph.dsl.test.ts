@@ -53,6 +53,38 @@ describe('what a graph step returns', () => {
     );
   });
 
+  const theStoryAsking = [
+    '- main:',
+    '  - group "The story":',
+    '    - paragraph: Your whole story in one line.',
+    '  - group "Beat 1":',
+    '    - paragraph: What changes in this beat.',
+  ];
+
+  const theStorysCardReads = (text: string) => {
+    const driver = driverIn(theStoryAsking);
+    const { opening } = recording(theStoryAsking);
+    return graphSteps(writerOn(driver, opening), seesOn(driver))[
+      'the story\'s card reads "{text}"'
+    ]!({ text });
+  };
+
+  it('returns what the story’s card asks for, where it read it', async () => {
+    expect(await theStorysCardReads('Your whole story in one line.')).toEqual({
+      kind: 'part',
+      parts: [{ role: 'paragraph', within: { role: 'group', name: 'The story' } }],
+    });
+  });
+
+  it.each(['Your whole story', 'What changes in this beat.'])(
+    'refuses "%s" where the story’s card reads something else',
+    async (text) => {
+      await expect(theStorysCardReads(text)).rejects.toThrow(
+        `The story's card reads "Your whole story in one line.", not "${text}"`,
+      );
+    },
+  );
+
   it('returns the part that holds focus, telling the runner to mark it', async () => {
     const { driver } = recording(storyDrawn);
     const sees = seesOn({ ...driver, focusIs: async () => true });
