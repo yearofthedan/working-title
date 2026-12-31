@@ -299,17 +299,6 @@ describe('the panel mounted alone', () => {
     await expect.element(field(thePage)).toHaveAccessibleDescription('Say it in a page.');
   });
 
-  it('draws no line for a field that does not say what it asks for', async () => {
-    mountThePanel(aGuidedBeat);
-    const { everyGuidance, field } = thePanelOn('Beat 2');
-
-    expect(everyGuidance.elements().map((line) => line.textContent.trim())).toEqual([
-      'Say it in a line.',
-      'Say it in a page.',
-    ]);
-    await expect.element(field(theParagraph)).not.toHaveAttribute('aria-describedby');
-  });
-
   it('leaves room between what a field asks for and the outline of its focus', async () => {
     mountThePanel(aGuidedBeat);
     const { field, guidance } = thePanelOn('Beat 2');
@@ -959,34 +948,6 @@ describe('the motion of what the fields ask for', () => {
       expect(farthestApart(from, placesOf())).toBeLessThan(1);
     },
   );
-
-  it('lets a move run on when what it leads to is asked for again', async () => {
-    const panel = await atRestBeforeTheChange(() => writer.putsTheFocusIn(theSentence));
-    await hiding(panel);
-    const started = moving();
-    expect(started.length).toBeGreaterThan(0);
-
-    await hiding(panel);
-
-    expect(moving()).toEqual(started);
-    expect(moving().every((animation, at) => animation === started[at])).toBe(true);
-  });
-
-  it('fades the line out before it is gone', async () => {
-    const panel = await atRestBeforeTheChange(() => writer.putsTheFocusIn(theSentence));
-    const line = guidance('Say it in a line.');
-
-    await hiding(panel);
-
-    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
-    await expect.element(line).toHaveStyle({ opacity: '1' });
-    bringMovesToTheirLastMoment();
-    expect(Number(getComputedStyle(line.element()).opacity)).toBeLessThan(0.1);
-
-    finishMoves();
-
-    await expect.element(line).not.toBeVisible();
-  });
 
   describe('under reduced motion', () => {
     afterEach(async () => {

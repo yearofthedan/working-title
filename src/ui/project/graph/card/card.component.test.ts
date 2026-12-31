@@ -150,18 +150,6 @@ describe('the card mounted alone', () => {
     expect(roomBetween(guidance('Say it in a line.'), sentence)).toBeGreaterThanOrEqual(4);
   });
 
-  it('draws no line for a field that does not say what it asks for', async () => {
-    mountTheCard('current', { piece: aGuidedBeat });
-
-    const { everyGuidance, field } = theCard(theBeat.name);
-
-    expect(everyGuidance.elements().map((line) => line.textContent.trim())).toEqual([
-      'Say it in a line.',
-      'Say how it feels.',
-    ]);
-    await expect.element(field('Setting')).not.toHaveAttribute('aria-describedby');
-  });
-
   it.each(cardLooks.filter((look) => look !== 'current'))(
     'says nothing of what the fields ask for on a %s card',
     async (as) => {

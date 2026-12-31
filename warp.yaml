@@ -214,7 +214,7 @@ archetypes:
       provides: { helpersAbove: [helpers, above] }
       exposes: [dsl, tests, helpers, subcomponent]
       modules:
-        dsl: { files: '*.dsl.ts', dependencies: [testHelpers, subcomponent.dsl] }
+        dsl: { files: '*.dsl.ts', dependencies: [testHelpers, subcomponent.dsl, toolkit] }
         tests:
           files: ['*.test.ts', '*.harness.ts', '*.page-object.ts']
           of: [self]

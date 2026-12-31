@@ -1,9 +1,9 @@
 import type { Driver, DragPoints, Point, Within } from '../../../test-helpers/drivers/driver';
+import { facetLabelWriterOn, type FacetLabelWriter } from '../shared/facet-label/facet-label.dsl';
 import { changedFileWriterOn, type ChangedFileWriter } from './changed-file/changed-file.dsl';
 
-export interface PanelWriter extends ChangedFileWriter {
+export interface PanelWriter extends ChangedFileWriter, FacetLabelWriter {
   closesThePanel(): Promise<void>;
-  putsTheFocusIn(label: string): Promise<void>;
   putsTheFocusOnClose(): Promise<void>;
   presses(key: string): Promise<void>;
   tabsForward(): Promise<void>;
@@ -27,8 +27,8 @@ export interface PanelWriterOn extends PanelWriter {
 
 const verbsIn = (driver: Driver, thePanel?: Within): PanelWriter => ({
   ...changedFileWriterOn(driver),
+  ...facetLabelWriterOn(driver, thePanel),
   closesThePanel: () => driver.click('button', 'Close', thePanel),
-  putsTheFocusIn: (label) => driver.focus('textbox', label, thePanel),
   putsTheFocusOnClose: () => driver.focus('button', 'Close', thePanel),
   presses: (key) => driver.press(key === 'Esc' ? 'Escape' : key),
   tabsForward: () => driver.press('Tab'),

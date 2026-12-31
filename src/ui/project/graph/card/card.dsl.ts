@@ -5,6 +5,7 @@ import {
   type Evidence,
   type StepAction,
 } from '../../../../test-helpers/runner/steps';
+import { facetLabelWriterOn } from '../../shared/facet-label/facet-label.dsl';
 
 const beat = 'Beat 2';
 const theCard: Within = { role: 'group', name: beat };
@@ -38,7 +39,7 @@ export const cardWriterOn = (
   opensTheCard: stage,
   showsTheCard: stageUnfocused,
   clicksTheCard: () => driver.click('heading', beat, theCard),
-  putsTheFocusInTheSummary: () => driver.focus('textbox', summary, theCard),
+  putsTheFocusInTheSummary: () => facetLabelWriterOn(driver, theCard).putsTheFocusIn(summary),
   putsTheFocusOnTheAction: () => driver.focus('button', action, theCard),
   putsTheFocusOnOpenBeside: () => driver.focus('button', openBeside, theCard),
   presses: (key) => driver.press(key === 'Esc' ? 'Escape' : key),

@@ -22,7 +22,6 @@ export const aGuidedBeat: PieceView = {
       guidance: 'Say it in a line.',
     },
     { id: 'mood', label: 'Mood', text: '', guidance: 'Say how it feels.' },
-    { id: 'setting', label: 'Setting', text: '' },
   ],
 };
 

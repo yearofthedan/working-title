@@ -1,38 +1,42 @@
 import * as browser from 'vite-plus/test/browser';
 import type { Locator } from 'vite-plus/test/browser';
+import { partsOfTheFacetLabels } from '../../shared/facet-label/facet-label.page-object';
 
 export const inThePage = (elements: readonly (HTMLElement | SVGElement)[]): HTMLElement[] =>
   elements.filter((element) => element instanceof HTMLElement);
 
-export const partsOf = (card: Locator) => ({
-  card,
-  // shortcut: the card's body has no role or name, so it is found by class, until the card marks its facets as a named region.
-  facet: card.getByElement('.facet'),
-  shown: (sentence: string): Locator => card.getByText(sentence, { exact: true }),
-  label: card.getByText('One-sentence summary', { exact: true }).first(),
-  keys: card.getByRole('paragraph', { includeHidden: true }).last(),
-  guidance: (line: string): Locator => card.getByText(line, { exact: true }),
-  everyGuidance: card.getByElement('.help'),
-  field: (label: string): Locator => card.getByLabelText(label, { exact: true }),
-  heading: card.getByRole('heading', { includeHidden: true }),
-  headingAt: (level: number): Locator => card.getByRole('heading', { level, includeHidden: true }),
-  nameButton: card.getByRole('button', { includeHidden: true }).first(),
-  buttons: card.getByRole('button', { includeHidden: true }),
-  sentence: card.getByLabelText('One-sentence summary', { exact: true }),
-  fields: card.getByRole('textbox', { includeHidden: true }),
-  actions: {
-    addAScene: card.getByRole('button', {
-      name: 'Add a scene',
-      exact: true,
-      includeHidden: true,
-    }),
-    openBeside: card.getByRole('button', {
-      name: 'Open beside',
-      exact: true,
-      includeHidden: true,
-    }),
-  },
-});
+export const partsOf = (card: Locator) => {
+  const { label, field, guidance } = partsOfTheFacetLabels(card);
+  return {
+    card,
+    // shortcut: the card's body has no role or name, so it is found by class, until the card marks its facets as a named region.
+    facet: card.getByElement('.facet'),
+    shown: (sentence: string): Locator => card.getByText(sentence, { exact: true }),
+    label: label('One-sentence summary').first(),
+    keys: card.getByRole('paragraph', { includeHidden: true }).last(),
+    guidance,
+    field,
+    heading: card.getByRole('heading', { includeHidden: true }),
+    headingAt: (level: number): Locator =>
+      card.getByRole('heading', { level, includeHidden: true }),
+    nameButton: card.getByRole('button', { includeHidden: true }).first(),
+    buttons: card.getByRole('button', { includeHidden: true }),
+    sentence: field('One-sentence summary'),
+    fields: card.getByRole('textbox', { includeHidden: true }),
+    actions: {
+      addAScene: card.getByRole('button', {
+        name: 'Add a scene',
+        exact: true,
+        includeHidden: true,
+      }),
+      openBeside: card.getByRole('button', {
+        name: 'Open beside',
+        exact: true,
+        includeHidden: true,
+      }),
+    },
+  };
+};
 
 export const theCard = (name: string) =>
   partsOf(browser.page.getByRole('group', { name, exact: true, includeHidden: true }));
