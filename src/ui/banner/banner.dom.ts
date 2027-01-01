@@ -3,6 +3,7 @@ import { rootOf } from '../toolkit/markup/render-template.dom';
 import './banner.css';
 
 const mostUrgentFirst = [
+  'openElsewhere',
   'missingFolder',
   'notConnected',
   'changes',

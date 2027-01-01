@@ -23,7 +23,14 @@ describe('the banner', () => {
 
   it('holds only the most urgent notice, in order as each one is withdrawn', async () => {
     const banner = mountTheBanner();
-    const inOrder = ['missingFolder', 'notConnected', 'changes', 'leftOut', 'newVersion'] as const;
+    const inOrder = [
+      'openElsewhere',
+      'missingFolder',
+      'notConnected',
+      'changes',
+      'leftOut',
+      'newVersion',
+    ] as const;
     for (const notice of inOrder.toReversed()) banner.show(notice, aNoticeSaying(notice).element);
 
     for (const [at, notice] of inOrder.entries()) {

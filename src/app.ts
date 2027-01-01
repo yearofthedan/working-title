@@ -32,6 +32,7 @@ import { renderBanner, type Notice } from './ui/banner/banner.dom';
 import { renderChangedFiles } from './ui/changed-files/changed-files.dom';
 import { renderFolderConnection } from './ui/folder-connection/folder-connection.dom';
 import { renderMissingFolder } from './ui/missing-folder/missing-folder.dom';
+import { renderOpenElsewhere } from './ui/open-elsewhere/open-elsewhere.dom';
 import { renderNotification, type NewVersion } from './ui/notification/notification.dom';
 import { renderOpenedFromTheFolder } from './ui/opened-from-the-folder/opened-from-the-folder.dom';
 import { renderProject, type ProjectScreen } from './ui/project/project.dom';
@@ -181,6 +182,31 @@ interface Frame {
   readonly clearProjectNotices: () => void;
   readonly remove: () => void;
 }
+
+const watchingForTheTake = (
+  screen: ProjectScreen,
+  opened: OpenProject,
+  onScreen: () => boolean,
+  forget: () => void,
+  frame: Frame,
+  reopen: () => Promise<void>,
+): void => {
+  void opened.taken.then(() => {
+    if (!onScreen()) return;
+    screen.drop();
+    forget();
+    frame.clearProjectNotices();
+    const notice = renderOpenElsewhere({
+      title: screen.title(),
+      useItHere: () => {
+        frame.showNotice('openElsewhere', undefined);
+        void reopen();
+      },
+    });
+    frame.showNotice('openElsewhere', notice.element);
+    notice.focus();
+  });
+};
 
 const frameAround = (
   main: HTMLElement,
@@ -383,6 +409,16 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
         (work) => {
           connecting = work;
         },
+      );
+      watchingForTheTake(
+        screen,
+        opened,
+        () => app === screen,
+        () => {
+          app = undefined;
+        },
+        frame,
+        () => openWhatTheWindowShowed(),
       );
       await screen.drawn;
     });

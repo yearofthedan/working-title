@@ -44,6 +44,7 @@ import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { theMissingFolder } from './missing-folder/missing-folder.page-object';
+import { theOpenElsewhere } from './open-elsewhere/open-elsewhere.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { easesOut } from './project/test-helpers/frames';
 import { theViewport } from './project/test-helpers/staging';
@@ -1180,6 +1181,123 @@ describe('going back to Your projects', () => {
       { title: 'The Ferryman', name: 'The Ferryman' },
       { title: 'The Ferryman', name: 'The Ferryman 2' },
     ]);
+  });
+});
+
+describe('a project another window takes', () => {
+  const aProjectsFolderTheBrowserAsksAbout = async () => {
+    const projects = await theFolderAt([theProjectsFolderName]);
+    Object.defineProperty(projects, 'queryPermission', { value: async () => 'prompt' });
+    const handles = aHandleStore();
+    await handles.put(projects);
+    return handles;
+  };
+
+  const aWindowWhoseProjectIsTakenElsewhere = async (handles?: Parameters<typeof pageWith>[3]) => {
+    const taken = Promise.withResolvers<void>();
+    const base = inMemory();
+    let asked = 0;
+    const store = {
+      ...base,
+      claim: async () => {
+        asked += 1;
+        return { taken: asked === 1 ? taken.promise : new Promise<void>(() => undefined) };
+      },
+    };
+    const project = { ...aProject(story(beat())), title: 'The Ferryman', folder: 'The Ferryman' };
+    await store.save(project);
+    await store.show('The Ferryman');
+    const { stage, writer, sees } = pageWith(project, 1440, store, handles);
+    await stage.fresh();
+    return { taken, stage, writer, sees, store };
+  };
+
+  it('says the project is open in another window, puts the graph away, and leaves the keys to its button', async () => {
+    const { taken, writer } = await aWindowWhoseProjectIsTakenElsewhere();
+    await writer.clicks('Beat 1');
+    await expect.element(theCard('Beat 1').card).toBeCurrent();
+
+    taken.resolve();
+
+    await expect
+      .element(theBanner().notice('The Ferryman is open in another window.'))
+      .toBeVisible();
+    await expect.element(theOpenElsewhere().useItHere).toHaveFocus();
+    await expect.element(theHeading().path).not.toBeInTheDocument();
+    await expect.element(theHeading().heading).toHaveTextContent('The Ferryman');
+
+    await writer.presses('ArrowRight');
+
+    await expect.element(theOpenElsewhere().useItHere).toHaveFocus();
+    await expect.element(theCard('Beat 1').card).not.toBeInTheDocument();
+  });
+
+  it('takes away the line about the folder', async () => {
+    const { taken } = await aWindowWhoseProjectIsTakenElsewhere(
+      await aProjectsFolderTheBrowserAsksAbout(),
+    );
+    await expect.element(theFolderConnection().line).toBeInTheDocument();
+
+    taken.resolve();
+
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+  });
+
+  it('leaves out a line about the folder that arrives after the take', async () => {
+    const taken = Promise.withResolvers<void>();
+    const base = inMemory();
+    const store = {
+      ...base,
+      claim: async () => ({ taken: taken.promise }),
+      copyOf: async (folder: string) => {
+        taken.resolve();
+        return await base.copyOf(folder);
+      },
+    };
+    const handles = await aProjectsFolderTheBrowserAsksAbout();
+    const project = { ...aProject(story(beat())), title: 'The Ferryman', folder: 'The Ferryman' };
+    await store.save(project);
+    await store.show('The Ferryman');
+
+    await pageWith(project, 1440, store, handles).stage.fresh();
+
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
+  });
+
+  it('takes the writer to Your projects from the message', async () => {
+    const { taken, writer } = await aWindowWhoseProjectIsTakenElsewhere();
+    taken.resolve();
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+
+    await writer.goesBackToYourProjects();
+
+    await expect.element(theBrowsersProjects().screen).toBeInTheDocument();
+  });
+
+  it('changes nothing when the window has already left the project for Your projects', async () => {
+    const { taken, writer } = await aWindowWhoseProjectIsTakenElsewhere();
+    await writer.goesBackToYourProjects();
+    await expect.element(theBrowsersProjects().screen).toBeInTheDocument();
+
+    taken.resolve();
+
+    await expect.element(theBrowsersProjects().screen).toBeInTheDocument();
+    await expect.element(theOpenElsewhere().notice).not.toBeInTheDocument();
+  });
+
+  it('changes nothing when the window has opened another project since', async () => {
+    const { taken, writer, store } = await aWindowWhoseProjectIsTakenElsewhere();
+    await store.save({ ...aProject(story(beat())), title: 'Salt Road', folder: 'Salt Road' });
+    await writer.goesBackToYourProjects();
+    await writer.opensTheProject('Salt Road');
+    await expect.element(theHeading().heading).toHaveTextContent('Salt Road');
+
+    taken.resolve();
+
+    await expect.element(theHeading().heading).toHaveTextContent('Salt Road');
+    await expect.element(theOpenElsewhere().notice).not.toBeInTheDocument();
   });
 });
 

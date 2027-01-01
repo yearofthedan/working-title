@@ -264,14 +264,22 @@ export const theAppWaitingForANewVersion = (
   store = inMemory(),
 ): Promise<void> => theAppWithoutAProject({ newVersion, store }).stage.fresh();
 
-export const pageWith = (project: SeededProject, width = 1440, store = inMemory()) => {
+export const pageWith = (
+  project: SeededProject,
+  width = 1440,
+  store = inMemory(),
+  handles?: Staging['handles'],
+) => {
   const driver = vitestBrowserDriver(undefined, 'page');
   const stage: Opening = {
     fresh: async () => {
       if ((await store.load()) === undefined) {
         await store.save(project);
       }
-      await stagingTheAppAt(theFolderThePickerGives, width, { store });
+      await stagingTheAppAt(theFolderThePickerGives, width, {
+        store,
+        ...(handles === undefined ? {} : { handles }),
+      });
     },
     reopen: () =>
       reopenTheApp(aPickerGivingWhatIsStaged(theFolderThePickerGives), onADrivenClock({})),

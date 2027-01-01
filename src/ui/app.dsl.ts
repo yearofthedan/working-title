@@ -26,6 +26,10 @@ import {
   type MissingFolderWriter,
 } from './missing-folder/missing-folder.dsl';
 import {
+  openElsewhereWriterOn,
+  type OpenElsewhereWriter,
+} from './open-elsewhere/open-elsewhere.dsl';
+import {
   folderConnectionWriterOn,
   type FolderConnectionWriter,
 } from './folder-connection/folder-connection.dsl';
@@ -50,6 +54,7 @@ export interface AppWriter
     YourProjectsWriter,
     FolderConnectionWriter,
     MissingFolderWriter,
+    OpenElsewhereWriter,
     ChangedFilesWriter,
     AppActionsWriter {}
 
@@ -144,6 +149,7 @@ export const appWriterOn = (
   ...yourProjectsWriterOn(driver),
   ...folderConnectionWriterOn(driver),
   ...missingFolderWriterOn(driver),
+  ...openElsewhereWriterOn(driver),
   ...changedFilesWriterOn(driver),
   ...appActionsWriterOn(driver),
 });
@@ -243,25 +249,31 @@ export const appSeesOn = (driver: Driver): AppSees => ({
   theFileThatAlreadyReads: theOneFileReading,
 });
 
+const theChoicesFor = (writer: AppWriter): Readonly<Record<string, () => Promise<void>>> => ({
+  Compare: () => writer.compares(),
+  Retry: () => writer.retriesTheFolder(),
+  'Keep mine': () => writer.choosesToKeepMine(),
+  'Use the file’s': () => writer.choosesToUseTheFile(),
+  'Use it here': () => writer.usesItHere(),
+  'Hide help': () => writer.hidesHelp(),
+});
+
+const theChoiceNamed = async (writer: AppWriter, choice: string): Promise<void> => {
+  const said = theChoicesFor(writer)[choice];
+  if (said === undefined) {
+    throw new Error(`nothing the writer can choose is called ${JSON.stringify(choice)}`);
+  }
+  await said();
+};
+
 export const appSteps = (
   writer: AppWriter,
   sees: AppSees,
   staged: Staged = nothingStaged,
 ): Record<string, StepAction> => {
-  const theWordsForTheButtons: Readonly<Record<string, () => Promise<void>>> = {
-    Compare: () => writer.compares(),
-    Retry: () => writer.retriesTheFolder(),
-    'Keep mine': () => writer.choosesToKeepMine(),
-    'Use the file’s': () => writer.choosesToUseTheFile(),
-    'Hide help': () => writer.hidesHelp(),
-  };
   const choosing = async (choice: string): Promise<void> => {
-    const said = theWordsForTheButtons[choice];
-    if (said === undefined) {
-      throw new Error(`nothing the writer can choose is called ${JSON.stringify(choice)}`);
-    }
     await settleTheWriting();
-    await said();
+    await theChoiceNamed(writer, choice);
     await settleTheWriting();
   };
   const aFileChangedOutsideTheApp = async (text: string): Promise<void> =>

@@ -58,6 +58,8 @@ test('reloading from the notification leaves another open tab on the version it 
   await writer.opensANewProject();
   await waitForTheFirstVersionToControl(page);
   await writer.reloads();
+  await writer.goesBackToYourProjects();
+  await expect(writer.theHeading).toHaveText('Your projects');
   const other = await context.newPage();
   await other.goto('/');
   await expect

@@ -128,6 +128,11 @@ export const en = {
     retry: 'Retry',
   },
 
+  openElsewhere: {
+    notice: (title: string) => `${title} is open in another window.`,
+    useItHere: 'Use it here',
+  },
+
   changedFile: {
     several: (count: number) => `${count} files in your folder have changed.`,
     heading: (piece: string) => `${piece}’s file in your folder has changed.`,

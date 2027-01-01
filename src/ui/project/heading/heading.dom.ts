@@ -8,6 +8,7 @@ export interface Heading {
   readonly element: HTMLElement;
   setTitle(title: string): void;
   showPath(path: readonly PieceView[], onGoTo: (pieceId: string) => void): void;
+  clearPath(): void;
 }
 
 export const renderHeading = (leave: () => void): Heading => {
@@ -54,6 +55,10 @@ export const renderHeading = (leave: () => void): Heading => {
         list.append(item);
       }
       nav.replaceChildren(list);
+    },
+
+    clearPath: () => {
+      element.querySelector('nav')?.remove();
     },
   };
 };

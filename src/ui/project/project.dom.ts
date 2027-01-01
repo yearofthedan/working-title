@@ -18,8 +18,10 @@ export interface ProjectHooks {
 
 export interface ProjectScreen {
   readonly drawn: Promise<void>;
+  readonly title: () => string;
   keys(event: KeyboardEvent): void;
   showHelp(shown: boolean): void;
+  drop(): void;
   stop(): void;
   settled(): Promise<void>;
 }
@@ -89,7 +91,8 @@ export const renderProject = (
   hooks: ProjectHooks,
 ): ProjectScreen => {
   const heading = renderHeading(() => hooks.leave());
-  heading.setTitle(project.title === '' ? strings.project.untitledTitle : project.title);
+  const title = project.title === '' ? strings.project.untitledTitle : project.title;
+  heading.setTitle(title);
   hooks.showHeading(heading.element);
 
   let held = project;
@@ -175,20 +178,29 @@ export const renderProject = (
     graph.keys(event);
   };
 
+  const stopTheScreen = (): void => {
+    stopTheChanges();
+    graph.stop();
+    panel.stop();
+    graph.element.remove();
+    panel.element.remove();
+  };
+
   return {
     drawn: drawing(),
+    title: () => title,
     keys,
     showHelp: (shown) => {
       graph.showHelp(shown);
       panel.showHelp(shown);
     },
     settled: () => settleTheScreen(() => held.settled(), waiting),
+    drop: () => {
+      stopTheScreen();
+      heading.clearPath();
+    },
     stop: () => {
-      stopTheChanges();
-      graph.stop();
-      panel.stop();
-      graph.element.remove();
-      panel.element.remove();
+      stopTheScreen();
       heading.element.remove();
     },
   };
