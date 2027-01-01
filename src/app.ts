@@ -227,7 +227,13 @@ const frameAround = (
     },
     showNotice: (notice, content) => banner.show(notice, content),
     clearProjectNotices: () => {
-      for (const notice of ['missingFolder', 'notConnected', 'changes', 'leftOut'] as const) {
+      for (const notice of [
+        'openElsewhere',
+        'missingFolder',
+        'notConnected',
+        'changes',
+        'leftOut',
+      ] as const) {
         banner.show(notice, undefined);
       }
     },
@@ -418,7 +424,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
           app = undefined;
         },
         frame,
-        () => openWhatTheWindowShowed(),
+        () => openWhatTheWindowShowed(true),
       );
       await screen.drawn;
     });
@@ -497,7 +503,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     await showYourProjects(kept);
   };
 
-  const openWhatTheWindowShowed = async (): Promise<void> => {
+  const openWhatTheWindowShowed = async (entered = false): Promise<void> => {
     const opening = await openTheStoredProject(store, handles, timer, (where, of) =>
       notFound(where, of),
     );
@@ -505,7 +511,7 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
       await showYourProjects(await theProjectsFolderKept());
       return;
     }
-    const screen = await showTheProject(opening.opened);
+    const screen = await showTheProject(opening.opened, entered);
     await showTheFolderNoticesOn(screen, {
       opened: opening.opened,
       folderNotices: async () => opening.under,

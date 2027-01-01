@@ -1212,7 +1212,7 @@ describe('a project another window takes', () => {
     return { taken, stage, writer, sees, store };
   };
 
-  it('says the project is open in another window, puts the graph away, and leaves the keys to its button', async () => {
+  it('says the project is open in another window, removes the graph, and keeps focus on the notice’s button', async () => {
     const { taken, writer } = await aWindowWhoseProjectIsTakenElsewhere();
     await writer.clicks('Beat 1');
     await expect.element(theCard('Beat 1').card).toBeCurrent();
@@ -1274,6 +1274,100 @@ describe('a project another window takes', () => {
     await writer.goesBackToYourProjects();
 
     await expect.element(theBrowsersProjects().screen).toBeInTheDocument();
+  });
+
+  it('takes the message away on Your projects, and leaves it away on opening another project', async () => {
+    const { taken, writer, store } = await aWindowWhoseProjectIsTakenElsewhere();
+    await store.save({ ...aProject(story(beat())), title: 'Salt Road', folder: 'Salt Road' });
+    taken.resolve();
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+
+    await writer.goesBackToYourProjects();
+
+    await expect.element(theBrowsersProjects().screen).toBeInTheDocument();
+    await expect.element(theOpenElsewhere().notice).not.toBeInTheDocument();
+
+    await writer.opensTheProject('Salt Road');
+
+    await expect.element(theHeading().heading).toHaveTextContent('Salt Road');
+    await expect.element(theOpenElsewhere().notice).not.toBeInTheDocument();
+  });
+
+  it('puts the cursor in the project when the writer uses it here', async () => {
+    const { taken, writer } = await aWindowWhoseProjectIsTakenElsewhere();
+    taken.resolve();
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+
+    await writer.usesItHere();
+
+    await expect.element(theCard('The story').field('One-sentence summary')).toHaveFocus();
+  });
+
+  it('leaves out the missing-folder message when the writer uses the project here after the folder is back', async () => {
+    const taken = Promise.withResolvers<void>();
+    const base = inMemory();
+    let asked = 0;
+    const store = {
+      ...base,
+      claim: async () => {
+        asked += 1;
+        return { taken: asked === 1 ? taken.promise : new Promise<void>(() => undefined) };
+      },
+    };
+    const projects = await theFolderAt([theProjectsFolderName]);
+    Object.defineProperty(projects, 'queryPermission', { value: async () => 'granted' });
+    const handles = aHandleStore();
+    await handles.put(projects);
+    const project = { ...aProject(story(beat())), title: 'The Ferryman', folder: 'The Ferryman' };
+    await store.save(project);
+    await store.show('The Ferryman');
+
+    const { stage, writer } = pageWith(project, 1440, store, handles);
+    await stage.fresh();
+    await expect.element(theMissingFolder().notice).toBeVisible();
+
+    taken.resolve();
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+
+    await aFolderHoldingProjects(theProjectsFolderName, ['The Ferryman']);
+    await writer.usesItHere();
+
+    await expect.element(theOpenElsewhere().notice).not.toBeInTheDocument();
+    await expect.element(theMissingFolder().notice).not.toBeInTheDocument();
+  });
+
+  it('keeps the folder line out while the project comes back after the writer uses it here', async () => {
+    const taken = Promise.withResolvers<void>();
+    const base = inMemory();
+    let asked = 0;
+    let holdingTheOpen = false;
+    const theOpenThatWaits = new Promise<undefined>(() => undefined);
+    const store = {
+      ...base,
+      claim: async () => {
+        asked += 1;
+        return { taken: asked === 1 ? taken.promise : new Promise<void>(() => undefined) };
+      },
+      copyOf: async (folder: string) => {
+        taken.resolve();
+        return await base.copyOf(folder);
+      },
+      load: async () => (holdingTheOpen ? await theOpenThatWaits : await base.load()),
+    };
+    const handles = await aProjectsFolderTheBrowserAsksAbout();
+    const project = { ...aProject(story(beat())), title: 'The Ferryman', folder: 'The Ferryman' };
+    await store.save(project);
+    await store.show('The Ferryman');
+
+    const { stage, writer } = pageWith(project, 1440, store, handles);
+    await stage.fresh();
+    await expect.element(theOpenElsewhere().notice).toBeVisible();
+
+    holdingTheOpen = true;
+    await writer.usesItHere();
+
+    await expect.element(theOpenElsewhere().notice).not.toBeInTheDocument();
+    await expect.element(theFolderConnection().line).not.toBeInTheDocument();
   });
 
   it('changes nothing when the window has already left the project for Your projects', async () => {
