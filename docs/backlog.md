@@ -3,7 +3,7 @@
 **Audience:** the builder, and any agent adding or taking an entry.
 **Purpose:** the work found and not yet done, one entry each, so that picking it up needs no ticket.
 
-An entry is added only when the builder says yes to it. [The agents' guide](../AGENTS.md#work-you-find-along-the-way) says how to propose one and what each level means. Leave the design to whoever takes the entry. Whoever does an entry deletes it in the commit that does it; git history keeps what was removed.
+[The agents' guide](../AGENTS.md#work-you-find-along-the-way) says how to propose an entry and what each level means. Leave the design to whoever takes the entry. Whoever does an entry deletes it in the commit that does it; git history keeps what was removed.
 
 Each entry is a bold title, a tag, its level where the builder has agreed one, and the detail. A bug's title says what was observed; a feature's or a change's says what should happen, and its detail says what happens today:
 
