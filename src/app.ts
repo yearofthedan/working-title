@@ -455,20 +455,23 @@ export const startApp = async (root: ParentNode, startUp: StartUp = {}): Promise
     await showYourProjects(kept);
   };
 
-  frame.placeHeading(yourProjectsIn({ kind: 'missing' }).heading);
-
-  const opening = await openTheStoredProject(store, handles, timer, (where, of) =>
-    notFound(where, of),
-  );
-  if (opening === undefined) {
-    await showYourProjects(await theProjectsFolderKept());
-  } else {
+  const openWhatTheWindowShowed = async (): Promise<void> => {
+    const opening = await openTheStoredProject(store, handles, timer, (where, of) =>
+      notFound(where, of),
+    );
+    if (opening === undefined) {
+      await showYourProjects(await theProjectsFolderKept());
+      return;
+    }
     const screen = await showTheProject(opening.opened);
     await showTheFolderNoticesOn(screen, {
       opened: opening.opened,
       folderNotices: async () => opening.under,
     });
-  }
+  };
+
+  frame.placeHeading(yourProjectsIn({ kind: 'missing' }).heading);
+  await openWhatTheWindowShowed();
 
   return {
     settled: async () => {
