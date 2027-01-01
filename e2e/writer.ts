@@ -1,18 +1,20 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import type { Opening } from '../src/test-helpers/drivers/driver';
-import { nodesIn, printing } from '../src/test-helpers/drivers/aria-tree';
 import {
-  openingANewProjectOn,
-  playwrightDriver,
-  theFirstScreenOn,
-} from '../src/test-helpers/drivers/playwright.driver';
+  expect,
+  test as base,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import { nodesIn, printing } from '../src/test-helpers/drivers/aria-tree';
+import { playwrightDriver, theFirstScreenOn } from '../src/test-helpers/drivers/playwright.driver';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import { appSeesOn, type AppSees } from '../src/ui/app.dsl';
 import { opensWatchingTheGraph } from '../src/ui/project/graph/test-helpers/frames';
 import { journeyOn, type Journey } from './journey.dsl';
+import { windowsOn, type Windows } from './windows.dsl';
 
 export interface ContrastFinding {
   readonly target: string;
@@ -21,6 +23,7 @@ export interface ContrastFinding {
 
 export interface Fixture extends Journey {
   readonly sees: AppSees;
+  readonly windows: Windows;
   contrastViolations(): Promise<readonly ContrastFinding[]>;
   contrastViolationsOnEveryCard(): Promise<readonly ContrastFinding[]>;
   contrastViolationsOnTheFocusedCard(): Promise<readonly ContrastFinding[]>;
@@ -32,14 +35,6 @@ export interface Fixture extends Journey {
   theLinesOnTheCard(piece: string): Promise<readonly string[]>;
   theButtonsInTheActions(): Promise<readonly string[]>;
 }
-
-const openingOn = (page: Page): Opening => ({
-  fresh: () => openingANewProjectOn(page),
-  reopen: async () => {
-    await page.goto('/');
-    await theFirstScreenOn(page);
-  },
-});
 
 const theKeyOlderVersionsKeptTheProjectUnder = 'working-title:project';
 
@@ -55,9 +50,10 @@ const startingFrom =
     await theFirstScreenOn(page);
   };
 
-const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
-  const driver = playwrightDriver(page, treeRoot);
-  const journey = journeyOn(driver, openingOn(page), startingFrom(page));
+const fixtureOn = (page: Page, treeRoot: 'main' | 'page', context: BrowserContext): Fixture => {
+  const windows = windowsOn(context, page, treeRoot);
+  const driver = windows.driver;
+  const journey = journeyOn(driver, windows.opening, startingFrom(page));
 
   const contrastOf = async (
     over: (scan: AxeBuilder) => AxeBuilder,
@@ -80,10 +76,13 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
 
   return {
     ...journey,
+    windows,
     addsUnder: async (piece, child) => {
       await journey.addsUnder(piece, child);
       await expect(async () => {
-        const current = nodesIn(await driver.tree()).find(({ current: marked }) => marked);
+        const current = nodesIn(await driver.tree()).find(
+          ({ role, current: marked }) => marked && role === 'group',
+        );
         expect(current?.name?.toLowerCase()).toContain(child);
       }).toPass();
     },
@@ -142,7 +141,9 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
         .map((node) => node.name ?? '');
     },
 
-    theHeading: driver.theHeading,
+    get theHeading() {
+      return driver.theHeading;
+    },
     opensWatchingTheGraph: () => opensWatchingTheGraph(page),
   };
 };
@@ -165,8 +166,8 @@ export const test = base.extend<{ writer: Fixture; treeRoot: 'main' | 'page' }>(
       writeFileSync(join(dir, `${testInfo.testId}.json`), JSON.stringify(coverage));
     }
   },
-  writer: async ({ page, treeRoot }, use) => {
-    await use(fixtureOn(page, treeRoot));
+  writer: async ({ page, treeRoot, context }, use) => {
+    await use(fixtureOn(page, treeRoot, context));
   },
 });
 

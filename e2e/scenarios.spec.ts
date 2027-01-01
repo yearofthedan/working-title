@@ -8,6 +8,7 @@ import { journeySteps } from './journey.dsl';
 import { newVersionSteps } from './new-version.dsl';
 import { privateBuildOn, test as privateBuildTest } from './private-build';
 import { test as writerTest } from './writer';
+import { windowSteps } from './windows.dsl';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -65,7 +66,10 @@ for (const name of readdirSync(here).filter((entry) => entry.endsWith('.approved
         await playScenarios(
           { path, text },
           runnerFor(writer.sees),
-          journeySteps(writer, writer.sees),
+          {
+            ...journeySteps(writer, writer.sees),
+            ...windowSteps(writer, writer.sees, writer.windows),
+          },
           playing(behaviour),
         );
       });

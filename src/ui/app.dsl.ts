@@ -258,7 +258,7 @@ const theChoicesFor = (writer: AppWriter): Readonly<Record<string, () => Promise
   'Hide help': () => writer.hidesHelp(),
 });
 
-const theChoiceNamed = async (writer: AppWriter, choice: string): Promise<void> => {
+export const theChoiceNamed = async (writer: AppWriter, choice: string): Promise<void> => {
   const said = theChoicesFor(writer)[choice];
   if (said === undefined) {
     throw new Error(`nothing the writer can choose is called ${JSON.stringify(choice)}`);
