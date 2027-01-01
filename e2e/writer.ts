@@ -9,7 +9,7 @@ import {
   type Page,
 } from '@playwright/test';
 import { nodesIn, printing } from '../src/test-helpers/drivers/aria-tree';
-import { playwrightDriver, theFirstScreenOn } from '../src/test-helpers/drivers/playwright.driver';
+import { theFirstScreenOn } from '../src/test-helpers/drivers/playwright.driver';
 import type { SeededProject } from '../src/test-helpers/seed/seed';
 import { appSeesOn, type AppSees } from '../src/ui/app.dsl';
 import { opensWatchingTheGraph } from '../src/ui/project/graph/test-helpers/frames';
