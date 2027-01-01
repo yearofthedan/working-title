@@ -119,9 +119,9 @@ const moveTo = (st: State, id: string): void => {
   }
 };
 
-const goTo = (st: State, id: string, into?: HTMLElement): void => {
+const goTo = (st: State, id: string, typing = false): void => {
   moveTo(st, id);
-  if (into !== undefined) into.focus({ preventScroll: true });
+  if (typing) st.cards.get(id)?.enter();
   else st.cards.get(id)?.focus();
 };
 const cardFor = (st: State, piece: PieceView): Card =>
@@ -129,7 +129,7 @@ const cardFor = (st: State, piece: PieceView): Card =>
     level: entryOf(st, piece.id)!.level,
     current: () => st.current === piece.id,
     elaborate: st.hooks.elaborate,
-    goTo: (into) => goTo(st, piece.id, into),
+    goTo: (typing) => goTo(st, piece.id, typing),
     addChild: () => void addUnder(st, piece.id),
     openBeside: () => st.hooks.toggleBeside(piece.id),
   });

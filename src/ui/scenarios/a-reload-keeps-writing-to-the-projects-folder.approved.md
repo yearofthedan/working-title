@@ -18,6 +18,7 @@ Then the story's file in the project's folder reads "A ferryman learns the river
       ---
       ## One-sentence summary
       A ferryman learns the river took his brother on purpose
+      ## One-paragraph summary
 ```
 
 ### Scenario: a writer is told where to put back a project's folder that was renamed
@@ -68,6 +69,7 @@ Then the story's file in the project's folder reads "Maren rows back"
       ---
       ## One-sentence summary
       Maren rows back
+      ## One-paragraph summary
 ```
 
 ### Scenario: pressing Retry while the folder is still gone leaves the notification

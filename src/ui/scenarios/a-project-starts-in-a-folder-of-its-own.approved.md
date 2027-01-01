@@ -85,6 +85,7 @@ Then the new project's files are in a folder "The Ferryman 2" beside it
       order: 0
       ---
       ## One-sentence summary
+      ## One-paragraph summary
 But the files in "The Ferryman" are as they were
 - folder "The Ferryman":
   - file "project.md":

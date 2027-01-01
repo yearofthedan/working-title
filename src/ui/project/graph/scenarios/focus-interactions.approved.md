@@ -10,10 +10,13 @@ Then the writer sees
   - toolbar "The story":
     - group "The story" [current]:
       - heading "The story" [level=2]
+      - button "Sentence" [pressed]
+      - button "Paragraph"
       - text: One-sentence summary
       - paragraph: Your whole story in one line, under about 25 words.
       - textbox "One-sentence summary": A widow hunts the man who sank her husband's ship
       - button "Add a beat"
+      - button "Open beside"
 ```
 
 ### Scenario: the writer types into one beat
@@ -29,6 +32,7 @@ Then the writer sees
         - button "The story"
       - text: One-sentence summary
       - textbox "One-sentence summary"
+      - button "Open beside"
   - toolbar "Beats under The story":
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]

@@ -22,6 +22,8 @@ export const partsOf = (card: Locator) => {
     nameButton: card.getByRole('button', { includeHidden: true }).first(),
     buttons: card.getByRole('button', { includeHidden: true }),
     sentence: field('One-sentence summary'),
+    choice: (name: string): Locator =>
+      card.getByRole('button', { name, exact: true, includeHidden: true }),
     fields: card.getByRole('textbox', { includeHidden: true }),
     actions: {
       addAScene: card.getByRole('button', {

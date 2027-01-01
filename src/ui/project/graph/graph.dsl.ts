@@ -1,4 +1,4 @@
-import type { AriaNode } from '../../../test-helpers/drivers/aria-tree';
+import { nodesIn, type AriaNode } from '../../../test-helpers/drivers/aria-tree';
 import type { Driver, Opening, Point } from '../../../test-helpers/drivers/driver';
 import type { Part } from '../../../test-helpers/drivers/narrowing';
 import { aProject, beat, scene, story, type SeededProject } from '../../../test-helpers/seed/seed';
@@ -31,6 +31,7 @@ export interface Writer {
   putsTheFocusOnTheAddButtonOf(piece: string): Promise<void>;
   putsTheFocusInTheFacetOf(piece: string, facet: string): Promise<void>;
   clicksTheSentenceOf(piece: string, at?: Point): Promise<void>;
+  switchesTheCardOf(piece: string, to: string): Promise<void>;
   clicksTheNameOf(piece: string): Promise<void>;
   clicksTheBorderOf(piece: string): Promise<void>;
   addsUnder(piece: string, child: string): Promise<void>;
@@ -61,6 +62,7 @@ export interface Sees {
   focusIsOnTheCard(): Promise<Evidence>;
   readsOnTheCard(piece: string, facet: string, text: string): Promise<Evidence>;
   cardAsks(piece: string, text: string): Promise<Evidence>;
+  cardShows(piece: string, facet: string): Promise<Evidence>;
   isNoLongerCurrent(piece: string): Promise<Evidence>;
   isNoLongerCurrentAndHasNoFocus(piece: string): Promise<Evidence>;
 }
@@ -126,6 +128,8 @@ export const writerOn = (
         { role: 'group', name: pieceNamed(piece) },
         at,
       ),
+    switchesTheCardOf: (piece, to) =>
+      driver.click('button', to, { role: 'group', name: pieceNamed(piece) }),
     clicksTheNameOf: (piece) => clicking(driver, piece),
     // shortcut: the legend's left border, 16 px down, since a click names a part or a point on one and the card's own parts are its fields; upgrade when the card names its border.
     clicksTheBorderOf: (piece) =>
@@ -340,17 +344,46 @@ export const seesOn = (driver: Driver): Sees => {
       return reportingFocus({ role: 'group', name: named });
     },
     readsOnTheCard,
+    cardShows: async (piece, facet) => {
+      const named = pieceNamed(piece);
+      const card = nodesIn(await driver.tree()).find(
+        ({ role, name }) => role === 'group' && name === named,
+      );
+      const fields = (card?.children ?? []).flatMap(({ role, name }) =>
+        role === 'textbox' && name !== undefined ? [name] : [],
+      );
+      sameNames(
+        `facets ${piece}'s card shows`,
+        fields.map((name) => name.toLowerCase()),
+        [facet],
+      );
+      return reporting({ role: 'group', name: named });
+    },
     cardAsks: cardSeesOn(driver).asks,
   };
 };
 
 const twoBeats = story(beat(), beat());
+const theStoryWritten = {
+  ...story(beat()),
+  facets: {
+    'one-sentence-summary': 'A ferryman must cross a river that takes a memory each trip',
+    'one-paragraph-summary':
+      "A ferryman crosses a river that takes a memory each trip. It takes his wife's face. Then it takes his daughter's name. He burns his boat to be free of it. He swims back for them, and forgets only the river.",
+  },
+};
 const aBeatWithTwoScenes = story(beat(scene(), scene()));
 
 export const graphSteps = (writer: Writer, sees: Sees): Record<string, StepAction> => ({
   'a new project': () => writer.opensANewProject(),
   'the writer opens the app': () => writer.opensANewProject(),
   'the story\'s card reads "{text}"': ({ text }) => sees.cardAsks('The story', text),
+  "the story's one-sentence summary and one-paragraph summary are written, and it has a beat": () =>
+    writer.startsFrom(aProject(theStoryWritten)),
+  'the writer switches the story\'s card to "{choice}"': ({ choice }) =>
+    writer.switchesTheCardOf('The story', choice),
+  "focus moves to the story's {facet}": ({ facet }) => sees.focusIsIn('The story', facet),
+  "the story's card shows its {facet}": ({ facet }) => sees.cardShows('The story', facet!),
   'the story is on screen': () => writer.startsFrom(aProject(story())),
   '{piece} is in focus': ({ piece }) => sees.focusIsOn(piece),
   'the writer types "{text}" as {piece}\'s {facet}': ({ text, piece, facet }) =>

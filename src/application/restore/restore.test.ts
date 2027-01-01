@@ -13,7 +13,10 @@ const theStory: PieceDocument = {
   definition: 'story',
   parent: null,
   order: 0,
-  facets: [{ label: 'One-sentence summary', text: 'A ferryman learns the river took his brother' }],
+  facets: [
+    { label: 'One-sentence summary', text: 'A ferryman learns the river took his brother' },
+    { label: 'One-paragraph summary', text: '' },
+  ],
 };
 
 const aBeat = (order: number, summary = '', over: Partial<PieceDocument> = {}): PieceDocument => ({

@@ -30,6 +30,7 @@ And the story's file in the project's folder already reads "A ferryman learns th
       ---
       ## One-sentence summary
       A ferryman learns the river took his brother on purpose
+      ## One-paragraph summary
 ```
 
 ### Scenario: the writer starts another project, then opens the first as they left it

@@ -1056,6 +1056,35 @@ describe('moving the current piece', () => {
     await sees.focusIsIn('Beat 1', 'One-sentence summary');
   });
 
+  describe('to the story by a click on the words of its card', () => {
+    const summary = { 'one-sentence-summary': aSentence };
+
+    it('puts the cursor in the paragraph it shows once that is written', async () => {
+      const facets = { ...summary, 'one-paragraph-summary': 'She rows out. The boat sinks.' };
+      const { stage, sees, writer } = graphWith(aProject({ ...story(beat()), facets }));
+      await stage.fresh();
+      await writer.clicks('Beat 1');
+      await settled();
+
+      await writer.clicksTheSentenceOf('The story');
+
+      await expect.element(graph.card('current', 'The story').card).toBeCurrent();
+      await sees.focusIsIn('The story', 'One-paragraph summary');
+    });
+
+    it('puts the cursor in the sentence while no paragraph is written', async () => {
+      const { stage, sees, writer } = graphWith(aProject({ ...story(beat()), facets: summary }));
+      await stage.fresh();
+      await writer.clicks('Beat 1');
+      await settled();
+
+      await writer.clicksTheSentenceOf('The story');
+
+      await expect.element(graph.card('current', 'The story').card).toBeCurrent();
+      await sees.focusIsIn('The story', 'One-sentence summary');
+    });
+  });
+
   // shortcut: a click lands by the letters of the field, set larger than the words shown over it, so the ninth letter shown is the field's sixth; expect 8 when the two are set alike.
   it.each([
     { what: 'child', current: 'The story' },

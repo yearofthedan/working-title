@@ -159,6 +159,31 @@ describe('opening a project', () => {
     ]);
   });
 
+  it('lists the short name a facet goes by, and none for a facet whose definition gives none', async () => {
+    const named: Method = {
+      ...toyMethod,
+      rootDefinition: {
+        id: 'root',
+        label: 'Root',
+        facets: [
+          { id: 'note', label: 'Whole note', shortName: 'Note' },
+          { id: 'title', label: 'Title' },
+          { id: 'body', label: 'Whole body', shortName: 'Body', long: true },
+        ],
+      },
+    };
+
+    const project = await openingTheKept(named, storeOf(), ids());
+
+    expect(project.root.facets).toStrictEqual([
+      { id: 'note', label: 'Whole note', text: '', shortName: 'Note' },
+      { id: 'title', label: 'Title', text: '' },
+    ]);
+    expect(project.root.longFacets).toStrictEqual([
+      { id: 'body', label: 'Whole body', text: '', shortName: 'Body' },
+    ]);
+  });
+
   it('reads one piece of the project as it is now, holding the text typed since', async () => {
     const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const item2 = item2Of(project.root.children).id;
@@ -601,7 +626,7 @@ describe('writing the pieces as the writer works', () => {
     await vi.waitFor(() => expect(folder.writes).toHaveLength(1));
 
     expect(folder.files.get('story/The story.md')).toBe(
-      '---\nid: "id-1"\ndefinition: "story"\nparent: null\norder: 0\n---\n## One-sentence summary\n',
+      '---\nid: "id-1"\ndefinition: "story"\nparent: null\norder: 0\n---\n## One-sentence summary\n## One-paragraph summary\n',
     );
     expect(store.saved()?.pieces[0]?.written).toBe(folder.writes[0]?.gave);
   });
@@ -1550,7 +1575,10 @@ const theStoryFile = (summary: string): string =>
     definition: 'story',
     parent: null,
     order: 0,
-    facets: [{ label: 'One-sentence summary', text: summary }],
+    facets: [
+      { label: 'One-sentence summary', text: summary },
+      { label: 'One-paragraph summary', text: '' },
+    ],
   });
 
 const theBeatFile = (summary: string): string =>

@@ -19,3 +19,20 @@ export const keyOnTheCard = ({ at, key, shift, where, stops, current }: KeyOnThe
   if (shift) return where === 0 ? 'last' : 'none';
   return where === stops - 1 ? 'first' : 'none';
 };
+
+export interface FacetsOnTheCard {
+  readonly current: boolean;
+  readonly chosen: number | undefined;
+  readonly texts: readonly string[];
+}
+
+export const facetToShow = ({ current, chosen, texts }: FacetsOnTheCard): number => {
+  if (!current) return 0;
+  return (
+    chosen ??
+    Math.max(
+      0,
+      texts.findLastIndex((text) => text !== ''),
+    )
+  );
+};

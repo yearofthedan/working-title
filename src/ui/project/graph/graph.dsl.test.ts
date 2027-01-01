@@ -17,6 +17,17 @@ describe('the graph DSL', () => {
 
     expect(calls).toEqual(['click heading "Scene 1" in group "Scene 1"']);
   });
+
+  it('switches the story’s card to a facet by the button that names it', async () => {
+    const { calls, driver, opening } = recording(storyDrawn);
+    const turn = graphSteps(writerOn(driver, opening), seesOn(driver))[
+      'the writer switches the story\'s card to "{choice}"'
+    ]!;
+
+    await turn({ choice: 'Paragraph' });
+
+    expect(calls).toEqual(['click button "Paragraph" in group "The story"']);
+  });
 });
 
 describe('putting the focus in a facet', () => {
@@ -94,6 +105,25 @@ describe('what a graph step returns', () => {
       );
     },
   );
+
+  it('returns the card it checked for the facet it shows, and refuses a card that shows another', async () => {
+    const { driver, opening } = recording([
+      '- main:',
+      '  - group "The story":',
+      '    - textbox "One-sentence summary"',
+    ]);
+    const step = graphSteps(writerOn(driver, opening), seesOn(driver))[
+      "the story's card shows its {facet}"
+    ]!;
+
+    expect(await step({ facet: 'one-sentence summary' })).toEqual({
+      kind: 'part',
+      parts: [{ role: 'group', name: 'The story' }],
+    });
+    await expect(step({ facet: 'one-paragraph summary' })).rejects.toThrow(
+      "the facets The story's card shows are one-sentence summary, not one-paragraph summary",
+    );
+  });
 
   it('returns the part that holds focus, telling the runner to mark it', async () => {
     const { driver } = recording(storyDrawn);

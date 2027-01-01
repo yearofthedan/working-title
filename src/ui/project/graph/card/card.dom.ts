@@ -5,14 +5,14 @@ import { rootOf } from '../../../toolkit/markup/render-template.dom';
 import { strings } from '../../../toolkit/strings/strings';
 import { renderFacetLabel, type FacetLabel } from '../../shared/facet-label/facet-label.dom';
 import { whileMeasuring } from '../../../toolkit/transition';
-import { keyOnTheCard, type CardLook } from './card';
+import { facetToShow, keyOnTheCard, type CardLook } from './card';
 import './card.css';
 
 interface CardHooks {
   readonly level: number;
   readonly current: () => boolean;
   readonly elaborate: OpenProject['elaborate'];
-  readonly goTo: (into?: HTMLElement) => void;
+  readonly goTo: (typing: boolean) => void;
   readonly addChild: () => void;
   readonly openBeside: () => void;
 }
@@ -58,6 +58,12 @@ const fieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
   ...card.querySelectorAll<HTMLElement>('textarea, .facet button, .open-beside'),
 ];
 
+const shownFieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
+  ...card.querySelectorAll<HTMLElement>(
+    '.field:not([hidden]) textarea, .facet button, .open-beside',
+  ),
+];
+
 const nameButtonIn = (card: HTMLElement): HTMLElement | null =>
   card.querySelector<HTMLElement>('legend button');
 
@@ -93,7 +99,7 @@ const field = (
   const fieldId = `facet-${pieceId}-${id}`;
   const facetLabel = renderFacetLabel({ fieldId, label, guidance });
   const element = rootOf(
-    html`<div class="facet">
+    html`<div class="field">
       ${facetLabel.element}
       <textarea id=${fieldId} tabindex="-1"></textarea>
       <div class="shown" aria-hidden="true">${text}</div>
@@ -108,6 +114,66 @@ const field = (
     void elaborate(pieceId, id, input.value);
   });
   return { ...facet, element, input, shown, facetLabel };
+};
+
+interface FacetsShown {
+  readonly choices: HTMLElement | undefined;
+  show(current: boolean): void;
+  input(): HTMLTextAreaElement | undefined;
+}
+
+const oneAtATime = (facets: readonly FacetField[]): FacetsShown => {
+  let chosen: number | undefined;
+  let at = 0;
+
+  const draw = (next: number): void => {
+    at = next;
+    facets.forEach(({ element }, one) => {
+      element.hidden = one !== at;
+    });
+    choices?.querySelectorAll('button').forEach((button, one) => {
+      button.setAttribute('aria-pressed', one === at ? 'true' : 'false');
+    });
+  };
+
+  const choose = (event: Event, next: number): void => {
+    event.stopPropagation();
+    chosen = next;
+    draw(next);
+    const { input } = facets[next]!;
+    const into = input.value === '' ? input : event.currentTarget;
+    if (into instanceof HTMLElement) into.focus({ preventScroll: true });
+  };
+
+  const choices =
+    facets.length < 2
+      ? undefined
+      : rootOf(
+          html`<div class="choices">
+            ${facets.map(
+              ({ label, shortName }, one) =>
+                html`<button
+                  type="button"
+                  tabindex="-1"
+                  @mousedown=${(event: Event) => event.preventDefault()}
+                  @click=${(event: Event) => choose(event, one)}
+                >
+                  ${shortName ?? label}
+                </button>`,
+            )}
+          </div>`,
+          HTMLDivElement,
+        );
+
+  return {
+    choices,
+    show: (current) => {
+      const next = facetToShow({ current, chosen, texts: facets.map(({ input }) => input.value) });
+      chosen = current ? next : undefined;
+      draw(next);
+    },
+    input: () => facets[at]?.input,
+  };
 };
 
 const openBesideButton = (openBeside: () => void): HTMLElement => {
@@ -147,7 +213,7 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
     const at = event.target;
     if (!(at instanceof HTMLElement) || !card.contains(at)) return;
 
-    const stops = fieldsOf(card.element);
+    const stops = shownFieldsOf(card.element);
     const move = keyOnTheCard({
       current: current(),
       at: at === card.element ? 'card' : 'field',
@@ -168,6 +234,7 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
 interface CardParts {
   readonly element: HTMLFieldSetElement;
   readonly facets: readonly FacetField[];
+  readonly shown: FacetsShown;
   readonly open: HTMLElement | undefined;
   readonly keys: HTMLElement;
 }
@@ -180,7 +247,12 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
   const heading = rootOf(headingFor(hooks.level, piece.name), HTMLElement);
   element.querySelector('legend')!.append(heading);
   const facets = piece.facets.map((facet) => field(piece.id, facet, hooks.elaborate));
-  element.append(...facets.map(({ element: one }) => one));
+  const shown = oneAtATime(facets);
+  const body = rootOf(
+    html`<div class="facet">${shown.choices}${facets.map(({ element: one }) => one)}</div>`,
+    HTMLDivElement,
+  );
+  element.append(body);
 
   if (piece.childLabel !== undefined) {
     const button = rootOf(
@@ -192,20 +264,21 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
       event.stopPropagation();
       hooks.addChild();
     });
-    (facets.at(-1)?.element ?? element).append(button);
+    body.append(button);
   }
 
-  const open = piece.longFacets.length === 0 ? undefined : openBesideButton(hooks.openBeside);
+  const hasMoreThanItShows = piece.longFacets.length > 0 || piece.facets.length > 1;
+  const open = hasMoreThanItShows ? openBesideButton(hooks.openBeside) : undefined;
   if (open !== undefined) element.append(open);
 
   const keys = keysHint(piece);
   element.append(keys);
 
   element.addEventListener('click', (event) => {
-    hooks.goTo(event.target instanceof HTMLTextAreaElement ? event.target : undefined);
+    hooks.goTo(event.target instanceof HTMLTextAreaElement);
   });
 
-  return { element, facets, open, keys };
+  return { element, facets, shown, open, keys };
 };
 
 const markCurrent = (
@@ -229,18 +302,19 @@ const applyState = (parts: CardParts, state: CardState): void => {
   setHeading(element, state.piece, current);
   element.className = state.look;
   element.inert = state.look === 'hidden';
+  parts.shown.show(current);
   markCurrent(parts, current, state.helpShown);
   element.tabIndex = state.focus.element ? 0 : -1;
   for (const one of fieldsOf(element)) one.tabIndex = state.focus.fields ? 0 : -1;
   const name = nameButtonIn(element);
   if (name !== null) name.tabIndex = state.focus.name ? 0 : -1;
   open?.setAttribute('aria-pressed', state.open ? 'true' : 'false');
-  const shown = state.shown;
-  if (shown === undefined) return;
-  const made = facets.find((facet) => facet.id === shown.facetId);
-  if (made !== undefined && made.input.value !== shown.text) {
-    made.input.value = shown.text;
-    made.shown.textContent = shown.text;
+  const typed = state.shown;
+  if (typed === undefined) return;
+  const made = facets.find((facet) => facet.id === typed.facetId);
+  if (made !== undefined && made.input.value !== typed.text) {
+    made.input.value = typed.text;
+    made.shown.textContent = typed.text;
   }
 };
 
@@ -259,7 +333,7 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       );
       element.style.height = '';
     },
-    enter: () => element.querySelector('textarea')?.focus({ preventScroll: true }),
+    enter: () => parts.shown.input()?.focus({ preventScroll: true }),
     fade: (away, lifted) => {
       element.dataset['away'] = String(away);
       element.toggleAttribute('data-lifted', lifted);

@@ -21,6 +21,9 @@ export interface CardWriter {
   putsTheFocusInTheSummary(): Promise<void>;
   putsTheFocusOnTheAction(): Promise<void>;
   putsTheFocusOnOpenBeside(): Promise<void>;
+  chooses(facet: string): Promise<void>;
+  putsTheFocusOnTheChoiceOf(facet: string): Promise<void>;
+  putsTheFocusIn(facet: string): Promise<void>;
   presses(key: string): Promise<void>;
   tabsForward(): Promise<void>;
   tabsBackward(): Promise<void>;
@@ -44,6 +47,9 @@ export const cardWriterOn = (
   putsTheFocusInTheSummary: () => facetLabelWriterOn(driver, theCard).putsTheFocusIn(summary),
   putsTheFocusOnTheAction: () => driver.focus('button', action, theCard),
   putsTheFocusOnOpenBeside: () => driver.focus('button', openBeside, theCard),
+  chooses: (facet) => driver.click('button', facet, theCard),
+  putsTheFocusOnTheChoiceOf: (facet) => driver.focus('button', facet, theCard),
+  putsTheFocusIn: (facet) => facetLabelWriterOn(driver, theCard).putsTheFocusIn(facet),
   presses: (key) => driver.press(key === 'Esc' ? 'Escape' : key),
   tabsForward: () => driver.press('Tab'),
   tabsBackward: () => driver.press('Shift+Tab'),

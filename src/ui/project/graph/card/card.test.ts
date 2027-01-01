@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { keyOnTheCard, type CardMove, type KeyOnTheCard } from './card';
+import { facetToShow, keyOnTheCard, type CardMove, type KeyOnTheCard } from './card';
 
 const on = (over: Partial<KeyOnTheCard>): CardMove =>
   keyOnTheCard({ current: true, at: 'card', key: '', shift: false, where: 0, stops: 2, ...over });
@@ -38,5 +38,24 @@ describe('the keys on the current card', () => {
     expect(on({ current: false, at: 'field', key: 'Tab', shift: true, where: 0, stops: 2 })).toBe(
       'none',
     );
+  });
+});
+
+describe('the facet a card shows', () => {
+  it.each([
+    { what: 'the last one written', texts: ['a line', 'a paragraph', ''], shows: 1 },
+    { what: 'the first while none is written', texts: ['', ''], shows: 0 },
+    { what: 'the only one written, though it is not the last', texts: ['a line', ''], shows: 0 },
+  ])('is $what when the card becomes current', ({ texts, shows }) => {
+    expect(facetToShow({ current: true, chosen: undefined, texts })).toBe(shows);
+  });
+
+  it('stays the one shown while the card is current, whatever is written since', () => {
+    expect(facetToShow({ current: true, chosen: 0, texts: ['a line', 'a paragraph'] })).toBe(0);
+    expect(facetToShow({ current: true, chosen: 1, texts: ['a line', ''] })).toBe(1);
+  });
+
+  it('is the first on a card that is not current', () => {
+    expect(facetToShow({ current: false, chosen: 1, texts: ['a line', 'a paragraph'] })).toBe(0);
   });
 });

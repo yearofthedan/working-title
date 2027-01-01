@@ -85,6 +85,14 @@
     background: var(--color-surface);
   }
 
+  .field {
+    display: contents;
+  }
+
+  .field[hidden] {
+    display: none;
+  }
+
   .facet label {
     font-size: var(--text-small);
     color: var(--color-text-muted);
@@ -96,7 +104,8 @@
   }
 
   :where(:scope).card .facet label,
-  :where(:scope).hidden .facet label {
+  :where(:scope).hidden .facet label,
+  .facet:has(> .choices) label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -207,6 +216,29 @@
 
   :where(:scope).current .facet button {
     display: block;
+  }
+
+  .choices {
+    display: none;
+    justify-self: start;
+    border: 1px solid var(--color-line);
+    border-radius: var(--space-1);
+  }
+
+  :where(:scope).current .choices {
+    display: flex;
+  }
+
+  .choices button {
+    margin: 0;
+    padding: 2px var(--space-2);
+    text-decoration: none;
+  }
+
+  .choices button[aria-pressed='true'] {
+    background: var(--color-help-surface);
+    color: var(--color-help);
+    font-weight: 600;
   }
 
   .keys {

@@ -11,9 +11,12 @@ Then the story's card shows no help
   - toolbar "The story":
     - group "The story" [current]:
       - heading "The story" [level=2]
+      - button "Sentence" [pressed]
+      - button "Paragraph"
       - text: One-sentence summary
       - textbox "One-sentence summary"
       - button "Add a beat"
+      - button "Open beside"
 And the app actions read "Show help"
 - group "Actions":
   - button "Show help"
