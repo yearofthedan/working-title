@@ -512,6 +512,34 @@ describe('a window’s claim on a folder', () => {
     expect(elsewhereNotTold()).toBe(false);
   });
 
+  it('commits a save under a claim without waiting for a request to answer', async () => {
+    const store = aStoreInItsOwnWindow();
+    await store.claim('The Ferryman');
+    const inOrder: string[] = [];
+    const putTheValue = Reflect.get(IDBObjectStore.prototype, 'put');
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (
+      this: IDBObjectStore,
+      value: unknown,
+      key?: IDBValidKey,
+    ) {
+      inOrder.push('put');
+      const request: IDBRequest = putTheValue.call(this, value, key);
+      request.addEventListener('success', () => inOrder.push('answered'), { once: true });
+      return request;
+    });
+    const commitTheTransaction = Reflect.get(IDBTransaction.prototype, 'commit');
+    vi.spyOn(IDBTransaction.prototype, 'commit').mockImplementation(function (
+      this: IDBTransaction,
+    ) {
+      inOrder.push('commit');
+      commitTheTransaction.call(this);
+    });
+
+    await store.save(aProjectIn('The Ferryman', 'Maren rows out'));
+
+    expect(inOrder).toEqual(['put', 'commit', 'answered']);
+  });
+
   it('lets a window save after claiming the same folder again', async () => {
     const store = aStoreInItsOwnWindow();
     await store.claim('The Ferryman');

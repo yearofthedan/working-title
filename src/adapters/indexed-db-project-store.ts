@@ -201,8 +201,9 @@ const savingUnderTheClaim = async (
         },
       );
       copies.delete(takenKey(claim.token));
-      await asked(copies.put(project, folder));
+      const written = copies.put(project, folder);
       copies.transaction.commit();
+      await asked(written);
     });
   } catch (error) {
     if (!theTokenWasTaken) throw error;
