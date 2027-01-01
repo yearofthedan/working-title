@@ -40,10 +40,10 @@ export const centresOf = (
     centres.set(id, { x: left + width / 2, y: top + height / 2 });
   };
   const parentId = entries.find((entry) => entry.piece.id === current)?.parentId;
-  const top = Math.max(
-    pane.middle - size(current).height / 2,
-    sizes.gap + (parentId === undefined ? 0 : size(parentId).height),
-  );
+  const top =
+    parentId === undefined
+      ? sizes.gap
+      : Math.max(pane.middle - size(current).height / 2, sizes.gap + size(parentId).height);
 
   placeFrom(current, line, top);
   if (parentId !== undefined) {
@@ -79,16 +79,6 @@ export const centresOf = (
   return centres;
 };
 
-export const onScreen = (
-  centre: { readonly x: number; readonly y: number },
-  size: { readonly width: number; readonly height: number },
-  pane: { readonly width: number; readonly height: number },
-): boolean =>
-  centre.x - size.width / 2 >= 0 &&
-  centre.x + size.width / 2 <= pane.width &&
-  centre.y - size.height / 2 >= 0 &&
-  centre.y + size.height / 2 <= pane.height;
-
 export interface Box {
   readonly x: number;
   readonly y: number;
@@ -96,13 +86,10 @@ export interface Box {
   readonly height: number;
 }
 
-export const slideFor = (
-  box: Box,
-  pane: { readonly width: number; readonly height: number },
-): number | undefined => {
-  const left = Math.min(Math.max(box.x - box.width / 2, 0), pane.width - box.width);
-  const at = { x: left + box.width / 2, y: box.y };
-  return onScreen(at, { width: box.width, height: box.height }, pane) ? at.x - box.x : undefined;
+export const slideFor = (box: Box, paneWidth: number): number | undefined => {
+  if (box.width > paneWidth) return undefined;
+  const left = Math.min(Math.max(box.x - box.width / 2, 0), paneWidth - box.width);
+  return left + box.width / 2 - box.x;
 };
 
 export const clampedShift = (lefts: readonly number[], shift: number): number =>

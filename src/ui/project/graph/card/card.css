@@ -7,8 +7,8 @@
     padding: var(--name) 0 0;
     border: none;
     min-inline-size: 0;
-    translate: -50% -50%;
-    overflow: hidden;
+    translate: -50%;
+    overflow: clip;
   }
 
   :scope[data-away='1']:not(.hidden) {
@@ -85,6 +85,16 @@
     background: var(--color-surface);
   }
 
+  .field {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+  }
+
+  .field[hidden] {
+    display: none;
+  }
+
   .facet label {
     font-size: var(--text-small);
     color: var(--color-text-muted);
@@ -96,7 +106,8 @@
   }
 
   :where(:scope).card .facet label,
-  :where(:scope).hidden .facet label {
+  :where(:scope).hidden .facet label,
+  .facet:has(> .choices) label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -209,6 +220,29 @@
     display: block;
   }
 
+  .choices {
+    display: none;
+    justify-self: start;
+    border: 1px solid var(--color-line);
+    border-radius: var(--space-1);
+  }
+
+  :where(:scope).current .choices {
+    display: flex;
+  }
+
+  .choices button {
+    margin: 0;
+    padding: 2px var(--space-2);
+    text-decoration: none;
+  }
+
+  .choices button[aria-pressed='true'] {
+    background: var(--color-help-surface);
+    color: var(--color-help);
+    font-weight: 600;
+  }
+
   .keys {
     display: none;
   }
@@ -280,6 +314,10 @@
     .shown,
     .facet textarea {
       transition: opacity var(--move) var(--move-ease);
+    }
+
+    .field {
+      transition: none var(--move) var(--move-ease);
     }
   }
 }

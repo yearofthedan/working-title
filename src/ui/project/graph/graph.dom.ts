@@ -24,6 +24,7 @@ import {
   type Pane,
   type Sizes,
 } from './layout';
+import { timingOf } from '../../toolkit/transition';
 import './graph.css';
 
 export interface GraphHooks {
@@ -58,6 +59,7 @@ const arrowKeys: Readonly<Record<string, Arrow>> = {
 interface State {
   readonly hooks: GraphHooks;
   readonly element: HTMLElement;
+  readonly rowsElement: HTMLElement;
   readonly signal: AbortSignal;
   root: PieceView;
   current: string;
@@ -104,8 +106,18 @@ const sizes: Sizes = { current: 560, gap: 32, across: 12 };
 const paneOf = (st: State): Pane => {
   const top = st.element.getBoundingClientRect().top;
   return {
-    width: st.element.clientWidth,
+    width: st.element.offsetWidth,
     middle: window.innerHeight / 2 - top,
+  };
+};
+
+const startAtTheTop = (st: State): (() => void) => {
+  const from = st.element.scrollTop;
+  st.element.scrollTop = 0;
+  return () => {
+    const timing = timingOf(getComputedStyle(st.rowsElement));
+    if (from === 0 || timing.duration === 0) return;
+    st.rowsElement.animate([{ translate: `0 ${-from}px` }, { translate: '0 0' }], timing);
   };
 };
 
@@ -114,14 +126,17 @@ const moveTo = (st: State, id: string): void => {
     const parent = entryOf(st, id)?.parentId;
     if (parent !== undefined) st.lastVisited.set(parent, id);
     st.current = id;
+    const easeFromTheScroll = startAtTheTop(st);
     place(st);
+    easeFromTheScroll();
     moved(st);
   }
 };
 
-const goTo = (st: State, id: string, into?: HTMLElement): void => {
+const goTo = (st: State, id: string, typing = false): void => {
+  const arriving = id !== st.current;
   moveTo(st, id);
-  if (into !== undefined) into.focus({ preventScroll: true });
+  if (typing) st.cards.get(id)?.enter(arriving);
   else st.cards.get(id)?.focus();
 };
 const cardFor = (st: State, piece: PieceView): Card =>
@@ -129,9 +144,10 @@ const cardFor = (st: State, piece: PieceView): Card =>
     level: entryOf(st, piece.id)!.level,
     current: () => st.current === piece.id,
     elaborate: st.hooks.elaborate,
-    goTo: (into) => goTo(st, piece.id, into),
+    goTo: (typing) => goTo(st, piece.id, typing),
     addChild: () => void addUnder(st, piece.id),
     openBeside: () => st.hooks.toggleBeside(piece.id),
+    resized: () => place(st),
   });
 
 const moved = (st: State): void => {
@@ -142,6 +158,19 @@ const skipToEnd = (st: State): void => {
   for (const animation of st.element.getAnimations({ subtree: true })) animation.finish();
 };
 
+const onceStill = (st: State, then: () => void): void => {
+  if (st.signal.aborted) return;
+  const running = st.element
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.playState === 'running');
+  if (running.length === 0) then();
+  else {
+    void Promise.allSettled(running.map((animation) => animation.finished)).then(() =>
+      onceStill(st, then),
+    );
+  }
+};
+
 const watch = (st: State): void => {
   const current = st.cards.get(st.current)!;
   if (st.watcher !== undefined && st.watching === current) return;
@@ -149,20 +178,11 @@ const watch = (st: State): void => {
   st.watcher = new ResizeObserver(() => {
     if (st.replacing) return;
     st.replacing = true;
-    const placeWhenStill = (): void => {
-      if (st.signal.aborted) return;
-      const running = st.element
-        .getAnimations({ subtree: true })
-        .filter((animation) => animation.playState === 'running');
-      if (running.length === 0) {
-        st.replacing = false;
-        place(st);
-        skipToEnd(st);
-        return;
-      }
-      void Promise.allSettled(running.map((animation) => animation.finished)).then(placeWhenStill);
-    };
-    placeWhenStill();
+    onceStill(st, () => {
+      st.replacing = false;
+      place(st);
+      skipToEnd(st);
+    });
   });
   st.watcher.observe(st.element);
   current.observe(st.watcher);
@@ -213,8 +233,7 @@ const focusOffset = (st: State, row: Row): number => {
   const id = cursorPiece(st);
   const here = id === undefined || !row.ids.includes(id) ? undefined : st.places.get(id);
   if (here === undefined) return 0;
-  const pane = { width: st.element.clientWidth, height: st.element.clientHeight };
-  return slideFor(here, pane) ?? 0;
+  return slideFor(here, st.element.clientWidth) ?? 0;
 };
 
 const offsetOf = (st: State, row: Row): number =>
@@ -249,7 +268,7 @@ const fade = (st: State): void => {
 };
 
 const rowAt = (st: State, clientY: number): Row | undefined => {
-  const y = clientY - st.element.getBoundingClientRect().top;
+  const y = clientY - st.rowsElement.getBoundingClientRect().top;
   return st.rows.find((row) =>
     row.ids.some((id) => {
       const box = st.places.get(id);
@@ -356,6 +375,13 @@ const hover = (st: State, clientY: number): void => {
   fade(st);
 };
 
+const hoverAsItScrolls = (st: State): void => {
+  const onScroll = (): void => {
+    if (st.mouseY !== undefined && st.grab === undefined) hover(st, st.mouseY);
+  };
+  st.element.addEventListener('scroll', onScroll, { signal: st.signal });
+};
+
 const dragRows = (st: State): void => {
   const { element, signal } = st;
   const release = (): void => {
@@ -449,7 +475,6 @@ const pushAll = (st: State): void => {
 };
 
 const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
-  const pane = { width: st.element.clientWidth, height: st.element.clientHeight };
   const showable = new Set<string>();
   const off: Card[] = [];
   for (const { piece } of st.entries) {
@@ -460,14 +485,15 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
       continue;
     }
     const box = places.get(piece.id);
-    if (box !== undefined && slideFor(box, pane) !== undefined) showable.add(piece.id);
+    if (box !== undefined && slideFor(box, st.element.clientWidth) !== undefined)
+      showable.add(piece.id);
   }
   st.showable = showable;
   st.places = places;
   st.rows = rowsAround(st.entries, st.current);
   st.hovered = st.mouseY === undefined ? undefined : rowNameAt(st, st.mouseY);
 
-  keepOrder(st.element, [
+  keepOrder(st.rowsElement, [
     ...st.rows.map((row) => rowElement(st, row)),
     ...off.map((card) => card.element),
   ]);
@@ -486,6 +512,13 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
   slide(st);
 };
 
+const shownFor = (st: State, id: string): string => {
+  const ancestor = shownAncestor(st.entries, st.current, id).piece.id;
+  return drawnAs(st.entries, st.current, ancestor) === 'hidden'
+    ? entryOf(st, st.current)!.parentId!
+    : ancestor;
+};
+
 const place = (st: State): void => {
   stopScrolling(st);
   st.shifts.clear();
@@ -496,6 +529,7 @@ const place = (st: State): void => {
       st.cards.get(card)!.ownWidth(),
     );
 
+  const scrolled = st.element.scrollTop;
   const was = new Map([...st.cards].map(([id, card]) => [id, card.size()]));
 
   for (const { piece } of pieces) {
@@ -509,7 +543,7 @@ const place = (st: State): void => {
     st.cards.get(piece.id)!.setWidth(widthOf(piece.id));
   }
   const tall = new Map(pieces.map(({ piece }) => [piece.id, st.cards.get(piece.id)!.size().h]));
-  const heightOf = (id: string): number => tall.get(id)!;
+  const heightOf = (id: string): number => Math.min(tall.get(id)!, tall.get(shownFor(st, id))!);
 
   for (const { piece } of pieces) {
     const card = st.cards.get(piece.id)!;
@@ -518,6 +552,7 @@ const place = (st: State): void => {
     card.setHeight(from.h);
   }
   st.element.offsetWidth;
+  st.element.scrollTop = scrolled;
   for (const { piece } of pieces) {
     const card = st.cards.get(piece.id)!;
     card.afterMeasuring();
@@ -541,11 +576,11 @@ const place = (st: State): void => {
   for (const { piece } of pieces) {
     const card = st.cards.get(piece.id)!;
     const at = places.get(piece.id);
-    if (at !== undefined) card.placeAt(at.x, at.y);
-    if (drawnAs(st.entries, st.current, piece.id) !== 'hidden') continue;
-    const ancestor = shownAncestor(st.entries, st.current, piece.id).piece.id;
-    if (ancestor === piece.id) continue;
-    card.startAt(st.cards.get(ancestor)!);
+    if (at !== undefined) card.placeAt(at.x, at.y - at.height / 2);
+    else {
+      const ancestor = shownAncestor(st.entries, st.current, piece.id).piece.id;
+      if (ancestor !== piece.id) card.startAt(st.cards.get(ancestor)!);
+    }
   }
 
   arrangeRows(st, places);
@@ -556,7 +591,7 @@ const place = (st: State): void => {
 const draw = (st: State): void => {
   remember(st);
   st.cards.clear();
-  st.element.replaceChildren(
+  st.rowsElement.replaceChildren(
     ...st.entries.map(({ piece }) => {
       const card = cardFor(st, piece);
       st.cards.set(piece.id, card);
@@ -575,11 +610,11 @@ const addUnder = async (st: State, pieceId: string): Promise<void> => {
   const entry = entryOf(st, added)!;
   const card = cardFor(st, entry.piece);
   const under = entry.parentId === undefined ? undefined : st.cards.get(entry.parentId);
+  st.rowsElement.append(card.element);
   if (under !== undefined) card.startAt(under);
   st.cards.set(added, card);
-  st.element.append(card.element);
   moveTo(st, added);
-  card.enter();
+  card.enter(true);
 };
 
 const theFocusInAnotherRow = (
@@ -619,12 +654,22 @@ const keysOn = (st: State): ((event: KeyboardEvent) => void) => {
   return onKeyDown;
 };
 
+const showWhatHasTheFocus = (st: State): void => {
+  const at = document.activeElement;
+  const id = pieceHolding(st, at);
+  if (at === null || id === undefined || at instanceof HTMLTextAreaElement) return;
+  const card = st.cards.get(id)!.element;
+  if (id === st.current && at === card) return;
+  (id === st.current ? at : card).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+};
+
 const focusOn = (st: State): ((event: FocusEvent) => void) => {
   const onFocusMove = (event: FocusEvent): void => {
     if (event.type === 'focusin' && event.target instanceof Element) {
       if (event.target.matches(':focus-visible')) {
         stopScrolling(st);
         st.shifts.clear();
+        onceStill(st, () => showWhatHasTheFocus(st));
       }
     }
     setFocus(st);
@@ -637,10 +682,14 @@ const focusOn = (st: State): ((event: FocusEvent) => void) => {
 export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
   const element = document.createElement('div');
   element.className = 'graph';
+  const rowsElement = document.createElement('div');
+  rowsElement.className = 'rows';
+  element.append(rowsElement);
   const controller = new AbortController();
   const st: State = {
     hooks,
     element,
+    rowsElement,
     signal: controller.signal,
     root,
     current: root.id,
@@ -666,6 +715,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     grab: undefined,
   };
   dragRows(st);
+  hoverAsItScrolls(st);
   wheelRows(st);
   const keys = keysOn(st);
   element.addEventListener('keydown', keys, { signal: controller.signal });
@@ -678,7 +728,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
       await document.fonts.ready;
       if (!st.signal.aborted) draw(st);
     },
-    enter: () => st.cards.get(st.current)?.enter(),
+    enter: () => st.cards.get(st.current)?.enter(false),
     keys,
     goTo: (pieceId) => goTo(st, pieceId),
     show: (pieceId, facetId, text) => {

@@ -154,6 +154,8 @@ export const projectSteps = (
   "{piece}'s paragraph is open beside the graph": ({ piece }) => sees.panelIsOpenOn(piece),
   '{piece} is open beside the graph, with its paragraph and then its page': ({ piece }) =>
     sees.panelIsOpenOn(piece),
+  'the story is open beside the graph, with its one-sentence summary and then its one-paragraph summary':
+    () => sees.panelIsOpenOn('The story'),
   'the writer opens {piece} beside the graph': ({ piece }) => writer.opensBeside(piece),
   'opens {piece} beside the graph': ({ piece }) => writer.opensBeside(piece),
   'the writer closes the panel': () => writer.closesThePanel(),

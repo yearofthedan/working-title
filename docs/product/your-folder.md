@@ -15,9 +15,10 @@ The work stays on the writer's machine: one writer, on one device, with no accou
 
 The folder holds everything the project needs, so a writer whose browser has lost its copy, such as after clearing the browser's data, gets it back: they choose the projects folder again, and choose the project on Your projects. The app writes nothing to the folder as it opens.
 
-What the folder still holds comes back, and what it can't open is named rather than lost:
+What the folder still holds comes back, and what the app can't open is named rather than lost:
 
 - **A piece's file that no longer has the layout the app writes**, such as one with a heading of the writer's own, comes back as the piece, empty, with the line that says its file has changed. The file is not written over until the writer chooses, so its text is theirs to copy in.
+- **A piece's file from before the app added one of the piece's fields** comes back with its text and that field empty. It isn't counted as changed, since the writer didn't change it. The file gains the field's section when the writer next changes the piece.
 - **A file the app can't place in the plan**, such as one whose frontmatter was edited, or a second file for the same piece, is left as it is, and the app names it: "Couldn’t open 1 file in The Ferryman’s folder: beat/Beat 4.md. It’s left as it is."
 - **A missing file can't be told from a piece that never was**, since nothing in the folder lists the pieces: a deleted beat comes back as one fewer beat. Scenes whose beat's file is missing come back under a new empty beat at the end, and the app says so.
 

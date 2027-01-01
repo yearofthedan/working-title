@@ -7,7 +7,7 @@
 
 | Piece | Where it lives | Facets, in order | Built |
 | --- | --- | --- | --- |
-| Story | Tree root, one per project | One-sentence summary, One-paragraph summary | The sentence only |
+| Story | Tree root, one per project | One-sentence summary, One-paragraph summary | Yes |
 | Beat | Tree, under the story | One-sentence summary, Paragraph, Page, Scene list | All but the scene list |
 | Scene | Tree, under a beat | List line, Narrative (optional), Prose | Yes |
 | Character | Outside the tree | Summary, Description, Chart | No |

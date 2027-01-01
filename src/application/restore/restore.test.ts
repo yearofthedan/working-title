@@ -13,7 +13,10 @@ const theStory: PieceDocument = {
   definition: 'story',
   parent: null,
   order: 0,
-  facets: [{ label: 'One-sentence summary', text: 'A ferryman learns the river took his brother' }],
+  facets: [
+    { label: 'One-sentence summary', text: 'A ferryman learns the river took his brother' },
+    { label: 'One-paragraph summary', text: '' },
+  ],
 };
 
 const aBeat = (order: number, summary = '', over: Partial<PieceDocument> = {}): PieceDocument => ({
@@ -156,6 +159,42 @@ describe('a project restored from its folder', () => {
     expect(beat?.written).toBeUndefined();
     expect(restored?.unopened).toEqual([]);
   });
+
+  it('brings back a story whose file was written before its paragraph was added, and records the file as written', async () => {
+    const before =
+      '---\nid: "the story"\ndefinition: "story"\nparent: null\norder: 0\n---\n' +
+      '## One-sentence summary\nA ferryman learns the truth\n';
+    const restored = await restoring([aFile('story/The story.md', before)]);
+
+    expect(restored?.project.pieces[0]?.facets).toEqual({
+      'one-sentence-summary': 'A ferryman learns the truth',
+      'one-paragraph-summary': '',
+    });
+    expect(restored?.project.pieces[0]?.written).toBe(await digestOf(before));
+  });
+
+  it.each([
+    ['beat', 'beat/Beat 2.md', () => pieceFileText(aBeat(1, 'Maren')), '## Page\n'],
+    [
+      'scene',
+      'scene/Scene 1.md',
+      () => pieceFileText(aScene('beat 2', 0, 'It rises')),
+      '## Prose\n',
+    ],
+  ])(
+    'brings back a %s whose file is missing a facet, empty and not written',
+    async (directory, path, text, heading) => {
+      const restored = await restoring([
+        fileOf(theStory),
+        ...(directory === 'scene' ? [fileOf(aBeat(1))] : []),
+        aFile(path, text().replace(heading, '')),
+      ]);
+
+      const piece = restored?.project.pieces.find(({ definition }) => definition === directory);
+      expect(piece?.facets).toEqual({});
+      expect(piece?.written).toBeUndefined();
+    },
+  );
 
   it('brings back a piece whose file is not UTF-8, empty and not written', async () => {
     const bytes = new TextEncoder().encode(pieceFileText(aBeat(1, 'Maren')));

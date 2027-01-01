@@ -18,12 +18,18 @@ export const aGuidedBeat: PieceView = {
     {
       id: 'one-sentence-summary',
       label: 'One-sentence summary',
+      shortName: 'Sentence',
       text: '',
       guidance: 'Say it in a line.',
     },
     { id: 'mood', label: 'Mood', text: '', guidance: 'Say how it feels.' },
   ],
 };
+
+export const aBeatWritten = (first: string, second: string): PieceView => ({
+  ...aGuidedBeat,
+  facets: aGuidedBeat.facets.map((facet, at) => ({ ...facet, text: [first, second][at]! })),
+});
 
 export interface CardHooks {
   readonly piece?: PieceView;
@@ -32,6 +38,16 @@ export interface CardHooks {
   readonly addChild?: () => void;
   readonly openBeside?: () => void;
 }
+
+export const drawAs = (card: Card, as: CardLook, piece: PieceView, helpShown = true): void =>
+  card.update({
+    piece,
+    look: as,
+    focus: { element: true, fields: true, name: false },
+    open: false,
+    shown: undefined,
+    helpShown,
+  });
 
 export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
   const piece = hooks.piece ?? theBeat;
@@ -43,15 +59,9 @@ export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
     goTo: () => undefined,
     addChild: hooks.addChild ?? (() => undefined),
     openBeside: hooks.openBeside ?? (() => undefined),
+    resized: () => undefined,
   });
-  card.update({
-    piece,
-    look: as,
-    focus: { element: true, fields: true, name: false },
-    open: false,
-    shown: undefined,
-    helpShown: hooks.helpShown ?? true,
-  });
+  drawAs(card, as, piece, hooks.helpShown);
   main.append(card.element);
   return card;
 };
