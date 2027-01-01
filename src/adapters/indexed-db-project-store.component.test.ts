@@ -19,6 +19,7 @@ const settling = async (request: IDBRequest): Promise<void> => {
 
 beforeEach(async () => {
   localStorage.removeItem(oldKey);
+  sessionStorage.clear();
   await settling(indexedDB.deleteDatabase(databaseName));
 });
 
@@ -35,6 +36,16 @@ const sentenceOf = (project: Project | undefined): string | undefined =>
   project?.pieces[0]?.facets[summary];
 
 const aProjectWithNoFolder = JSON.stringify(newProject(snowflakeExtended, ids(), 'The Ferryman'));
+
+const aWindowsStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+  };
+};
 
 const keptOutsideTheStore = async (value: unknown, folder: string): Promise<void> => {
   const request = indexedDB.open(databaseName);
@@ -205,6 +216,105 @@ describe('the project on screen', () => {
 
     expect(await projectStore().load()).toBeUndefined();
     expect(sentenceOf(await store.copyOf('The Ferryman'))).toBe('Maren rows out');
+  });
+
+  it('is the one this window last showed, though another window has shown a different one since', async () => {
+    const one = projectStore();
+    await one.save(aProjectIn('The Ferryman', 'Maren rows out'));
+    await one.save(aProjectIn('Salt Road', 'Ilse walks inland'));
+    const another = projectStore(localStorage, indexedDB, aWindowsStorage());
+
+    await one.show('The Ferryman');
+    await another.show('Salt Road');
+
+    expect(sentenceOf(await projectStore().load())).toBe('Maren rows out');
+  });
+
+  it('is none once this window closes it, though another window then shows a project', async () => {
+    const remembered = aWindowsStorage();
+    const reloaded = projectStore(localStorage, indexedDB, remembered);
+    const another = projectStore(localStorage, indexedDB, aWindowsStorage());
+    const one = projectStore();
+
+    await one.save(aProjectIn('The Ferryman', 'Maren rows out'));
+    await one.save(aProjectIn('Salt Road', 'Ilse walks inland'));
+
+    await reloaded.show('The Ferryman');
+    await reloaded.close();
+    await another.show('Salt Road');
+
+    expect(await projectStore(localStorage, indexedDB, remembered).load()).toBeUndefined();
+  });
+
+  it('is still none where this window’s first load found none, though another window has shown one since', async () => {
+    const remembered = aWindowsStorage();
+    const reloaded = projectStore(localStorage, indexedDB, remembered);
+    const openedAgain = projectStore(localStorage, indexedDB, remembered);
+    const one = projectStore();
+
+    await one.save(aProjectIn('Salt Road', 'Ilse walks inland'));
+
+    expect(await reloaded.load()).toBeUndefined();
+    await one.show('Salt Road');
+
+    expect(await openedAgain.load()).toBeUndefined();
+  });
+
+  it('is still none where a load found no copy of the project this window last showed, though one is saved since', async () => {
+    const remembered = aWindowsStorage();
+    const store = projectStore(localStorage, indexedDB, remembered);
+    await store.show('The Ferryman');
+
+    expect(await store.load()).toBeUndefined();
+
+    await projectStore().save(aProjectIn('The Ferryman', 'Maren rows out'));
+
+    expect(await store.load()).toBeUndefined();
+  });
+
+  it('is still none where this window’s first load found an unreadable copy of the project another window last showed, though a readable one is saved since', async () => {
+    const remembered = aWindowsStorage();
+    const one = projectStore();
+    await one.save(aProjectIn('Salt Road', 'Ilse walks inland'));
+    await keptOutsideTheStore({ method: 'm', version: 1, root: {} }, 'The Ferryman');
+    await one.show('The Ferryman');
+
+    expect(await projectStore(localStorage, indexedDB, remembered).load()).toBeUndefined();
+
+    await projectStore().save(aProjectIn('The Ferryman', 'Maren rows out'));
+
+    expect(await projectStore(localStorage, indexedDB, remembered).load()).toBeUndefined();
+  });
+
+  it('is the one another window had last shown at this window’s first load, though a different one has been shown in another window since', async () => {
+    const remembered = aWindowsStorage();
+    const one = projectStore();
+    await one.save(aProjectIn('The Ferryman', 'Maren rows out'));
+    await one.save(aProjectIn('Salt Road', 'Ilse walks inland'));
+    await one.show('The Ferryman');
+
+    expect(sentenceOf(await projectStore(localStorage, indexedDB, remembered).load())).toBe(
+      'Maren rows out',
+    );
+
+    await projectStore(localStorage, indexedDB, aWindowsStorage()).show('Salt Road');
+
+    expect(sentenceOf(await projectStore(localStorage, indexedDB, remembered).load())).toBe(
+      'Maren rows out',
+    );
+  });
+
+  it('is the one carried over from an older version, though an earlier load in this window found none', async () => {
+    const carried = aProjectIn('Salt Road', 'Ilse walks inland');
+    const remembered = aWindowsStorage();
+    const store = projectStore(localStorage, indexedDB, remembered);
+
+    expect(await store.load()).toBeUndefined();
+
+    localStorage.setItem(oldKey, JSON.stringify(carried));
+    await projectStore(localStorage, indexedDB, remembered).load();
+
+    expect(sentenceOf(await store.load())).toBe('Ilse walks inland');
   });
 });
 

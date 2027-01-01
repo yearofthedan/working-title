@@ -4,6 +4,7 @@ import type { ProjectStore } from '../ports/project-store';
 const databaseName = 'working-title:projects';
 const storeName = 'copies';
 const onScreenKey = 0;
+const onScreenInThisWindowKey = 'working-title:project-on-screen';
 const olderVersionsKey = 'working-title:project';
 
 const opened = (factory: IDBFactory, whenItCloses: () => void): Promise<IDBDatabase> => {
@@ -99,7 +100,38 @@ const copyIn = async (copies: IDBObjectStore, folder: string): Promise<Project |
   return isInAFolder(copy) ? copy : undefined;
 };
 
-const carryOver = async (storage: Storage, connected: Connection): Promise<void> => {
+const recordInTheWindow = (
+  thisWindow: Pick<Storage, 'getItem' | 'setItem'>,
+  folder: string,
+): void => {
+  thisWindow.setItem(onScreenInThisWindowKey, folder);
+};
+
+const theCopyThisWindowShows = async (
+  copies: IDBObjectStore,
+  thisWindow: Pick<Storage, 'getItem' | 'setItem'>,
+): Promise<Project | undefined> => {
+  const shownInThisWindow = thisWindow.getItem(onScreenInThisWindowKey);
+  if (shownInThisWindow !== null) {
+    const project = shownInThisWindow === '' ? undefined : await copyIn(copies, shownInThisWindow);
+    if (project === undefined) recordInTheWindow(thisWindow, '');
+    return project;
+  }
+  const folder: unknown = await asked(copies.get(onScreenKey));
+  if (typeof folder !== 'string') {
+    recordInTheWindow(thisWindow, '');
+    return undefined;
+  }
+  const project = await copyIn(copies, folder);
+  recordInTheWindow(thisWindow, project === undefined ? '' : folder);
+  return project;
+};
+
+const carryOver = async (
+  storage: Storage,
+  thisWindow: Pick<Storage, 'getItem' | 'setItem'>,
+  connected: Connection,
+): Promise<void> => {
   const project = olderVersionsCopy(storage);
   if (project === undefined) return;
   const carried = await inOneTransaction(connected, 'readwrite', async (copies) => {
@@ -108,12 +140,16 @@ const carryOver = async (storage: Storage, connected: Connection): Promise<void>
     await asked(copies.put(project.folder, onScreenKey));
     return true;
   });
-  if (carried) storage.removeItem(olderVersionsKey);
+  if (carried) {
+    recordInTheWindow(thisWindow, project.folder);
+    storage.removeItem(olderVersionsKey);
+  }
 };
 
 export const projectStore = (
   storage: Storage = localStorage,
   factory: IDBFactory = indexedDB,
+  thisWindow: Pick<Storage, 'getItem' | 'setItem'> = sessionStorage,
 ): ProjectStore => {
   const connected = oneConnectionTo(factory);
   let carriedOver: Promise<void> | undefined;
@@ -122,7 +158,7 @@ export const projectStore = (
     mode: IDBTransactionMode,
     ask: (copies: IDBObjectStore) => Promise<Value>,
   ): Promise<Value> => {
-    carriedOver ??= carryOver(storage, connected);
+    carriedOver ??= carryOver(storage, thisWindow, connected);
     await carriedOver;
     return inOneTransaction(connected, mode, ask);
   };
@@ -136,11 +172,7 @@ export const projectStore = (
   };
 
   return {
-    load: () =>
-      inTheCopies('readonly', async (copies) => {
-        const folder: unknown = await asked(copies.get(onScreenKey));
-        return typeof folder === 'string' ? copyIn(copies, folder) : undefined;
-      }),
+    load: () => inTheCopies('readonly', (copies) => theCopyThisWindowShows(copies, thisWindow)),
     save: async (project) => {
       const { folder } = project;
       if (folder === undefined) throw new Error('the project has no folder to be kept under');
@@ -153,7 +185,13 @@ export const projectStore = (
         const kept: readonly unknown[] = await asked(copies.getAll(everyFolder));
         return kept.filter(isInAFolder).map(({ title, folder }) => ({ title, name: folder }));
       }),
-    show: (folder) => writeAtOnce((copies) => copies.put(folder, onScreenKey)),
-    close: () => writeAtOnce((copies) => copies.delete(onScreenKey)),
+    show: (folder) => {
+      recordInTheWindow(thisWindow, folder);
+      return writeAtOnce((copies) => copies.put(folder, onScreenKey));
+    },
+    close: () => {
+      recordInTheWindow(thisWindow, '');
+      return writeAtOnce((copies) => copies.delete(onScreenKey));
+    },
   };
 };
