@@ -35,16 +35,4 @@ weaver, whose skills `./do setup` installs into `.agents/skills/`, is a dev depe
 
 ## Work you find along the way
 
-A problem your change causes is part of your task: fix it. If the fix would alter something the builder agreed, ask them, and don't call the change ready until they answer.
-
-Anything else you find, such as a problem that was already there or a tidy-up worth doing: leave it and finish your task. List each in your final report in a line saying what's wrong and who would notice what, with a level and the reason for it:
-
-- **Now:** the writer could lose words, or get stuck with no way round it.
-- **Next:** it works, but gets in the writer's way often enough to notice.
-- **Later:** it's rare or cosmetic, or only affects the people building the app, such as a flaky test.
-
-A feature the writer is missing takes Must, Should or Could instead, as [the backlog](docs/backlog.md) defines them.
-
-A subagent reports to the session that dispatched it, which carries each finding into its own final report.
-
-Add an entry to [docs/backlog.md](docs/backlog.md), never a ticket, only when the builder says yes to it, with the rank they agree.
+Once the builder says yes to an entry, add it to [docs/backlog.md](docs/backlog.md), never a ticket, with the rank they agree.
