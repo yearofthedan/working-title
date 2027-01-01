@@ -1276,7 +1276,7 @@ describe('a project another window takes', () => {
     await expect.element(theBrowsersProjects().screen).toBeInTheDocument();
   });
 
-  it('takes the message away on Your projects, and leaves it away on opening another project', async () => {
+  it('clears the message on Your projects, and doesn’t show it again when another project opens', async () => {
     const { taken, writer, store } = await aWindowWhoseProjectIsTakenElsewhere();
     await store.save({ ...aProject(story(beat())), title: 'Salt Road', folder: 'Salt Road' });
     taken.resolve();

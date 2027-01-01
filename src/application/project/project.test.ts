@@ -2352,6 +2352,42 @@ describe('the claim a window makes as it opens a project', () => {
   });
 });
 
+describe('opening the project the window showed', () => {
+  it('opens nothing where the store shows the window no project', async () => {
+    const timer = aFakeTimer();
+    const store = aStoreAnotherWindowCanTake();
+
+    const opening = await openTheShownProject(
+      snowflakeExtended,
+      store,
+      heldInThe(aFakeFolder(timer)),
+      ids(),
+      timer,
+    );
+
+    expect(opening).toBeUndefined();
+    expect(store.did).toEqual(['load']);
+  });
+
+  it('opens the project it shows with no folder of its own, claiming nothing', async () => {
+    const timer = aFakeTimer();
+    const store = aStoreAnotherWindowCanTake();
+    await store.save({ ...aProject(story(beat())), title: 'The Ferryman' });
+    store.did.length = 0;
+
+    const opening = await openTheShownProject(
+      snowflakeExtended,
+      store,
+      async () => ({ kind: 'missing' as const }),
+      ids(),
+      timer,
+    );
+
+    expect(opening?.opened.title).toBe('The Ferryman');
+    expect(store.did).toEqual(['load']);
+  });
+});
+
 describe('a project another window has taken', () => {
   const watchingForFailedWrites = (opened: OpenProject) => {
     const failed = vi.fn();
@@ -2397,7 +2433,7 @@ describe('a project another window has taken', () => {
     expect(failed).not.toHaveBeenCalled();
   });
 
-  it('writes no file and says nothing about a failed write when the refusal meets the write already due', async () => {
+  it('writes no file and says nothing about a failed write when the save refused is the one a due file write makes first', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
     const store = aStoreAnotherWindowCanTake();
@@ -2433,6 +2469,25 @@ describe('a project another window has taken', () => {
       opened.elaborate(opened.root.id, theSummaryFacet, 'Ilse walks inland'),
     ).resolves.toBeUndefined();
     await expect(opened.branch(opened.root.id)).resolves.toBeDefined();
+  });
+
+  it('saves nothing typed after it is told, and writes no file into a folder connected after that', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await aProjectInItsFolder(store, folder, timer);
+    await store.claim('The Ferryman');
+    await opened.taken;
+    const saves = store.saves();
+    const connectedAfterwards = aFakeFolder(timer);
+
+    await opened.elaborate(opened.root.id, theSummaryFacet, 'Maren rows out');
+    opened.connect(connectedAfterwards.folder);
+    timer.advance(10000);
+    await opened.settled();
+
+    expect(store.saves()).toBe(saves);
+    expect(connectedAfterwards.writes).toHaveLength(0);
   });
 
   it('writes in the window that takes over the piece the older one had not yet written', async () => {

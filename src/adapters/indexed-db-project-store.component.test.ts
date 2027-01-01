@@ -497,7 +497,7 @@ describe('a window’s claim on a folder', () => {
     expect(sentenceOf(await another.copyOf('The Ferryman'))).toBe('Maren rows out');
   });
 
-  it('does not read a save undone for another reason as a take', async () => {
+  it('does not treat a claim as taken when a save is undone for another reason', async () => {
     const store = aStoreInItsOwnWindow();
     const claim = await store.claim('The Ferryman');
     const wasTold = resolvedBy(claim.taken);
@@ -532,7 +532,7 @@ describe('a window’s claim on a folder', () => {
     expect(elsewhereNotTold()).toBe(false);
   });
 
-  it('does not drop a window that hears its own claim’s folder named', async () => {
+  it('keeps a claim when a message names its folder but no other window has claimed it', async () => {
     const store = aStoreInItsOwnWindow();
     const claim = await store.claim('The Harbour');
     const wasTold = resolvedBy(claim.taken);

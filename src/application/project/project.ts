@@ -105,7 +105,6 @@ interface Opened {
 }
 
 const drop = (opened: Opened): void => {
-  if (opened.left) return;
   opened.left = true;
   opened.connection?.writing.stop();
   opened.taken.resolve();
