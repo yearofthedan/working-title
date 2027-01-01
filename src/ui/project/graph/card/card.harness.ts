@@ -59,6 +59,7 @@ export const mountTheCard = (as: CardLook, hooks: CardHooks = {}): Card => {
     goTo: () => undefined,
     addChild: hooks.addChild ?? (() => undefined),
     openBeside: hooks.openBeside ?? (() => undefined),
+    resized: () => undefined,
   });
   drawAs(card, as, piece, hooks.helpShown);
   main.append(card.element);

@@ -1,6 +1,7 @@
 import { helpIcon } from '../../../toolkit/icons/help.dom';
 import { html, nothing } from '../../../toolkit/markup/lit';
 import { rootOf } from '../../../toolkit/markup/render-template.dom';
+import { timingOf } from '../../../toolkit/transition';
 import './facet-label.css';
 
 interface LabelledField {
@@ -25,14 +26,6 @@ const shapeOf = (line: HTMLElement): Keyframe => {
   return { height, marginBlock, paddingBlock, opacity };
 };
 
-const timingOf = (line: HTMLElement): KeyframeAnimationOptions => {
-  const { transitionDuration, transitionTimingFunction } = getComputedStyle(line);
-  return {
-    duration: Number.parseFloat(transitionDuration) * 1000,
-    easing: transitionTimingFunction,
-  };
-};
-
 const lineShownIn = (line: HTMLElement): Pick<FacetLabel, 'show' | 'settle' | 'easing'> => {
   let shown = !line.hidden;
   let running: Animation | undefined;
@@ -47,7 +40,7 @@ const lineShownIn = (line: HTMLElement): Pick<FacetLabel, 'show' | 'settle' | 'e
     settle();
     const to = shapeOf(line);
     line.hidden = false;
-    const timing = timingOf(line);
+    const timing = timingOf(getComputedStyle(line));
     if (from.height === to.height || timing.duration === 0) {
       settle();
       return;

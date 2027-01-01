@@ -236,8 +236,8 @@ describe('a card with more than one facet', () => {
 
     await expect.element(mood).toBeVisible();
     await expect.element(sentence).not.toBeVisible();
-    await expect.element(parts.choice('Mood')).toHaveAttribute('aria-pressed', 'true');
-    await expect.element(parts.choice('Sentence')).toHaveAttribute('aria-pressed', 'false');
+    await expect.element(parts.buttonNamed('Mood')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(parts.buttonNamed('Sentence')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows the first facet when it becomes current with none written', async () => {
@@ -245,8 +245,8 @@ describe('a card with more than one facet', () => {
 
     await expect.element(sentence).toBeVisible();
     await expect.element(mood).not.toBeVisible();
-    await expect.element(parts.choice('Sentence')).toHaveAttribute('aria-pressed', 'true');
-    await expect.element(parts.choice('Mood')).toHaveAttribute('aria-pressed', 'false');
+    await expect.element(parts.buttonNamed('Sentence')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(parts.buttonNamed('Mood')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('shows the first facet, and nothing to choose with, when it is not current', async () => {
@@ -255,8 +255,8 @@ describe('a card with more than one facet', () => {
     await expect.element(parts.shown('Maren rows out')).toBeVisible();
     await expect.element(parts.shown('Uneasy')).not.toBeVisible();
     await expect.element(mood).not.toBeVisible();
-    await expect.element(parts.choice('Sentence')).not.toBeVisible();
-    await expect.element(parts.choice('Mood')).not.toBeVisible();
+    await expect.element(parts.buttonNamed('Sentence')).not.toBeVisible();
+    await expect.element(parts.buttonNamed('Mood')).not.toBeVisible();
   });
 
   it('keeps the facet chosen while it is current, and forgets it once it is not', async () => {
@@ -288,7 +288,7 @@ describe('a card with more than one facet', () => {
     await writer.presses('Enter');
 
     await expect.element(sentence).toBeVisible();
-    await expect.element(parts.choice('Sentence')).toHaveFocus();
+    await expect.element(parts.buttonNamed('Sentence')).toHaveFocus();
   });
 
   it('puts the focus on the choice when a written facet is clicked with the cursor in the other', async () => {
@@ -298,7 +298,7 @@ describe('a card with more than one facet', () => {
     await writer.chooses('Sentence');
 
     await expect.element(sentence).toBeVisible();
-    await expect.element(parts.choice('Sentence')).toHaveFocus();
+    await expect.element(parts.buttonNamed('Sentence')).toHaveFocus();
   });
 
   it('goes to the facet it shows with Enter', async () => {
@@ -314,11 +314,11 @@ describe('a card with more than one facet', () => {
     await writer.putsTheFocusOnTheChoiceOf('Sentence');
 
     for (const stop of [
-      parts.choice('Mood'),
+      parts.buttonNamed('Mood'),
       mood,
       parts.actions.addAScene,
       parts.actions.openBeside,
-      parts.choice('Sentence'),
+      parts.buttonNamed('Sentence'),
     ]) {
       await writer.tabsForward();
       await expect.element(stop).toHaveFocus();

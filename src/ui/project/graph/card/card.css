@@ -86,7 +86,9 @@
   }
 
   .field {
-    display: contents;
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
   }
 
   .field[hidden] {
@@ -312,6 +314,10 @@
     .shown,
     .facet textarea {
       transition: opacity var(--move) var(--move-ease);
+    }
+
+    .field {
+      transition: none var(--move) var(--move-ease);
     }
   }
 }

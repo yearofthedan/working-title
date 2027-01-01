@@ -4,7 +4,7 @@ import { headingFor, html } from '../../../toolkit/markup/lit';
 import { rootOf } from '../../../toolkit/markup/render-template.dom';
 import { strings } from '../../../toolkit/strings/strings';
 import { renderFacetLabel, type FacetLabel } from '../../shared/facet-label/facet-label.dom';
-import { whileMeasuring } from '../../../toolkit/transition';
+import { timingOf, whileMeasuring } from '../../../toolkit/transition';
 import { facetToShow, keyOnTheCard, type CardLook } from './card';
 import './card.css';
 
@@ -15,6 +15,7 @@ interface CardHooks {
   readonly goTo: (typing: boolean) => void;
   readonly addChild: () => void;
   readonly openBeside: () => void;
+  readonly resized: () => void;
 }
 
 export interface Focus {
@@ -120,11 +121,15 @@ interface FacetsShown {
   readonly choices: HTMLElement | undefined;
   show(current: boolean): void;
   input(): HTMLTextAreaElement | undefined;
+  settle(): void;
 }
 
-const oneAtATime = (facets: readonly FacetField[]): FacetsShown => {
+const roomForTheOutline = 'inset(0 -8px -6px)';
+
+const oneAtATime = (facets: readonly FacetField[], resized: () => void): FacetsShown => {
   let chosen: number | undefined;
   let at = 0;
+  let easing: Animation | undefined;
 
   const draw = (next: number): void => {
     at = next;
@@ -136,10 +141,29 @@ const oneAtATime = (facets: readonly FacetField[]): FacetsShown => {
     });
   };
 
+  const settle = (): void => easing?.cancel();
+
+  const easeFrom = (from: number): void => {
+    const { element } = facets[at]!;
+    const timing = timingOf(getComputedStyle(element));
+    if (timing.duration === 0 || from === element.offsetHeight) return;
+    easing = element.animate(
+      [
+        { height: `${from}px`, clipPath: roomForTheOutline },
+        { height: `${element.offsetHeight}px`, clipPath: roomForTheOutline },
+      ],
+      timing,
+    );
+  };
+
   const choose = (event: Event, next: number): void => {
     event.stopPropagation();
+    const from = facets[at]!.element.offsetHeight;
     chosen = next;
+    settle();
     draw(next);
+    resized();
+    easeFrom(from);
     const { input } = facets[next]!;
     const into = input.value === '' ? input : event.currentTarget;
     if (into instanceof HTMLElement) into.focus({ preventScroll: true });
@@ -173,6 +197,7 @@ const oneAtATime = (facets: readonly FacetField[]): FacetsShown => {
       draw(next);
     },
     input: () => facets[at]?.input,
+    settle,
   };
 };
 
@@ -247,7 +272,7 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
   const heading = rootOf(headingFor(hooks.level, piece.name), HTMLElement);
   element.querySelector('legend')!.append(heading);
   const facets = piece.facets.map((facet) => field(piece.id, facet, hooks.elaborate));
-  const shown = oneAtATime(facets);
+  const shown = oneAtATime(facets, hooks.resized);
   const body = rootOf(
     html`<div class="facet">${shown.choices}${facets.map(({ element: one }) => one)}</div>`,
     HTMLDivElement,
@@ -327,6 +352,7 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
     update: (state) => applyState(parts, state),
     beforeMeasuring: (hidden) => {
       for (const { facetLabel } of facets) facetLabel.settle();
+      parts.shown.settle();
       element.style.transitionProperty = whileMeasuring(
         getComputedStyle(element).transitionProperty,
         hidden,

@@ -132,6 +132,7 @@ const cardFor = (st: State, piece: PieceView): Card =>
     goTo: (typing) => goTo(st, piece.id, typing),
     addChild: () => void addUnder(st, piece.id),
     openBeside: () => st.hooks.toggleBeside(piece.id),
+    resized: () => place(st),
   });
 
 const moved = (st: State): void => {

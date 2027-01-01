@@ -1458,6 +1458,120 @@ describe('the motion of a move', () => {
   });
 });
 
+describe('the motion of switching a card to another of its facets', () => {
+  const facets = {
+    'one-sentence-summary': aSentence,
+    'one-paragraph-summary': Array.from({ length: 5 }, () => `${aSentence}.`).join(' '),
+  };
+  const theStory = graph.card('current', 'The story');
+  const beatRow = (): number => topOf(graph.card('card', 'Beat 1').card.element());
+
+  const showing = async (facet: string): Promise<Writer> => {
+    const { stage, writer } = graphWith(aProject({ ...story(beat()), facets }));
+    await stage.fresh();
+    await writer.switchesTheCardOf('The story', facet);
+    await settled();
+    await laidOut();
+    await settled();
+    return writer;
+  };
+
+  const switches = [
+    { what: 'to a longer facet', from: 'Sentence', to: 'Paragraph' },
+    { what: 'to a shorter facet', from: 'Paragraph', to: 'Sentence' },
+  ] as const;
+
+  it.each(switches)(
+    'keeps the top of the card still and eases the row under it on a switch $what',
+    async ({ from, to }) => {
+      const writer = await showing(from);
+      const before = beatRow();
+
+      const frames = await recorded(async () => {
+        await writer.switchesTheCardOf('The story', to);
+        for (const animation of moving()) {
+          const timing = animation.effect!.getComputedTiming();
+          expect(timing.endTime).toBeLessThanOrEqual(400);
+          expect(easesOut(timing.easing)).toBe(true);
+        }
+        await settled();
+      });
+
+      const after = beatRow();
+      const rowTops = frames.map(({ boxes: at }) => at.get('Beat 1')!.top);
+      const cardTops = frames.map(({ boxes: at }) => at.get('The story')!.top);
+      const [low, high] = [Math.min(before, after), Math.max(before, after)];
+      expect(high - low).toBeGreaterThan(50);
+      expect(Math.max(...cardTops) - Math.min(...cardTops)).toBeLessThan(0.1);
+      expect(rowTops.filter((top) => top > low + 1 && top < high - 1)).not.toEqual([]);
+    },
+  );
+
+  it.each(switches)(
+    'eases the box of the card and its add button with the row on a switch $what',
+    async ({ from, to }) => {
+      const writer = await showing(from);
+      const edges = (): readonly number[] => [
+        bottomOf(theStory.facet.element()),
+        bottomOf(theStory.buttonNamed('Add a beat').element()),
+      ];
+      const before = edges();
+
+      await writer.switchesTheCardOf('The story', to);
+      holdMoves();
+      const started = edges();
+      finishMoves();
+      const after = edges();
+
+      for (const [at, edge] of started.entries()) {
+        expect(Math.abs(after[at]! - before[at]!)).toBeGreaterThan(50);
+        expect(Math.abs(edge - after[at]!)).toBeGreaterThan(5);
+      }
+    },
+  );
+
+  describe('under reduced motion', () => {
+    afterEach(async () => {
+      await commands.emulateReducedMotion('no-preference');
+    });
+
+    it.each(switches)('moves everything in one step on a switch $what', async ({ from, to }) => {
+      await commands.emulateReducedMotion('reduce');
+      const writer = await showing(from);
+      const before = beatRow();
+
+      await writer.switchesTheCardOf('The story', to);
+      const landed = beatRow();
+      expect(moving()).toEqual([]);
+
+      await laidOut();
+      expect(Math.abs(landed - before)).toBeGreaterThan(50);
+      expect(beatRow()).toBe(landed);
+    });
+  });
+});
+
+describe('the keyboard after switching a card to another of its facets', () => {
+  it('tabs on from the switch to the facet it shows, and back', async () => {
+    const facets = { 'one-sentence-summary': aSentence, 'one-paragraph-summary': aSentence };
+    const { stage, sees, writer } = graphWith(aProject({ ...story(beat()), facets }));
+    await stage.fresh();
+    await writer.switchesTheCardOf('The story', 'Sentence');
+    await expect.element(graph.on('current').buttonNamed('Sentence')).toHaveFocus();
+
+    await writer.presses('Tab');
+    await expect.element(graph.on('current').buttonNamed('Paragraph')).toHaveFocus();
+    await writer.presses('Tab');
+    await sees.focusIsIn('The story', 'One-sentence summary');
+
+    await writer.presses('Shift+Tab');
+    await writer.presses('Enter');
+    await expect.element(graph.on('current').buttonNamed('Paragraph')).toHaveFocus();
+    await writer.presses('Tab');
+    await sees.focusIsIn('The story', 'One-paragraph summary');
+  });
+});
+
 const files = import.meta.glob<string>('/src/ui/project/graph/scenarios/*.approved.md', {
   query: '?raw',
   import: 'default',

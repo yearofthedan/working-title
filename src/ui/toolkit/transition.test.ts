@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { whileMeasuring } from './transition';
+import { timingOf, whileMeasuring } from './transition';
 
 describe('the transition a card is measured under', () => {
   it('leaves out the width and the height, and keeps visibility only when asked', () => {
@@ -11,5 +11,16 @@ describe('the transition a card is measured under', () => {
 
   it('gives back all, the computed value under reduced motion', () => {
     expect(whileMeasuring('all', false)).toBe('all');
+  });
+});
+
+describe('the timing an animation takes from a style', () => {
+  it('reads the duration in milliseconds, and the easing as it stands', () => {
+    expect(
+      timingOf({
+        transitionDuration: '0.25s',
+        transitionTimingFunction: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      }),
+    ).toEqual({ duration: 250, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
   });
 });
