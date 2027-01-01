@@ -920,9 +920,9 @@ describe('a graph taller than the window', () => {
   });
 
   it.each([
-    { what: 'a scene under the beat beside', path: ['Beat 2'] },
-    { what: 'the story two rows up', path: ['Beat 1', 'Scene 2'] },
-  ])('leaves no empty space to scroll to for $what, long and not shown', async ({ path }) => {
+    { what: 'a scene under another beat', path: ['Beat 2'] },
+    { what: 'the story, two rows up,', path: ['Beat 1', 'Scene 2'] },
+  ])('has nothing to scroll to when $what is long but hidden', async ({ path }) => {
     const facets = { 'one-sentence-summary': lines(40) };
     const { writer } = await shownAt(
       aProject({
@@ -975,6 +975,78 @@ describe('a graph taller than the window', () => {
       expect(inMain(beatOne.card)).toBe(true);
     },
   );
+
+  const slowly = (): void => setStyleOn(graph.pane, '--move', '1s');
+
+  it.each([
+    {
+      what: 'the story is still growing on a move up to it',
+      start: async (writer: Writer) => {
+        await writer.clicks('Beat 1');
+        await settled();
+        slowly();
+        await writer.moves('↑');
+      },
+    },
+    {
+      what: 'a card is still growing on a switch',
+      start: async (writer: Writer) => {
+        await writer.switchesTheCardOf('The story', 'Sentence');
+        await settled();
+        slowly();
+        await writer.switchesTheCardOf('The story', 'Paragraph');
+        await writer.presses('Esc');
+      },
+    },
+  ])('shows the card whole that Tab reaches while $what', async ({ start }) => {
+    const { writer } = await aLongStory();
+    await start(writer);
+
+    await writer.presses('Tab');
+    await expect.element(beatOne.nameButton).toHaveFocus();
+    expect(moving()).not.toEqual([]);
+
+    await expect.poll(moving, { timeout: 5000 }).toEqual([]);
+    await laidOut();
+    expect(inMain(beatOne.card)).toBe(true);
+  });
+
+  it('leaves the graph at the top when the writer moves on before the card Tab reached is shown', async () => {
+    const { writer } = await aLongStory();
+    await writer.clicks('Beat 1');
+    await settled();
+    slowly();
+    await writer.moves('↑');
+    await writer.presses('Tab');
+    await expect.element(beatOne.nameButton).toHaveFocus();
+
+    await writer.presses('Shift+Tab');
+    await expect.element(theStory.card).toHaveFocus();
+    expect(moving()).not.toEqual([]);
+
+    await expect.poll(moving, { timeout: 5000 }).toEqual([]);
+    await laidOut();
+    expect(storyTop()).toBeCloseTo(32, 0);
+  });
+
+  it('shows the button that Tab reaches in a card that is still growing', async () => {
+    const { writer } = await aLongStory();
+    await writer.switchesTheCardOf('The story', 'Sentence');
+    await settled();
+    slowly();
+    await writer.switchesTheCardOf('The story', 'Paragraph');
+
+    await writer.presses('Tab');
+    await writer.presses('Tab');
+    await expect.element(theStory.buttonNamed('Add a beat')).toHaveFocus();
+    expect(moving()).not.toEqual([]);
+
+    await expect.poll(moving, { timeout: 5000 }).toEqual([]);
+    await laidOut();
+    const button = theStory.buttonNamed('Add a beat').element();
+    expect(bottomOf(button)).toBeLessThan(bottomOf(graph.pane.element()) + 1);
+    expect(topOf(button)).toBeGreaterThan(topOf(graph.pane.element()));
+  });
 
   it('keeps the end of a long text in view when it is pasted', async () => {
     const { writer } = await shownAt(aProject(story()));
@@ -1124,7 +1196,7 @@ describe('a graph taller than the window', () => {
     expect(storyTop()).toBeCloseTo(32, 0);
   });
 
-  it('lifts the row that a scroll brings under a resting pointer, and lets the other go', async () => {
+  it('lets a lifted row go when a scroll takes it from under a resting pointer', async () => {
     const { writer } = await aLongStory();
     const fourth = (): string =>
       getComputedStyle(graph.card('card', 'Beat 4').card.element()).opacity;
@@ -1579,6 +1651,21 @@ const moves: ReadonlyArray<{
 ];
 
 describe('the motion of a move', () => {
+  it('brings a new card out of the middle of the card it is added under', async () => {
+    const { stage, writer } = graphWith(aProject(story(beat())));
+    await stage.fresh();
+    await settled();
+    const middle = middleOf(graph.on('current').card.element());
+
+    await writer.addsUnder('The story', 'beat');
+    const added = graph.card('current', 'Beat 2').card;
+    await expect.element(added).toBeCurrent();
+    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+
+    expect(middleOf(added.element())).toBeCloseTo(middle, 0);
+    finishMoves();
+  });
+
   it.each(moves)('keeps every animation of $what within 400 ms, easing out', async ({ play }) => {
     const { stage, writer } = graphWith(aProject(story(beat(), beat(), beat())));
     await stage.fresh();

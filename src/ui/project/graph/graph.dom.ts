@@ -158,6 +158,19 @@ const skipToEnd = (st: State): void => {
   for (const animation of st.element.getAnimations({ subtree: true })) animation.finish();
 };
 
+const onceStill = (st: State, then: () => void): void => {
+  if (st.signal.aborted) return;
+  const running = st.element
+    .getAnimations({ subtree: true })
+    .filter((animation) => animation.playState === 'running');
+  if (running.length === 0) then();
+  else {
+    void Promise.allSettled(running.map((animation) => animation.finished)).then(() =>
+      onceStill(st, then),
+    );
+  }
+};
+
 const watch = (st: State): void => {
   const current = st.cards.get(st.current)!;
   if (st.watcher !== undefined && st.watching === current) return;
@@ -165,20 +178,11 @@ const watch = (st: State): void => {
   st.watcher = new ResizeObserver(() => {
     if (st.replacing) return;
     st.replacing = true;
-    const placeWhenStill = (): void => {
-      if (st.signal.aborted) return;
-      const running = st.element
-        .getAnimations({ subtree: true })
-        .filter((animation) => animation.playState === 'running');
-      if (running.length === 0) {
-        st.replacing = false;
-        place(st);
-        skipToEnd(st);
-        return;
-      }
-      void Promise.allSettled(running.map((animation) => animation.finished)).then(placeWhenStill);
-    };
-    placeWhenStill();
+    onceStill(st, () => {
+      st.replacing = false;
+      place(st);
+      skipToEnd(st);
+    });
   });
   st.watcher.observe(st.element);
   current.observe(st.watcher);
@@ -650,10 +654,13 @@ const keysOn = (st: State): ((event: KeyboardEvent) => void) => {
   return onKeyDown;
 };
 
-const showTheWholeCard = (st: State, name: Element): void => {
-  const id = pieceHolding(st, name);
-  if (id === undefined || id === st.current || name instanceof HTMLTextAreaElement) return;
-  st.cards.get(id)!.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+const showWhatHasTheFocus = (st: State): void => {
+  const at = document.activeElement;
+  const id = pieceHolding(st, at);
+  if (at === null || id === undefined || at instanceof HTMLTextAreaElement) return;
+  const card = st.cards.get(id)!.element;
+  if (id === st.current && at === card) return;
+  (id === st.current ? at : card).scrollIntoView({ block: 'nearest', inline: 'nearest' });
 };
 
 const focusOn = (st: State): ((event: FocusEvent) => void) => {
@@ -662,7 +669,7 @@ const focusOn = (st: State): ((event: FocusEvent) => void) => {
       if (event.target.matches(':focus-visible')) {
         stopScrolling(st);
         st.shifts.clear();
-        showTheWholeCard(st, event.target);
+        onceStill(st, () => showWhatHasTheFocus(st));
       }
     }
     setFocus(st);
