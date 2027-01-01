@@ -497,7 +497,7 @@ describe('a window’s claim on a folder', () => {
     expect(sentenceOf(await another.copyOf('The Ferryman'))).toBe('Maren rows out');
   });
 
-  it('does not treat a claim as taken when a save is undone for another reason', async () => {
+  it('keeps a claim when a save fails for a reason other than another window’s claim', async () => {
     const store = aStoreInItsOwnWindow();
     const claim = await store.claim('The Ferryman');
     const wasTold = resolvedBy(claim.taken);

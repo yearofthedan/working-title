@@ -2369,7 +2369,7 @@ describe('opening the project the window showed', () => {
     expect(store.did).toEqual(['load']);
   });
 
-  it('opens the project it shows with no folder of its own, claiming nothing', async () => {
+  it('opens a shown project that has no folder of its own, without making a claim', async () => {
     const timer = aFakeTimer();
     const store = aStoreAnotherWindowCanTake();
     await store.save({ ...aProject(story(beat())), title: 'The Ferryman' });
@@ -2433,7 +2433,7 @@ describe('a project another window has taken', () => {
     expect(failed).not.toHaveBeenCalled();
   });
 
-  it('writes no file and says nothing about a failed write when the save refused is the one a due file write makes first', async () => {
+  it('writes no file and says nothing about a failed write when the refused save is the one made before a due file write', async () => {
     const timer = aFakeTimer();
     const folder = aFakeFolder(timer);
     const store = aStoreAnotherWindowCanTake();
