@@ -43,6 +43,8 @@ Anything else you find, such as a problem that was already there or a tidy-up wo
 - **Next:** it works, but gets in the writer's way often enough to notice.
 - **Later:** it's rare or cosmetic, or only affects the people building the app, such as a flaky test.
 
+A feature the writer is missing takes Must, Should or Could instead, as [the backlog](docs/backlog.md) defines them.
+
 A subagent reports to the session that dispatched it, which carries each finding into its own final report.
 
-Add an entry to [docs/backlog.md](docs/backlog.md), never a ticket, only when the builder says yes to it, with the level they agree.
+Add an entry to [docs/backlog.md](docs/backlog.md), never a ticket, only when the builder says yes to it, with the rank they agree.
