@@ -3,7 +3,7 @@
 **Audience:** anyone deciding how the writer's work is kept, or wording a scenario about it.
 **Purpose:** what the app offers the writer about where their work is kept and what they can do with the files, and why.
 
-The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), [a file changed outside the app is the writer's to settle](../../src/ui/scenarios/a-file-changed-outside-the-app-is-the-writers-to-settle.approved.md), [a project opens from its folder](../../src/ui/scenarios/a-project-opens-from-its-folder.approved.md), [a writer goes back to Your projects](../../src/ui/scenarios/a-writer-goes-back-to-your-projects.approved.md), [a writer whose browser can't keep work in a folder is told on arrival](../../src/ui/scenarios/a-browser-without-folders-is-told-on-arrival.approved.md) and [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md).
+The scenarios that show it: [a project starts in a folder of its own](../../src/ui/scenarios/a-project-starts-in-a-folder-of-its-own.approved.md), [every piece is written into the project's folder](../../src/ui/scenarios/every-piece-is-written-into-the-projects-folder.approved.md), [a reload keeps writing to the project's folder](../../src/ui/scenarios/a-reload-keeps-writing-to-the-projects-folder.approved.md), [a file changed outside the app is the writer's to settle](../../src/ui/scenarios/a-file-changed-outside-the-app-is-the-writers-to-settle.approved.md), [a project opens from its folder](../../src/ui/scenarios/a-project-opens-from-its-folder.approved.md), [a writer goes back to Your projects](../../src/ui/scenarios/a-writer-goes-back-to-your-projects.approved.md), [a writer whose browser can't keep work in a folder is told on arrival](../../src/ui/scenarios/a-browser-without-folders-is-told-on-arrival.approved.md), [your words survive a reload](../../e2e/your-words-survive-a-reload.approved.md), and [a project is open in one window at a time](../../e2e/a-project-is-open-in-one-window-at-a-time.approved.md).
 
 ## Where the work is kept
 
@@ -32,6 +32,12 @@ Each project keeps its own copy in the browser, so the writer can go back to You
 - **The app finds a project's folder by its name in the projects folder.** Each row on Your projects shows it, as in "Writing › The Ferryman 2", which also tells two projects with the same title apart.
 - **A project's folder that isn't there is for the writer to put back.** The app says where the folder belongs and looks again when asked. It doesn't search for the folder or make another, on the assumption that this is rare. What is typed meanwhile is kept in the browser and written once the folder is found. In an open project, the app says the same when the whole projects folder is gone.
 - **Removing a project's folder outside the app doesn't remove the browser's copy.** The project leaves the list while the projects folder is connected, and its copy stays in the browser.
+
+## One window at a time
+
+Opening the app in a second window takes the open project there. The window that had it stops writing at once and says "The Ferryman is open in another window.", with **Use it here**, which opens the project again where the writer is, with what the other window wrote. Each window comes back to the project or the list it last showed, so a reload doesn't carry it off to another window's project.
+
+Two windows on one project would write the same files and save over each other: each holds the whole project, and its whole copy goes back on every save. The app can't tell which of two copies is the writer's, so the window that opened the project last has it, and the window that had it says where the project went.
 
 ## What the files offer
 
