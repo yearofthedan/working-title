@@ -276,7 +276,7 @@ describe('the beats under the story’s paragraph', () => {
     facets: { 'one-sentence-summary': twoLines, 'one-paragraph-summary': fiveSentences },
   });
 
-  it('stay whole in a small window', async () => {
+  it('stay whole in a small window while the panel is closed', async () => {
     const { stage } = pageWith(written, 1100);
     await stage.fresh();
     await theViewport(1100, 700);
@@ -288,6 +288,19 @@ describe('the beats under the story’s paragraph', () => {
     await expect.element(theCard('The story').field('One-paragraph summary')).toBeVisible();
     expect(topOf(row)).toBeGreaterThanOrEqual(topOf(pane.element()));
     expect(bottomOf(row)).toBeLessThanOrEqual(bottomOf(pane.element()));
+  });
+
+  it('are still reached by Tab when the panel leaves them cut off', async () => {
+    const { stage, writer } = pageWith(written, 1100);
+    await stage.fresh();
+    await theViewport(1100, 700);
+    await writer.opensBeside('The story');
+    await laidOut();
+    await settled();
+
+    const row = theCard('Beat 1').card.element();
+    expect(bottomOf(row)).toBeGreaterThan(bottomOf(theGraph().pane.element()));
+    await expect.element(theCard('Beat 1').nameButton).toHaveAttribute('tabindex', '0');
   });
 });
 

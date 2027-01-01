@@ -174,7 +174,7 @@ Then scene 1 under beat 1 is open beside the graph, with its narrative and then 
 ### Scenario: the story opens with both its summaries
 
 ```
-Given a project with a beat
+Given a new project
 When the writer opens the story beside the graph
 Then the story is open beside the graph, with its one-sentence summary and then its one-paragraph summary
 - complementary "The story":
@@ -190,7 +190,7 @@ Then the story is open beside the graph, with its one-sentence summary and then 
 ### Scenario: the story's paragraph is typed beside the graph
 
 ```
-Given a project with a beat
+Given a new project
 When the writer switches the story's card to "Paragraph"
 And opens the story beside the graph
 And the writer types "Maren finds the log and learns the sinking was no accident." as the story's one-paragraph summary beside the graph

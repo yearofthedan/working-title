@@ -378,6 +378,8 @@ export const graphSteps = (writer: Writer, sees: Sees): Record<string, StepActio
   'a new project': () => writer.opensANewProject(),
   'the writer opens the app': () => writer.opensANewProject(),
   'the story\'s card reads "{text}"': ({ text }) => sees.cardAsks('The story', text),
+  "the story's one-sentence summary and one-paragraph summary are written": () =>
+    writer.startsFrom(aProject({ ...theStoryWritten, children: [] })),
   "the story's one-sentence summary and one-paragraph summary are written, and it has a beat": () =>
     writer.startsFrom(aProject(theStoryWritten)),
   'the writer switches the story\'s card to "{choice}"': ({ choice }) =>

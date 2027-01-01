@@ -59,12 +59,6 @@ const fieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
   ...card.querySelectorAll<HTMLElement>('textarea, .facet button, .open-beside'),
 ];
 
-const shownFieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
-  ...card.querySelectorAll<HTMLElement>(
-    '.field:not([hidden]) textarea, .facet button, .open-beside',
-  ),
-];
-
 const nameButtonIn = (card: HTMLElement): HTMLElement | null =>
   card.querySelector<HTMLElement>('legend button');
 
@@ -238,7 +232,7 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
     const at = event.target;
     if (!(at instanceof HTMLElement) || !card.contains(at)) return;
 
-    const stops = shownFieldsOf(card.element);
+    const stops = fieldsOf(card.element);
     const move = keyOnTheCard({
       current: current(),
       at: at === card.element ? 'card' : 'field',

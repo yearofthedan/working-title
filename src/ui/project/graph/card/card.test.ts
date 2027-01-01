@@ -26,6 +26,12 @@ describe('the keys on the current card', () => {
     expect(on({ at: 'field', key: 'Tab', shift: true, where: 1, stops: 3 })).toBe('none');
   });
 
+  it('wraps nowhere on another key, or on a card with no stops', () => {
+    expect(on({ at: 'field', key: 'a', where: 1, stops: 2 })).toBe('none');
+    expect(on({ at: 'field', key: 'a', shift: true, where: 0, stops: 2 })).toBe('none');
+    expect(on({ at: 'field', key: 'Tab', where: -1, stops: 0 })).toBe('none');
+  });
+
   it('does nothing for another key', () => {
     expect(on({ at: 'field', key: 'ArrowDown' })).toBe('none');
     expect(on({ at: 'card', key: 'Tab' })).toBe('none');

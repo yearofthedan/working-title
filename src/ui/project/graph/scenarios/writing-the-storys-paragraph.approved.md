@@ -45,7 +45,7 @@ Then the story's card shows its one-paragraph summary
 ### Scenario: switching back to the sentence finds it as it was
 
 ```
-Given the story's one-sentence summary and one-paragraph summary are written, and it has a beat
+Given the story's one-sentence summary and one-paragraph summary are written
 When the writer switches the story's card to "Sentence"
 Then the story's card shows its one-sentence summary
 - main:

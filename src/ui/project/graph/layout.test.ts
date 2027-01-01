@@ -6,7 +6,6 @@ import {
   clampedShift,
   line,
   onTheLine,
-  onScreen,
   slideFor,
   widthOf,
   type Pane,
@@ -266,24 +265,7 @@ describe('where the pieces are centred', () => {
   });
 });
 
-describe('whether a piece is on screen', () => {
-  const main = { width: 1000, height: 800 };
-
-  it('reads a box whose edge lies exactly on an edge of main as on screen', () => {
-    expect(onScreen({ x: 50, y: 50 }, { width: 100, height: 100 }, main)).toBe(true);
-    expect(onScreen({ x: 950, y: 750 }, { width: 100, height: 100 }, main)).toBe(true);
-    expect(onScreen({ x: 500, y: 400 }, { width: 1000, height: 800 }, main)).toBe(true);
-  });
-
-  it('reads a box one pixel over an edge as off screen', () => {
-    expect(onScreen({ x: 49, y: 50 }, { width: 100, height: 100 }, main)).toBe(false);
-    expect(onScreen({ x: 951, y: 50 }, { width: 100, height: 100 }, main)).toBe(false);
-    expect(onScreen({ x: 50, y: 49 }, { width: 100, height: 100 }, main)).toBe(false);
-    expect(onScreen({ x: 50, y: 751 }, { width: 100, height: 100 }, main)).toBe(false);
-  });
-});
-
-describe('the offset that brings a piece wholly inside main', () => {
+describe('the offset that brings a piece inside main', () => {
   const main = { width: 1000, height: 800 };
   const size = { width: 120, height: 100 };
 
@@ -305,8 +287,13 @@ describe('the offset that brings a piece wholly inside main', () => {
 
   it('has no offset for a piece no slide can bring into view', () => {
     expect(slideFor({ x: 500, y: 400, width: 1100, height: 100 }, main)).toBeUndefined();
-    expect(slideFor({ x: 500, y: 30, ...size }, main)).toBeUndefined();
-    expect(slideFor({ x: 500, y: 780, ...size }, main)).toBeUndefined();
+    expect(slideFor({ x: 500, y: -50, ...size }, main)).toBeUndefined();
+    expect(slideFor({ x: 500, y: 850, ...size }, main)).toBeUndefined();
+  });
+
+  it('still slides a piece that is cut off at the top or bottom of main', () => {
+    expect(slideFor({ x: 10, y: 30, ...size }, main)).toBe(50);
+    expect(slideFor({ x: 990, y: 780, ...size }, main)).toBe(-50);
   });
 });
 
