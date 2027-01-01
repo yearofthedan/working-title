@@ -80,6 +80,8 @@ export const inMemory = (): ProjectStore => {
     close: async () => {
       onScreen = undefined;
     },
+    claim: async () => ({ taken: new Promise<void>(() => undefined) }),
+    refusedTheSave: () => false,
   };
 };
 

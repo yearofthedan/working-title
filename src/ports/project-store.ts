@@ -12,4 +12,6 @@ export interface ProjectStore {
   copies(): Promise<readonly KeptCopy[]>;
   show(folder: string): Promise<void>;
   close(): Promise<void>;
+  claim(folder: string): Promise<{ readonly taken: Promise<void> }>;
+  refusedTheSave(error: unknown): boolean;
 }

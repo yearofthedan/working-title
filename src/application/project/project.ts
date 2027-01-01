@@ -23,7 +23,7 @@ import {
   type PieceState,
   type WriteChange,
 } from './folder-writer';
-import type { ProjectFolder, StartedProject } from '../../ports/projects-folder';
+import type { HeldFolder, ProjectFolder, StartedProject } from '../../ports/projects-folder';
 import { restoredFrom, unheldIn, type HeldProject, type Rehomed } from '../restore/restore';
 import { inTime, realTimer, type Timer } from '../utils/timer';
 
@@ -62,6 +62,7 @@ export interface OpenProject {
   readonly folderName: string;
   readonly root: PieceView;
   readonly folder?: ProjectFolder;
+  readonly taken: Promise<void>;
   readonly stateOf: (pieceId: string) => PieceState;
   readonly settled: () => Promise<void>;
   readonly read: (pieceId: string) => PieceView;
@@ -96,14 +97,31 @@ interface Opened {
   readonly timer: Timer;
   readonly settling: Map<string, Promise<string | undefined>>;
   readonly watching: Set<Watcher>;
+  readonly taken: PromiseWithResolvers<void>;
   connection?: Connection;
   readonly writeListeners: Set<WriteListener>;
   project: Project;
   left: boolean;
 }
 
+const drop = (opened: Opened): void => {
+  if (opened.left) return;
+  opened.left = true;
+  opened.connection?.writing.stop();
+  opened.taken.resolve();
+};
+
+const saving = async (opened: Opened, project: Project): Promise<void> => {
+  try {
+    await opened.store.save(project);
+  } catch (error) {
+    if (!opened.store.refusedTheSave(error)) throw error;
+    drop(opened);
+  }
+};
+
 const saveUnlessLeft = async (opened: Opened, project: Project): Promise<void> => {
-  if (!opened.left) await opened.store.save(project);
+  if (!opened.left) await saving(opened, project);
 };
 
 // shortcut: a child is named for its definition and its place, until the method's own names arrive with their guidance in #4.
@@ -336,7 +354,7 @@ const connecting = (opened: Opened, folder: ProjectFolder): void => {
     project: () => opened.project,
     record: async (change: WriteChange) => {
       opened.project = recorded(opened.project, change.pieceId, change);
-      await opened.store.save(opened.project);
+      await saving(opened, opened.project);
     },
     timer: opened.timer,
     couldNotWrite: () => {
@@ -380,6 +398,7 @@ const projectOf = (opened: Opened): OpenProject => ({
   title: opened.project.title,
   folderName: opened.project.folder ?? '',
   root: listed(opened.project, opened.method),
+  taken: opened.taken.promise,
   get folder() {
     return opened.connection?.folder;
   },
@@ -395,7 +414,7 @@ const projectOf = (opened: Opened): OpenProject => ({
   elaborate: (pieceId, facetId, text) => {
     opened.project = withFacet(opened.project, pieceId, facetId, text);
     opened.connection?.writing.changed(pieceId);
-    return opened.store.save(opened.project);
+    return saveUnlessLeft(opened, opened.project);
   },
 
   branch: async (pieceId) => {
@@ -403,7 +422,7 @@ const projectOf = (opened: Opened): OpenProject => ({
     const definition = definitionsOf(opened.method).get(piece.definition)!.childDefinition!;
     const id = opened.newId();
     opened.project = withBranch(opened.project, pieceId, definition, id);
-    await opened.store.save(opened.project);
+    await saveUnlessLeft(opened, opened.project);
     opened.connection?.writing.changed(id);
     return { project: projectOf(opened), added: id };
   },
@@ -433,10 +452,15 @@ const openedWith = (
   timer,
   settling: new Map(),
   watching: new Set(),
+  taken: Promise.withResolvers<void>(),
   writeListeners: new Set(),
   project,
   left: false,
 });
+
+const droppedWhenTaken = (opened: Opened, claim: { readonly taken: Promise<void> }): void => {
+  void claim.taken.then(() => drop(opened));
+};
 
 export const openProject = async (
   method: Method,
@@ -445,9 +469,11 @@ export const openProject = async (
   newId?: () => string,
   folder?: ProjectFolder,
   timer?: Timer,
+  claim?: { readonly taken: Promise<void> },
 ): Promise<OpenProject> => {
   const opened = openedWith(method, store, project, newId, timer);
   if (folder !== undefined) connecting(opened, folder);
+  if (claim !== undefined) droppedWhenTaken(opened, claim);
   return projectOf(opened);
 };
 
@@ -459,10 +485,11 @@ export const startProject = async (
   newId: () => string = () => crypto.randomUUID(),
   timer: Timer = realTimer,
 ): Promise<OpenProject> => {
+  const claim = await store.claim(started.name);
   const project: Project = { ...newProject(method, newId, title), folder: started.name };
   await store.save(project);
   await store.show(started.name);
-  return openProject(method, store, project, newId, started.folder, timer);
+  return openProject(method, store, project, newId, started.folder, timer, claim);
 };
 
 export interface OpenedFromItsFolder {
@@ -480,12 +507,26 @@ export const openFromItsFolder = async (
   newId: () => string = () => crypto.randomUUID(),
   timer: Timer = realTimer,
 ): Promise<OpenedFromItsFolder | undefined> => {
+  const claim = await store.claim(held.name);
   const restored = await restoredFrom(method, held, copyLabels, newId);
   if (restored === undefined) return undefined;
   await store.save(restored.project);
   await store.show(held.name);
-  const opened = await openProject(method, store, restored.project, newId, held.folder, timer);
-  return { opened, folder: held.name, unopened: restored.unopened, rehomed: restored.rehomed };
+  const opened = await openProject(
+    method,
+    store,
+    restored.project,
+    newId,
+    held.folder,
+    timer,
+    claim,
+  );
+  return {
+    opened,
+    folder: held.name,
+    unopened: restored.unopened,
+    rehomed: restored.rehomed,
+  };
 };
 
 interface ProjectFolders {
@@ -508,10 +549,12 @@ export const openTheBrowsersCopy = async (
   newId?: () => string,
   timer?: Timer,
 ): Promise<TheBrowsersCopy | undefined> => {
+  const claim = await store.claim(folder);
   const project = await store.copyOf(folder);
   if (project === undefined) return undefined;
   await store.show(folder);
   const opened = openedWith(method, store, project, newId, timer);
+  droppedWhenTaken(opened, claim);
   return {
     opened: projectOf(opened),
     connect: async (projects, copyLabels) => {
@@ -522,4 +565,27 @@ export const openTheBrowsersCopy = async (
       return held === undefined ? [] : unheldIn(method, opened.project, held, copyLabels);
     },
   };
+};
+
+export interface ShownProjectOpened {
+  readonly opened: OpenProject;
+  readonly held: HeldFolder;
+}
+
+export const openTheShownProject = async (
+  method: Method,
+  store: ProjectStore,
+  heldIn: (shown: Project) => Promise<HeldFolder>,
+  newId?: () => string,
+  timer?: Timer,
+): Promise<ShownProjectOpened | undefined> => {
+  const shown = await store.load();
+  if (shown === undefined) return undefined;
+  const name = shown.folder;
+  const claim = name === undefined ? undefined : await store.claim(name);
+  const project = name === undefined ? shown : ((await store.copyOf(name)) ?? shown);
+  const held = await heldIn(shown);
+  const folder = held.kind === 'connected' ? held.folder : undefined;
+  const opened = await openProject(method, store, project, newId, folder, timer, claim);
+  return { opened, held };
 };

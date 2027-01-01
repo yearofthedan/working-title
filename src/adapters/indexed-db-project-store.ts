@@ -6,6 +6,14 @@ const storeName = 'copies';
 const onScreenKey = 0;
 const onScreenInThisWindowKey = 'working-title:project-on-screen';
 const olderVersionsKey = 'working-title:project';
+const claimsChannel = 'working-title:projects-claimed';
+
+class ProjectTaken extends Error {
+  override readonly name = 'ProjectTaken';
+}
+
+const holderKey = (folder: string): [string, string] => ['holder', folder];
+const takenKey = (token: string): [string, string] => ['taken', token];
 
 const opened = (factory: IDBFactory, whenItCloses: () => void): Promise<IDBDatabase> => {
   const { promise, resolve, reject } = Promise.withResolvers<IDBDatabase>();
@@ -127,6 +135,13 @@ const theCopyThisWindowShows = async (
   return project;
 };
 
+const listing = async (
+  copies: IDBObjectStore,
+): Promise<readonly { title: string; name: string }[]> => {
+  const kept: readonly unknown[] = await asked(copies.getAll(IDBKeyRange.lowerBound('')));
+  return kept.filter(isInAFolder).map(({ title, folder }) => ({ title, name: folder }));
+};
+
 const carryOver = async (
   storage: Storage,
   thisWindow: Pick<Storage, 'getItem' | 'setItem'>,
@@ -146,52 +161,136 @@ const carryOver = async (
   }
 };
 
+type TheCopies = <Value>(
+  mode: IDBTransactionMode,
+  ask: (copies: IDBObjectStore) => Promise<Value>,
+) => Promise<Value>;
+
+interface Claim {
+  readonly token: string;
+  readonly taken: PromiseWithResolvers<void>;
+}
+
+type Claims = Map<string, Claim>;
+
+const writeAtOnce = async (
+  inTheCopies: TheCopies,
+  write: (copies: IDBObjectStore) => IDBRequest,
+): Promise<void> => {
+  await inTheCopies('readwrite', async (copies) => {
+    const request = write(copies);
+    copies.transaction.commit();
+    await asked(request);
+  });
+};
+
+const savingUnderTheClaim = async (
+  claim: Claim,
+  project: Project,
+  folder: string,
+  inTheCopies: TheCopies,
+): Promise<void> => {
+  let theTokenWasTaken = false;
+  try {
+    await inTheCopies('readwrite', async (copies) => {
+      const marker = asked(copies.add(0, takenKey(claim.token)));
+      void marker.then(
+        () => undefined,
+        () => {
+          theTokenWasTaken = true;
+        },
+      );
+      copies.delete(takenKey(claim.token));
+      await asked(copies.put(project, folder));
+      copies.transaction.commit();
+    });
+  } catch (error) {
+    if (!theTokenWasTaken) throw error;
+    claim.taken.resolve();
+    throw new ProjectTaken();
+  }
+};
+
+const saving = async (project: Project, inTheCopies: TheCopies, claims: Claims): Promise<void> => {
+  const { folder } = project;
+  if (folder === undefined) throw new Error('the project has no folder to be kept under');
+  const claim = claims.get(folder);
+  if (claim === undefined) {
+    await writeAtOnce(inTheCopies, (copies) => copies.put(project, folder));
+    return;
+  }
+  await savingUnderTheClaim(claim, project, folder, inTheCopies);
+};
+
+const toldOfTheFolder = async (
+  folder: string,
+  claims: Claims,
+  inTheCopies: TheCopies,
+): Promise<void> => {
+  const claim = claims.get(folder);
+  if (claim === undefined) return;
+  const holder: unknown = await inTheCopies('readonly', (copies) =>
+    asked(copies.get(holderKey(folder))),
+  );
+  if (holder !== claim.token) claim.taken.resolve();
+};
+
+const claiming = async (
+  folder: string,
+  inTheCopies: TheCopies,
+  claims: Claims,
+  told: BroadcastChannel,
+): Promise<{ readonly taken: Promise<void> }> => {
+  const token = crypto.randomUUID();
+  const taken = Promise.withResolvers<void>();
+  await inTheCopies('readwrite', async (copies) => {
+    const holder: unknown = await asked(copies.get(holderKey(folder)));
+    await asked(copies.put(token, holderKey(folder)));
+    if (typeof holder === 'string') await asked(copies.put(true, takenKey(holder)));
+  });
+  const earlier = claims.get(folder);
+  claims.set(folder, { token, taken });
+  if (earlier !== undefined && earlier.token !== token) earlier.taken.resolve();
+  told.postMessage(folder);
+  return { taken: taken.promise };
+};
+
 export const projectStore = (
   storage: Storage = localStorage,
   factory: IDBFactory = indexedDB,
   thisWindow: Pick<Storage, 'getItem' | 'setItem'> = sessionStorage,
 ): ProjectStore => {
   const connected = oneConnectionTo(factory);
+  const claims: Claims = new Map();
+  const told = new BroadcastChannel(claimsChannel);
   let carriedOver: Promise<void> | undefined;
 
-  const inTheCopies = async <Value>(
-    mode: IDBTransactionMode,
-    ask: (copies: IDBObjectStore) => Promise<Value>,
-  ): Promise<Value> => {
+  const inTheCopies: TheCopies = async (mode, ask) => {
     carriedOver ??= carryOver(storage, thisWindow, connected);
     await carriedOver;
     return inOneTransaction(connected, mode, ask);
   };
 
-  const writeAtOnce = async (write: (copies: IDBObjectStore) => IDBRequest): Promise<void> => {
-    await inTheCopies('readwrite', async (copies) => {
-      const request = write(copies);
-      copies.transaction.commit();
-      await asked(request);
-    });
+  told.onmessage = (event: MessageEvent) => {
+    const folder: unknown = event.data;
+    if (typeof folder !== 'string') return;
+    void toldOfTheFolder(folder, claims, inTheCopies).catch(() => undefined);
   };
 
   return {
     load: () => inTheCopies('readonly', (copies) => theCopyThisWindowShows(copies, thisWindow)),
-    save: async (project) => {
-      const { folder } = project;
-      if (folder === undefined) throw new Error('the project has no folder to be kept under');
-      await writeAtOnce((copies) => copies.put(project, folder));
-    },
+    save: (project) => saving(project, inTheCopies, claims),
     copyOf: (folder) => inTheCopies('readonly', (copies) => copyIn(copies, folder)),
-    copies: () =>
-      inTheCopies('readonly', async (copies) => {
-        const everyFolder = IDBKeyRange.lowerBound('');
-        const kept: readonly unknown[] = await asked(copies.getAll(everyFolder));
-        return kept.filter(isInAFolder).map(({ title, folder }) => ({ title, name: folder }));
-      }),
+    copies: () => inTheCopies('readonly', listing),
     show: (folder) => {
       recordInTheWindow(thisWindow, folder);
-      return writeAtOnce((copies) => copies.put(folder, onScreenKey));
+      return writeAtOnce(inTheCopies, (copies) => copies.put(folder, onScreenKey));
     },
     close: () => {
       recordInTheWindow(thisWindow, '');
-      return writeAtOnce((copies) => copies.delete(onScreenKey));
+      return writeAtOnce(inTheCopies, (copies) => copies.delete(onScreenKey));
     },
+    claim: (folder) => claiming(folder, inTheCopies, claims, told),
+    refusedTheSave: (error) => error instanceof ProjectTaken,
   };
 };

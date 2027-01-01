@@ -12,6 +12,7 @@ import {
   openFromItsFolder,
   openProject,
   openTheBrowsersCopy,
+  openTheShownProject,
   startProject,
   type OpenProject,
   type TheBrowsersCopy,
@@ -2126,5 +2127,218 @@ describe('leaving an open project', () => {
     await choosing;
 
     expect(store.saveCount()).toBe(saves);
+  });
+});
+
+interface TakenStore extends ProjectStore {
+  readonly did: string[];
+  readonly saves: () => number;
+  refuseSaves(): void;
+}
+
+const aStoreAnotherWindowCanTake = (): TakenStore => {
+  let kept: Project | undefined;
+  let refuses = false;
+  let saves = 0;
+  let claim: PromiseWithResolvers<void> | undefined;
+  const did: string[] = [];
+  const theRefusal = new Error('this window’s claim was taken');
+  return {
+    did,
+    saves: () => saves,
+    refuseSaves: () => {
+      refuses = true;
+    },
+    load: async () => {
+      did.push('load');
+      return kept;
+    },
+    save: async (project) => {
+      did.push('save');
+      saves += 1;
+      if (refuses) throw theRefusal;
+      kept = structuredClone(project);
+    },
+    copyOf: async () => {
+      did.push('copyOf');
+      return kept;
+    },
+    copies: async () => [],
+    show: async () => {
+      did.push('show');
+    },
+    close: async () => {
+      did.push('close');
+    },
+    claim: async () => {
+      did.push('claim');
+      claim?.resolve();
+      claim = Promise.withResolvers<void>();
+      return { taken: claim.promise };
+    },
+    refusedTheSave: (error) => error === theRefusal,
+  };
+};
+
+const theSummaryFacet = snowflakeExtended.rootDefinition.facets[0]?.id ?? '';
+
+const heldInThe = (folder: FakeFolder) => async () => ({
+  kind: 'connected' as const,
+  folder: folder.folder,
+});
+
+const aProjectInItsFolder = async (
+  store: TakenStore,
+  folder: FakeFolder,
+  timer: FakeTimer,
+): Promise<OpenProject> => {
+  folder.files.set('story/The story.md', theStoryFile(''));
+  folder.files.set('beat/Beat 2.md', theBeatFile(''));
+  const opening = await openFromItsFolder(
+    snowflakeExtended,
+    store,
+    heldFrom(folder),
+    labels,
+    ids(),
+    timer,
+  );
+  if (opening === undefined) throw new Error('the folder held no project');
+  return opening.opened;
+};
+
+const theCopyOpenedAgain = async (
+  store: TakenStore,
+  folder: FakeFolder,
+  timer: FakeTimer,
+): Promise<OpenProject> => {
+  const opening = await openTheShownProject(
+    snowflakeExtended,
+    store,
+    heldInThe(folder),
+    ids(),
+    timer,
+  );
+  if (opening === undefined) throw new Error('nothing was on screen to open');
+  return opening.opened;
+};
+
+describe('the claim a window makes as it opens a project', () => {
+  it('claims the folder before it reads the copy of the project the window showed', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    await store.save({ ...aProject(story(beat())), folder: 'The Ferryman' });
+    store.did.length = 0;
+
+    await theCopyOpenedAgain(store, folder, timer);
+
+    expect(store.did).toEqual(['load', 'claim', 'copyOf']);
+  });
+
+  it('claims the folder before it reads the browser’s copy of a project opened from the list', async () => {
+    const timer = aFakeTimer();
+    const store = aStoreAnotherWindowCanTake();
+    await store.save({ ...aProject(story(beat())), folder: 'The Ferryman' });
+    store.did.length = 0;
+
+    await openTheBrowsersCopy(snowflakeExtended, store, 'The Ferryman', ids(), timer);
+
+    expect(store.did).toEqual(['claim', 'copyOf', 'show']);
+  });
+
+  it('claims the folder before it writes the project it restores from that folder', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+
+    await aProjectInItsFolder(store, folder, timer);
+
+    expect(store.did).toEqual(['claim', 'save', 'show']);
+  });
+
+  it('claims the folder before it saves a project just started', async () => {
+    const timer = aFakeTimer();
+    const store = aStoreAnotherWindowCanTake();
+
+    await startProject(snowflakeExtended, store, 'The Ferryman', aStartedProject, ids(), timer);
+
+    expect(store.did).toEqual(['claim', 'save', 'show']);
+  });
+});
+
+describe('a project another window has taken', () => {
+  const watchingForFailedWrites = (opened: OpenProject) => {
+    const failed = vi.fn();
+    opened.watchWrites({ failed, wroteAgain: () => undefined });
+    return failed;
+  };
+
+  it('writes no file and says nothing about a failed write once the window is told', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await aProjectInItsFolder(store, folder, timer);
+    const failed = watchingForFailedWrites(opened);
+    await opened.elaborate(opened.root.id, theSummaryFacet, 'Maren rows out');
+    const written = folder.writes.length;
+    const saves = store.saves();
+
+    await store.claim('The Ferryman');
+    await opened.taken;
+    timer.advance(10000);
+    await opened.settled();
+
+    expect(folder.writes).toHaveLength(written);
+    expect(store.saves()).toBe(saves);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('writes no file and says nothing about a failed write when only a refused save tells it', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await aProjectInItsFolder(store, folder, timer);
+    const failed = watchingForFailedWrites(opened);
+    const written = folder.writes.length;
+
+    store.refuseSaves();
+    await opened.elaborate(opened.root.id, theSummaryFacet, 'Maren rows out');
+    await opened.taken;
+    timer.advance(10000);
+    await opened.settled();
+
+    expect(folder.writes).toHaveLength(written);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('raises nothing when the writer types or adds a piece in the window it was taken from', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await aProjectInItsFolder(store, folder, timer);
+
+    store.refuseSaves();
+    await opened.elaborate(opened.root.id, theSummaryFacet, 'Maren rows out');
+    await opened.taken;
+
+    await expect(
+      opened.elaborate(opened.root.id, theSummaryFacet, 'Ilse walks inland'),
+    ).resolves.toBeUndefined();
+    await expect(opened.branch(opened.root.id)).resolves.toBeDefined();
+  });
+
+  it('writes in the window that takes over the piece the older one had not yet written', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const first = await aProjectInItsFolder(store, folder, timer);
+    await first.elaborate(first.root.id, theSummaryFacet, 'Maren rows out');
+
+    const second = await theCopyOpenedAgain(store, folder, timer);
+    timer.advance(10000);
+    await second.settled();
+
+    expect(folder.files.get('story/The story.md')).toContain('Maren rows out');
+    expect(folder.writes.map(({ piece }) => piece.stem)).toEqual(['The story']);
   });
 });

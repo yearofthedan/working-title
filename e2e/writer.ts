@@ -55,6 +55,24 @@ const startingFrom =
     await theFirstScreenOn(page);
   };
 
+const whenTheSavesHaveLanded = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    const opening = indexedDB.open('working-title:projects');
+    const opened = Promise.withResolvers<IDBDatabase>();
+    opening.onsuccess = () => opened.resolve(opening.result);
+    opening.onerror = () => opened.reject(opening.error);
+    const database = await opened.promise;
+    const name = database.objectStoreNames[0]!;
+    const store = database.transaction(name).objectStore(name);
+    const finished = Promise.withResolvers<void>();
+    store.transaction.oncomplete = () => finished.resolve();
+    store.transaction.onabort = () => finished.resolve();
+    store.get(0);
+    await finished.promise;
+    database.close();
+  });
+};
+
 const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
   const driver = playwrightDriver(page, treeRoot);
   const journey = journeyOn(driver, openingOn(page), startingFrom(page));
@@ -80,6 +98,10 @@ const fixtureOn = (page: Page, treeRoot: 'main' | 'page'): Fixture => {
 
   return {
     ...journey,
+    reloads: async () => {
+      await whenTheSavesHaveLanded(page);
+      await journey.reloads();
+    },
     addsUnder: async (piece, child) => {
       await journey.addsUnder(piece, child);
       await expect(async () => {

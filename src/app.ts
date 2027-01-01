@@ -9,8 +9,8 @@ import { projectStore } from './adapters/indexed-db-project-store';
 import { localStoragePreferences } from './adapters/local-storage-preferences';
 import {
   openFromItsFolder,
-  openProject,
   openTheBrowsersCopy,
+  openTheShownProject,
   startProject,
   type OpenProject,
   type TheBrowsersCopy,
@@ -110,12 +110,18 @@ const openTheStoredProject = async (
   timer: Timer,
   notFound: NotFound,
 ): Promise<{ readonly opened: OpenProject; readonly under: FolderNotices } | undefined> => {
-  const stored = await store.load();
-  if (stored === undefined) return undefined;
-  const held = await heldProjectFolder(handles, stored);
-  const folder = held.kind === 'connected' ? held.folder : undefined;
-  const opened = await openProject(snowflakeExtended, store, stored, undefined, folder, timer);
-  return { opened, under: folderConnectionFor(held, opened, notFound) };
+  const opening = await openTheShownProject(
+    snowflakeExtended,
+    store,
+    (shown) => heldProjectFolder(handles, shown),
+    undefined,
+    timer,
+  );
+  if (opening === undefined) return undefined;
+  return {
+    opened: opening.opened,
+    under: folderConnectionFor(opening.held, opening.opened, notFound),
+  };
 };
 
 const watchingForTheFolder = (

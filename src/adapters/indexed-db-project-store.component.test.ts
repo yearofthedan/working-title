@@ -47,6 +47,16 @@ const aWindowsStorage = (): Pick<Storage, 'getItem' | 'setItem'> => {
   };
 };
 
+const aStoreInItsOwnWindow = () => projectStore(localStorage, indexedDB, aWindowsStorage());
+
+const resolvedBy = (one: Promise<void>): (() => boolean) => {
+  let done = false;
+  void one.then(() => {
+    done = true;
+  });
+  return () => done;
+};
+
 const keptOutsideTheStore = async (value: unknown, folder: string): Promise<void> => {
   const request = indexedDB.open(databaseName);
   await settling(request);
@@ -329,10 +339,15 @@ describe('a browser that will not keep a copy', () => {
     expect(await store.copies()).toEqual([{ title: 'Salt Road', name: 'Salt Road' }]);
   });
 
-  it('refuses the save when what was put is undone', async () => {
+  it('refuses the save when what was put is undone, claimed too', async () => {
+    const claimed = aStoreInItsOwnWindow();
+    await claimed.claim('The Ferryman');
     everyPutIsUndone();
 
-    await expect(projectStore().save(aProjectIn('The Ferryman'))).rejects.toThrow();
+    await expect(projectStore().save(aProjectIn('Salt Road'))).rejects.toThrow();
+    const failure = await claimed.save(aProjectIn('The Ferryman')).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect(claimed.refusedTheSave(failure)).toBe(false);
   });
 
   it('refuses every call when IndexedDB will not open', async () => {
@@ -461,5 +476,80 @@ describe('the one copy older versions kept in localStorage', () => {
     expect(scenes.map(({ order }) => order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(scenes.filter(({ facets }) => (facets[listLine] ?? '').length >= 150)).toHaveLength(1);
     expect((scenes[1]?.facets[listLine] ?? '').length).toBeGreaterThanOrEqual(150);
+  });
+});
+
+describe('a window’s claim on a folder', () => {
+  it('refuses a save from a window whose claim was taken, keeping what was there', async () => {
+    const one = aStoreInItsOwnWindow();
+    const another = aStoreInItsOwnWindow();
+    await one.save(aProjectIn('The Ferryman', 'Maren rows out'));
+    await one.claim('The Ferryman');
+    await another.claim('The Ferryman');
+
+    const failure = await one
+      .save(aProjectIn('The Ferryman', 'Ilse walks inland'))
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(Error);
+    expect(one.refusedTheSave(failure)).toBe(true);
+    expect(sentenceOf(await another.copyOf('The Ferryman'))).toBe('Maren rows out');
+  });
+
+  it('tells the earlier claim it was taken, and neither the later claim nor one on another folder', async () => {
+    const one = aStoreInItsOwnWindow();
+    const another = aStoreInItsOwnWindow();
+    const first = await one.claim('The Ferryman');
+    const second = await another.claim('The Ferryman');
+    const elsewhere = await another.claim('Salt Road');
+    const wasTold = resolvedBy(first.taken);
+    const wasNotTold = resolvedBy(second.taken);
+    const elsewhereNotTold = resolvedBy(elsewhere.taken);
+
+    await vi.waitFor(() => expect(wasTold()).toBe(true));
+
+    expect(wasNotTold()).toBe(false);
+    expect(elsewhereNotTold()).toBe(false);
+  });
+
+  it('lets a window save after claiming the same folder again', async () => {
+    const store = aStoreInItsOwnWindow();
+    await store.claim('The Ferryman');
+    await store.claim('The Ferryman');
+
+    await store.save(aProjectIn('The Ferryman', 'Maren rows out'));
+
+    expect(sentenceOf(await store.copyOf('The Ferryman'))).toBe('Maren rows out');
+  });
+
+  it('reads the copy with every save that resolved before the claim', async () => {
+    const one = aStoreInItsOwnWindow();
+    const another = aStoreInItsOwnWindow();
+    await one.claim('The Ferryman');
+    await one.save(aProjectIn('The Ferryman', 'Maren rows out'));
+
+    await another.claim('The Ferryman');
+
+    expect(sentenceOf(await another.copyOf('The Ferryman'))).toBe('Maren rows out');
+  });
+
+  it('keeps the last of several saves made without waiting, claimed too', async () => {
+    const store = aStoreInItsOwnWindow();
+    await store.claim('The Ferryman');
+
+    await Promise.all(
+      ['M', 'Ma', 'Mar'].map((text) => store.save(aProjectIn('The Ferryman', text))),
+    );
+
+    expect(sentenceOf(await store.copyOf('The Ferryman'))).toBe('Mar');
+  });
+
+  it('lists the projects the browser keeps, and not the claims beside them', async () => {
+    const store = aStoreInItsOwnWindow();
+    await store.claim('Salt Road');
+    await store.save(aProjectIn('The Ferryman'));
+    await store.claim('The Lighthouse');
+
+    expect(await store.copies()).toEqual([{ title: 'The Ferryman', name: 'The Ferryman' }]);
   });
 });
