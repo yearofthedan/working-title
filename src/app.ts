@@ -158,7 +158,6 @@ const watchingForTheFolder = (
   opened.watchWrites({
     failed: () => {
       if (shown) return;
-      // shortcut: a kept folder that cannot be read leaves the writer untold; upgrade when the app has words for that.
       void look()
         .then((held) => {
           if (held.kind === 'not-found') notFound(held.projectsFolder, opened);

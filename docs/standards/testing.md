@@ -51,7 +51,7 @@ The helpers in `src/test-helpers/` and `src/ui/test-helpers/` are described besi
 
 ## Names and cases
 
-- **A case is a scenario when the recorded tree can show the outcome, and a hand-written test when it cannot**, such as style, geometry or timing.
+- **A scenario is for something new or changed that the writer gets, such as a notice, screen, control or behaviour.** Another cause of, or route to, what a scenario already shows gets a hand-written test at the lowest level that catches it. So does an outcome the recorded tree cannot show, such as style, geometry or timing.
 - **Code in `src/ui/` that touches the DOM is in a `*.dom.ts` file**, and its logic is in a plain file beside it, with a `describe`/`it` test the node project runs. A plain file uses no DOM global and imports no `*.dom.ts`. A component's `*.page-object.ts` and its `*.harness.ts` are test code, and may use DOM globals and reach the component's `*.dom.ts`.
 - **A unit test is `describe` and `it`**: the subject, then the behaviour — "it refuses a value that parses but is not a project". The name says what the code does, so the body needs no comment saying it.
 - **An `it.each` body holds no conditional.** Each row runs the same steps and the same check, with what differs passed in the table. A case the table cannot drive, such as an attribute present on one row and absent on the others, is a test of its own.

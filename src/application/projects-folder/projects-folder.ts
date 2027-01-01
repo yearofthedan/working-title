@@ -111,8 +111,8 @@ export const keptProjectsFolder = async (
   copies: TheCopies,
   timer: Timer = realTimer,
 ): Promise<KeptProjectsFolder> => {
-  if (held.kind === 'missing' || held.kind === 'not-found') return unlisted(undefined, copies);
   if (held.kind === 'connected') return connectedTo(held.folder, copies, timer);
+  if (held.kind !== 'disconnected' && held.kind !== 'refused') return unlisted(undefined, copies);
   const kept: TheBrowsersProjects<string> = { name: held.projectsFolder, projects: await copies() };
   if (held.kind === 'refused') return { kind: 'refused', ...kept };
   return {
@@ -121,7 +121,7 @@ export const keptProjectsFolder = async (
     reconnect: async () => {
       const answer = await held.reconnect();
       if (answer.kind === 'connected') return connectedTo(answer.folder, copies, timer);
-      if (answer.kind === 'missing' || answer.kind === 'not-found') {
+      if (answer.kind === 'not-found') {
         return unlisted(held.projectsFolder, copies);
       }
       return answer;

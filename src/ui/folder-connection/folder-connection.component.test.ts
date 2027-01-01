@@ -54,14 +54,6 @@ describe('the line saying the project’s folder isn’t connected', () => {
     expect(connection.asked()).toBe(1);
   });
 
-  it('goes where the folder is not there once the browser allows it', async () => {
-    mountTheFolderConnection(answering('missing'));
-
-    await writer.clicksReconnect();
-
-    await expect.element(theFolderConnection().line).toBeEmptyDOMElement();
-  });
-
   it('says how to reconnect, and offers no button, where the writer does not allow it', async () => {
     mountTheFolderConnection(answering('refused'));
 

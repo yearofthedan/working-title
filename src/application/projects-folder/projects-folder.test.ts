@@ -317,7 +317,7 @@ describe('the projects folder the app kept', () => {
   });
 
   it('gives the projects the browser keeps where reconnecting finds no folder', async () => {
-    expect(await reconnected(disconnected({ kind: 'missing' }))).toEqual({
+    expect(await reconnected(disconnected({ kind: 'not-found' }))).toEqual({
       kind: 'unlisted',
       name: 'Writing',
       projects: [{ title: 'The Ferryman', name: 'Ferry' }],

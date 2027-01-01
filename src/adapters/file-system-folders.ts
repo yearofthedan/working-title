@@ -263,28 +263,16 @@ const theProjectIn = async (
 
 type Finding<Folder> = (projects: FileSystemDirectoryHandle) => Promise<Folder | undefined>;
 
-const canBeRead = async (folder: FileSystemDirectoryHandle): Promise<boolean> => {
-  try {
-    await folder.keys().next();
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const foundIn = async <Folder>(
   projects: FileSystemDirectoryHandle,
   find: Finding<Folder>,
 ): Promise<
   | { readonly kind: 'connected'; readonly folder: Folder }
-  | { readonly kind: 'missing' }
   | { readonly kind: 'not-found'; readonly projectsFolder: string }
 > => {
   const folder = await find(projects);
   if (folder !== undefined) return { kind: 'connected', folder };
-  return (await canBeRead(projects))
-    ? { kind: 'not-found', projectsFolder: projects.name }
-    : { kind: 'missing' };
+  return { kind: 'not-found', projectsFolder: projects.name };
 };
 
 const reconnecting = async <Folder>(

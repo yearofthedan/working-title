@@ -2,7 +2,7 @@ import { html, nothing, render } from '../toolkit/markup/lit';
 import { rootOf } from '../toolkit/markup/render-template.dom';
 import { strings } from '../toolkit/strings/strings';
 
-export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'missing' | 'not-found';
+export type Reconnecting = 'connected' | 'refused' | 'unanswered' | 'not-found';
 
 export interface FolderConnection {
   readonly title: string;
@@ -32,8 +32,7 @@ export const renderFolderConnection = (connection: FolderConnection): HTMLElemen
       async () => {
         button.disabled = true;
         const answer = await connection.reconnect();
-        if (answer === 'connected' || answer === 'missing' || answer === 'not-found')
-          render(nothing, element);
+        if (answer === 'connected' || answer === 'not-found') render(nothing, element);
         else if (answer === 'refused') showRefused();
         else showNotConnected();
       },

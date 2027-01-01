@@ -69,7 +69,6 @@ export type Reconnected<Folder = ProjectFolder> =
   | { readonly kind: 'connected'; readonly folder: Folder }
   | { readonly kind: 'refused' }
   | { readonly kind: 'unanswered' }
-  | { readonly kind: 'missing' }
   | { readonly kind: 'not-found' };
 
 export type HeldFolder<Folder = ProjectFolder> =

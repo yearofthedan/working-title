@@ -883,13 +883,16 @@ describe('the project’s folder the app kept, when the app opens again', () => 
     expect(held).toEqual({ kind: 'not-found', projectsFolder: theFolderOnDisk });
   });
 
-  it('is missing where the projects folder itself can’t be read', async () => {
+  it('is not found where the projects folder itself can’t be read', async () => {
     const onDisk = await anEmptyFolderNamed(theFolderOnDisk);
     const handles = aHandleStore();
     await handles.put(asking(onDisk, 'granted'));
     await (await navigator.storage.getDirectory()).removeEntry(theFolderOnDisk);
 
-    expect((await heldProjectFolder(handles, theFerryman)).kind).toBe('missing');
+    expect(await heldProjectFolder(handles, theFerryman)).toEqual({
+      kind: 'not-found',
+      projectsFolder: theFolderOnDisk,
+    });
   });
 
   it('is refused where the browser already refused it', async () => {

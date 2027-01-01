@@ -43,6 +43,7 @@ import { theBanner } from './banner/banner.page-object';
 import { theOpenedFromTheFolder } from './opened-from-the-folder/opened-from-the-folder.page-object';
 import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
+import { theMissingFolder } from './missing-folder/missing-folder.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { easesOut } from './project/test-helpers/frames';
 import { theViewport } from './project/test-helpers/staging';
@@ -825,6 +826,27 @@ describe('the folder the app kept', () => {
     await settleTheWriting();
 
     expect(await theStoryFileIn('The Ferryman')).toContain(theSummary);
+  });
+
+  it('says the folder can’t be found where it has gone by the time the writer reconnects', async () => {
+    const { stage, writer } = theAppWithoutAProject(
+      { handles: aHandleStore() },
+      aPickerGivingAFolderTheBrowserAsksAbout(theFoldersThePickerGives, 'granted'),
+    );
+    await stage.fresh();
+    await writer.choosesAFolder();
+    await writer.startsAProjectTitled('The Ferryman');
+    await settleTheWriting();
+    await (await theProjectsFolder()).removeEntry('The Ferryman', { recursive: true });
+    await stage.reopen();
+
+    await writer.clicksReconnect();
+
+    await expect
+      .element(theMissingFolder().notice)
+      .toHaveTextContent(
+        'Couldn’t find this project’s folder. Put it back in Writing as “The Ferryman”. Retry',
+      );
   });
 
   it('says how to reconnect where the writer does not allow the folder', async () => {
