@@ -196,8 +196,10 @@ const savingUnderTheClaim = async (
       const marker = asked(copies.add(0, takenKey(claim.token)));
       void marker.then(
         () => undefined,
-        () => {
-          theTokenWasTaken = true;
+        (error: unknown) => {
+          if (error instanceof DOMException && error.name === 'ConstraintError') {
+            theTokenWasTaken = true;
+          }
         },
       );
       copies.delete(takenKey(claim.token));
@@ -251,7 +253,7 @@ const claiming = async (
   });
   const earlier = claims.get(folder);
   claims.set(folder, { token, taken });
-  if (earlier !== undefined && earlier.token !== token) earlier.taken.resolve();
+  earlier?.taken.resolve();
   told.postMessage(folder);
   return { taken: taken.promise };
 };

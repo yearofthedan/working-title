@@ -6,6 +6,7 @@ import { projectStore } from './indexed-db-project-store';
 
 const oldKey = 'working-title:project';
 const databaseName = 'working-title:projects';
+const claimsChannel = 'working-title:projects-claimed';
 const summary = snowflakeExtended.rootDefinition.facets[0]?.id ?? '';
 const listLine =
   snowflakeExtended.rootDefinition.childDefinition?.childDefinition?.facets[0]?.id ?? '';
@@ -339,7 +340,7 @@ describe('a browser that will not keep a copy', () => {
     expect(await store.copies()).toEqual([{ title: 'Salt Road', name: 'Salt Road' }]);
   });
 
-  it('refuses the save when what was put is undone, claimed too', async () => {
+  it('refuses the save when what was put is undone, with or without a claim on the folder', async () => {
     const claimed = aStoreInItsOwnWindow();
     await claimed.claim('The Ferryman');
     everyPutIsUndone();
@@ -496,6 +497,25 @@ describe('a window’s claim on a folder', () => {
     expect(sentenceOf(await another.copyOf('The Ferryman'))).toBe('Maren rows out');
   });
 
+  it('does not read a save undone for another reason as a take', async () => {
+    const store = aStoreInItsOwnWindow();
+    const claim = await store.claim('The Ferryman');
+    const wasTold = resolvedBy(claim.taken);
+    vi.spyOn(IDBTransaction.prototype, 'commit').mockImplementation(function (
+      this: IDBTransaction,
+    ) {
+      this.abort();
+    });
+
+    const failure = await store
+      .save(aProjectIn('The Ferryman', 'Maren rows out'))
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(Error);
+    expect(store.refusedTheSave(failure)).toBe(false);
+    expect(wasTold()).toBe(false);
+  });
+
   it('tells the earlier claim it was taken, and neither the later claim nor one on another folder', async () => {
     const one = aStoreInItsOwnWindow();
     const another = aStoreInItsOwnWindow();
@@ -510,6 +530,30 @@ describe('a window’s claim on a folder', () => {
 
     expect(wasNotTold()).toBe(false);
     expect(elsewhereNotTold()).toBe(false);
+  });
+
+  it('does not drop a window that hears its own claim’s folder named', async () => {
+    const store = aStoreInItsOwnWindow();
+    const claim = await store.claim('The Harbour');
+    const wasTold = resolvedBy(claim.taken);
+    let readsOfTheHolder = 0;
+    const getTheValue = Reflect.get(IDBObjectStore.prototype, 'get');
+    vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(function (
+      this: IDBObjectStore,
+      key: IDBValidKey | IDBKeyRange,
+    ) {
+      if (Array.isArray(key) && key[0] === 'holder' && key[1] === 'The Harbour') {
+        readsOfTheHolder += 1;
+      }
+      return getTheValue.call(this, key);
+    });
+
+    const channel = new BroadcastChannel(claimsChannel);
+    channel.postMessage('The Harbour');
+    await vi.waitFor(() => expect(readsOfTheHolder).toBe(1));
+    channel.close();
+
+    expect(wasTold()).toBe(false);
   });
 
   it('commits a save under a claim without waiting for a request to answer', async () => {
@@ -561,7 +605,7 @@ describe('a window’s claim on a folder', () => {
     expect(sentenceOf(await another.copyOf('The Ferryman'))).toBe('Maren rows out');
   });
 
-  it('keeps the last of several saves made without waiting, claimed too', async () => {
+  it('keeps the last of several saves made under a claim without waiting', async () => {
     const store = aStoreInItsOwnWindow();
     await store.claim('The Ferryman');
 

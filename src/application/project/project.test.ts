@@ -2222,6 +2222,26 @@ const theCopyOpenedAgain = async (
   return opening.opened;
 };
 
+const resolvedBy = (one: Promise<void>): (() => boolean) => {
+  let done = false;
+  void one.then(() => {
+    done = true;
+  });
+  return () => done;
+};
+
+const droppedWhenAnotherWindowClaims = async (
+  opened: OpenProject,
+  store: TakenStore,
+  folder: string,
+): Promise<void> => {
+  const wasTold = resolvedBy(opened.taken);
+
+  await store.claim(folder);
+
+  await vi.waitFor(() => expect(wasTold()).toBe(true));
+};
+
 describe('the claim a window makes as it opens a project', () => {
   it('claims the folder before it reads the copy of the project the window showed', async () => {
     const timer = aFakeTimer();
@@ -2263,6 +2283,72 @@ describe('the claim a window makes as it opens a project', () => {
     await startProject(snowflakeExtended, store, 'The Ferryman', aStartedProject, ids(), timer);
 
     expect(store.did).toEqual(['claim', 'save', 'show']);
+  });
+
+  it('opens the copy saved while it was claiming, over the one it read first', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    await store.save({ ...aProject(story(beat())), title: 'The Ferryman', folder: 'The Ferryman' });
+    const savedWhileClaiming: TakenStore = {
+      ...store,
+      claim: async (name) => {
+        await store.save({
+          ...aProject(story(beat())),
+          title: 'Salt Road',
+          folder: 'The Ferryman',
+        });
+        return await store.claim(name);
+      },
+    };
+
+    const opened = await theCopyOpenedAgain(savedWhileClaiming, folder, timer);
+
+    expect(opened.title).toBe('Salt Road');
+  });
+
+  it('drops what it opened at start-up when another window claims the folder', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    await store.save({ ...aProject(story(beat())), folder: 'The Ferryman' });
+    const opened = await theCopyOpenedAgain(store, folder, timer);
+
+    await droppedWhenAnotherWindowClaims(opened, store, 'The Ferryman');
+  });
+
+  it('drops the browser’s copy it opened from the list when another window claims the folder', async () => {
+    const timer = aFakeTimer();
+    const store = aStoreAnotherWindowCanTake();
+    await store.save({ ...aProject(story(beat())), folder: 'The Ferryman' });
+    const copy = await openTheBrowsersCopy(snowflakeExtended, store, 'The Ferryman', ids(), timer);
+    if (copy === undefined) throw new Error('the browser held no copy');
+
+    await droppedWhenAnotherWindowClaims(copy.opened, store, 'The Ferryman');
+  });
+
+  it('drops the project it opened from its folder when another window claims it', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await aProjectInItsFolder(store, folder, timer);
+
+    await droppedWhenAnotherWindowClaims(opened, store, 'The Ferryman');
+  });
+
+  it('drops the project it started when another window claims its folder', async () => {
+    const timer = aFakeTimer();
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await startProject(
+      snowflakeExtended,
+      store,
+      'The Ferryman',
+      aStartedProject,
+      ids(),
+      timer,
+    );
+
+    await droppedWhenAnotherWindowClaims(opened, store, 'The Ferryman');
   });
 });
 
@@ -2308,6 +2394,28 @@ describe('a project another window has taken', () => {
     await opened.settled();
 
     expect(folder.writes).toHaveLength(written);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('writes no file and says nothing about a failed write when the refusal meets the write already due', async () => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    const store = aStoreAnotherWindowCanTake();
+    const opened = await aProjectInItsFolder(store, folder, timer);
+    const failed = watchingForFailedWrites(opened);
+    await opened.elaborate(opened.root.id, theSummaryFacet, 'Maren rows out');
+    const written = folder.writes.length;
+
+    store.refuseSaves();
+    timer.advance(10000);
+    await opened.settled();
+    const refused = store.saves();
+
+    timer.advance(10000);
+    await opened.settled();
+
+    expect(folder.writes).toHaveLength(written);
+    expect(store.saves()).toBe(refused);
     expect(failed).not.toHaveBeenCalled();
   });
 
