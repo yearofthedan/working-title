@@ -5,7 +5,7 @@
 
 ## Pick up work
 
-Describe the change to an agent, or ask it to take an entry from the [backlog](backlog.md). To find what's next on the current epic in the [roadmap](roadmap.md), ask an agent to slice it: the dev-skills `slice` skill walks the epic's demo against the app and proposes a backlog entry for each step that doesn't work yet, for you to agree. Other work an agent finds along the way comes back to you in its final report, with a suggested priority (now, next or later), and [goes in the backlog only if you say yes](../AGENTS.md#work-you-find-along-the-way).
+Describe the change to an agent, or ask it to take an entry from the [backlog](backlog.md). To find what's next on the current epic in the [roadmap](roadmap.md), ask an agent to slice it: the dev-skills `slice` skill walks the epic's demo against the app and proposes a backlog entry for each step that doesn't work yet, for you to agree. Other work an agent finds along the way comes back to you in its final report, with a suggested [rank](backlog.md), and [goes in the backlog only if you say yes](../AGENTS.md#work-you-find-along-the-way).
 
 ## Agree it
 
