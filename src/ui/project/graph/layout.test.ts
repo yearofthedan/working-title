@@ -6,7 +6,6 @@ import {
   clampedShift,
   line,
   onTheLine,
-  onScreen,
   slideFor,
   widthOf,
   type Pane,
@@ -148,27 +147,28 @@ describe('where the pieces are centred', () => {
     expect(centres.get('The story')).toEqual({ x: line + 100, y: 50 });
   });
 
-  it('holds the story a gap below the top of main when it has no parent to clear', () => {
+  it.each([
+    { what: 'a short story in a tall pane', height: 200, middle: 450, y: 132 },
+    { what: 'a tall story in a tall pane', height: 400, middle: 450, y: 232 },
+    { what: 'a tall story in a short pane', height: 400, middle: 100, y: 232 },
+  ])('starts $what a gap below the top of main', ({ height, middle, y }) => {
     const centres = centresOf(
       entries,
       'The story',
       measured(
-        {
-          'The story': 560,
-          'Beat 1': 180,
-          'Beat 2': 180,
-          'Beat 3': 180,
-          'Scene 1': 120,
-          'Scene 2': 120,
-          'Line 1': 120,
-        },
-        { 'The story': 200 },
+        { ...storyWidths, 'The story': 560, 'Beat 2': 180 },
+        { ...storyHeights, 'The story': height },
       ),
-      pane({ middle: 100 }),
+      pane({ middle }),
       sizes,
     );
 
-    expect(centres.get('The story')).toEqual({ x: line + 280, y: 132 });
+    expect(centres.get('The story')).toEqual({ x: line + 280, y });
+  });
+
+  it('gives every piece a place when the story is current', () => {
+    const centres = centresOf(entries, 'The story', size, pane(), sizes);
+
     expect([...centres.keys()].sort()).toEqual([
       'Beat 1',
       'Beat 2',
@@ -265,47 +265,28 @@ describe('where the pieces are centred', () => {
   });
 });
 
-describe('whether a piece is on screen', () => {
-  const main = { width: 1000, height: 800 };
-
-  it('reads a box whose edge lies exactly on an edge of main as on screen', () => {
-    expect(onScreen({ x: 50, y: 50 }, { width: 100, height: 100 }, main)).toBe(true);
-    expect(onScreen({ x: 950, y: 750 }, { width: 100, height: 100 }, main)).toBe(true);
-    expect(onScreen({ x: 500, y: 400 }, { width: 1000, height: 800 }, main)).toBe(true);
-  });
-
-  it('reads a box one pixel over an edge as off screen', () => {
-    expect(onScreen({ x: 49, y: 50 }, { width: 100, height: 100 }, main)).toBe(false);
-    expect(onScreen({ x: 951, y: 50 }, { width: 100, height: 100 }, main)).toBe(false);
-    expect(onScreen({ x: 50, y: 49 }, { width: 100, height: 100 }, main)).toBe(false);
-    expect(onScreen({ x: 50, y: 751 }, { width: 100, height: 100 }, main)).toBe(false);
-  });
-});
-
-describe('the offset that brings a piece wholly inside main', () => {
-  const main = { width: 1000, height: 800 };
+describe('the offset that brings a piece inside main', () => {
   const size = { width: 120, height: 100 };
 
   it('leaves a piece that is already on screen where it is', () => {
-    expect(slideFor({ x: 500, y: 400, ...size }, main)).toBe(0);
-    expect(slideFor({ x: 60, y: 400, ...size }, main)).toBe(0);
-    expect(slideFor({ x: 940, y: 400, ...size }, main)).toBe(0);
+    expect(slideFor({ x: 500, y: 400, ...size }, 1000)).toBe(0);
+    expect(slideFor({ x: 60, y: 400, ...size }, 1000)).toBe(0);
+    expect(slideFor({ x: 940, y: 400, ...size }, 1000)).toBe(0);
   });
 
   it('slides a piece over the left edge until its edge lies on main’s', () => {
-    expect(slideFor({ x: 10, y: 400, ...size }, main)).toBe(50);
-    expect(slideFor({ x: -60, y: 400, ...size }, main)).toBe(120);
+    expect(slideFor({ x: 10, y: 400, ...size }, 1000)).toBe(50);
+    expect(slideFor({ x: -60, y: 400, ...size }, 1000)).toBe(120);
   });
 
   it('slides a piece over the right edge back until its edge lies on main’s', () => {
-    expect(slideFor({ x: 990, y: 400, ...size }, main)).toBe(-50);
-    expect(slideFor({ x: 1060, y: 400, ...size }, main)).toBe(-120);
+    expect(slideFor({ x: 990, y: 400, ...size }, 1000)).toBe(-50);
+    expect(slideFor({ x: 1060, y: 400, ...size }, 1000)).toBe(-120);
   });
 
-  it('has no offset for a piece no slide can bring into view', () => {
-    expect(slideFor({ x: 500, y: 400, width: 1100, height: 100 }, main)).toBeUndefined();
-    expect(slideFor({ x: 500, y: 30, ...size }, main)).toBeUndefined();
-    expect(slideFor({ x: 500, y: 780, ...size }, main)).toBeUndefined();
+  it('has no offset for a piece wider than main', () => {
+    expect(slideFor({ x: 500, y: 400, width: 1000, height: 100 }, 1000)).toBe(0);
+    expect(slideFor({ x: 500, y: 400, width: 1001, height: 100 }, 1000)).toBeUndefined();
   });
 });
 

@@ -1,4 +1,4 @@
-Rule: the writer opens a beat or a scene in the panel beside the graph and types its facets there. The panel keeps that piece until the writer closes it or opens another, even while the focus moves, and the one-sentence summary reads the same on the card and in the panel.
+Rule: the writer opens the story, a beat or a scene in the panel beside the graph and types its facets there. The panel keeps that piece until the writer closes it or opens another, even while the focus moves, and a facet on the card reads the same in the panel.
 
 ### Scenario: a beat opens with its paragraph and its page
 
@@ -108,6 +108,7 @@ Then nothing is open beside the graph
         - button "The story"
       - text: One-sentence summary
       - textbox "One-sentence summary"
+      - button "Open beside"
   - toolbar "Beats under The story":
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
@@ -139,6 +140,7 @@ Then nothing is open beside the graph
         - button "The story"
       - text: One-sentence summary
       - textbox "One-sentence summary"
+      - button "Open beside"
   - toolbar "Beats under The story":
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]
@@ -167,4 +169,34 @@ Then scene 1 under beat 1 is open beside the graph, with its narrative and then 
   - textbox "Narrative"
   - text: Prose
   - textbox "Prose"
+```
+
+### Scenario: the story opens with both its summaries
+
+```
+Given a new project
+When the writer opens the story beside the graph
+Then the story is open beside the graph, with its one-sentence summary and then its one-paragraph summary
+- complementary "The story":
+  - heading "The story" [level=2]
+  - button "Close"
+  - text: One-sentence summary
+  - paragraph: Your whole story in one line, under about 25 words.
+  - textbox "One-sentence summary"
+  - text: One-paragraph summary
+  - textbox "One-paragraph summary"
+```
+
+### Scenario: the story's paragraph is typed beside the graph
+
+```
+Given a new project
+When the writer switches the story's card to "Paragraph"
+And opens the story beside the graph
+And the writer types "Maren finds the log and learns the sinking was no accident." as the story's one-paragraph summary beside the graph
+Then the story's one-paragraph summary on its card reads "Maren finds the log and learns the sinking was no accident."
+- main:
+  - toolbar "The story":
+    - group "The story" [current]:
+      - textbox "One-paragraph summary": Maren finds the log and learns the sinking was no accident.
 ```

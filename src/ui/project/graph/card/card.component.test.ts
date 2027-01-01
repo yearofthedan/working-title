@@ -5,7 +5,9 @@ import { vitestBrowserDriver } from '../../../test-helpers/vitest-browser.driver
 import type { CardLook } from './card';
 import { theCard, timesDrawn } from './card.page-object';
 import {
+  aBeatWritten,
   aGuidedBeat,
+  drawAs,
   mountTheCard,
   placeInTheMiddle,
   stageTheCard,
@@ -141,17 +143,21 @@ describe('the card mounted alone', () => {
     );
   });
 
-  it('says what each field asks for on the current card, to the eye and as its description', async () => {
-    mountTheCard('current', { piece: aGuidedBeat });
-
+  it('says what the field it shows asks for on the current card, to the eye and as its description', async () => {
+    placeInTheMiddle(mountTheCard('current', { piece: aGuidedBeat }));
     const { guidance, field } = theCard(theBeat.name);
 
     await expect.element(guidance('Say it in a line.')).toBeVisible();
     await expect
       .element(field('One-sentence summary'))
       .toHaveAccessibleDescription('Say it in a line.');
+    await expect.element(guidance('Say how it feels.')).not.toBeVisible();
+
+    await writer.chooses('Mood');
+
     await expect.element(guidance('Say how it feels.')).toBeVisible();
     await expect.element(field('Mood')).toHaveAccessibleDescription('Say how it feels.');
+    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
   });
 
   it('leaves room between what a field asks for and the outline of its focus', async () => {
@@ -176,16 +182,22 @@ describe('the card mounted alone', () => {
     },
   );
 
-  it('says nothing of what the fields ask for on the current card while help is hidden', async () => {
-    mountTheCard('current', { piece: aGuidedBeat, helpShown: false });
+  it.each([
+    { choice: 'Sentence', label: 'One-sentence summary', line: 'Say it in a line.' },
+    { choice: 'Mood', label: 'Mood', line: 'Say how it feels.' },
+  ])(
+    'says nothing of what $label asks for on the current card while help is hidden',
+    async ({ choice, label, line }) => {
+      placeInTheMiddle(mountTheCard('current', { piece: aGuidedBeat, helpShown: false }));
+      const { guidance, field } = theCard(theBeat.name);
 
-    const { guidance, field } = theCard(theBeat.name);
+      await writer.chooses(choice);
 
-    await expect.element(guidance('Say it in a line.')).not.toBeVisible();
-    await expect.element(guidance('Say how it feels.')).not.toBeVisible();
-    await expect.element(field('One-sentence summary')).not.toHaveAttribute('aria-describedby');
-    await expect.element(field('Mood')).not.toHaveAttribute('aria-describedby');
-  });
+      await expect.element(field(label)).toBeVisible();
+      await expect.element(guidance(line)).not.toBeVisible();
+      await expect.element(field(label)).not.toHaveAttribute('aria-describedby');
+    },
+  );
 
   it('leaves no gap on a card for the line it does not show', () => {
     const plain = mountTheCard('card').size();
@@ -211,6 +223,152 @@ describe('the card mounted alone', () => {
     await writer.presses('a');
 
     expect(typed).toEqual(['m', 'ma']);
+  });
+});
+
+describe('a card with more than one facet', () => {
+  const parts = theCard(theBeat.name);
+  const sentence = parts.field('One-sentence summary');
+  const mood = parts.field('Mood');
+
+  it('shows the last facet written when it becomes current, and marks which one it is', async () => {
+    mountTheCard('current', { piece: aBeatWritten('Maren rows out', 'Uneasy') });
+
+    await expect.element(mood).toBeVisible();
+    await expect.element(sentence).not.toBeVisible();
+    await expect.element(parts.buttonNamed('Mood')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(parts.buttonNamed('Sentence')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows the first facet when it becomes current with none written', async () => {
+    mountTheCard('current', { piece: aGuidedBeat });
+
+    await expect.element(sentence).toBeVisible();
+    await expect.element(mood).not.toBeVisible();
+    await expect.element(parts.buttonNamed('Sentence')).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(parts.buttonNamed('Mood')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows the first facet, and nothing to choose with, when it is not current', async () => {
+    mountTheCard('card', { piece: aBeatWritten('Maren rows out', 'Uneasy') });
+
+    await expect.element(parts.shown('Maren rows out')).toBeVisible();
+    await expect.element(parts.shown('Uneasy')).not.toBeVisible();
+    await expect.element(mood).not.toBeVisible();
+    await expect.element(parts.buttonNamed('Sentence')).not.toBeVisible();
+    await expect.element(parts.buttonNamed('Mood')).not.toBeVisible();
+  });
+
+  it('keeps the facet chosen while it is current, and forgets it once it is not', async () => {
+    const piece = aBeatWritten('Maren rows out', 'Uneasy');
+    const card = mountTheCard('current', { piece });
+    placeInTheMiddle(card);
+
+    await writer.chooses('Sentence');
+    drawAs(card, 'current', piece);
+    await expect.element(sentence).toBeVisible();
+
+    drawAs(card, 'card', piece);
+    drawAs(card, 'current', piece);
+    await expect.element(mood).toBeVisible();
+  });
+
+  it('puts the cursor in an empty facet when it is chosen', async () => {
+    placeInTheMiddle(mountTheCard('current', { piece: aBeatWritten('Maren rows out', '') }));
+
+    await writer.chooses('Mood');
+
+    await expect.element(mood).toHaveFocus();
+  });
+
+  it('leaves the focus on the choice when a written facet is chosen with the keyboard', async () => {
+    mountTheCard('current', { piece: aBeatWritten('Maren rows out', 'Uneasy') });
+    await writer.putsTheFocusOnTheChoiceOf('Sentence');
+
+    await writer.presses('Enter');
+
+    await expect.element(sentence).toBeVisible();
+    await expect.element(parts.buttonNamed('Sentence')).toHaveFocus();
+  });
+
+  it('puts the focus on the choice when a written facet is clicked with the cursor in the other', async () => {
+    placeInTheMiddle(mountTheCard('current', { piece: aBeatWritten('Maren rows out', 'Uneasy') }));
+    await writer.putsTheFocusIn('Mood');
+
+    await writer.chooses('Sentence');
+
+    await expect.element(sentence).toBeVisible();
+    await expect.element(parts.buttonNamed('Sentence')).toHaveFocus();
+  });
+
+  it('goes to the facet it shows with Enter', async () => {
+    mountTheCard('current', { piece: aBeatWritten('Maren rows out', 'Uneasy') }).focus();
+
+    await writer.presses('Enter');
+
+    await expect.element(mood).toHaveFocus();
+  });
+
+  it('tabs through the choices, the facet it shows and its actions, round to the first choice', async () => {
+    mountTheCard('current', { piece: aBeatWritten('Maren rows out', 'Uneasy') });
+    await writer.putsTheFocusOnTheChoiceOf('Sentence');
+
+    for (const stop of [
+      parts.buttonNamed('Mood'),
+      mood,
+      parts.actions.addAScene,
+      parts.actions.openBeside,
+      parts.buttonNamed('Sentence'),
+    ]) {
+      await writer.tabsForward();
+      await expect.element(stop).toHaveFocus();
+    }
+
+    await writer.tabsBackward();
+    await expect.element(parts.actions.openBeside).toHaveFocus();
+  });
+
+  it('keeps the add button under whichever facet it shows', async () => {
+    placeInTheMiddle(mountTheCard('current', { piece: aGuidedBeat }));
+
+    for (const [choice, field] of [
+      ['Mood', mood],
+      ['Sentence', sentence],
+    ] as const) {
+      await writer.chooses(choice);
+      expect(topOf(parts.actions.addAScene.element())).toBeGreaterThanOrEqual(
+        bottomOf(field.element()),
+      );
+    }
+  });
+});
+
+describe('opening a piece beside the graph from its card', () => {
+  const { openBeside } = theCard(theBeat.name).actions;
+  const [first, second] = aGuidedBeat.facets;
+
+  it.each([
+    { what: 'a long facet', piece: theBeat },
+    {
+      what: 'two facets on the card',
+      piece: { ...theBeat, facets: [first!, second!], longFacets: [] },
+    },
+  ])('is offered for a piece with $what', async ({ piece }) => {
+    mountTheCard('current', { piece });
+
+    await expect.element(openBeside).toBeInTheDocument();
+  });
+
+  it('is not offered for a piece whose one facet is on the card', async () => {
+    mountTheCard('current', { piece: { ...theBeat, longFacets: [] } });
+
+    await expect.element(openBeside).not.toBeInTheDocument();
+  });
+
+  it('is the only button on a card with one facet and nothing to add', async () => {
+    mountTheCard('current', { piece: { ...theBeat, childLabel: undefined } });
+
+    expect(theCard(theBeat.name).buttons.elements()).toEqual([openBeside.element()]);
   });
 });
 

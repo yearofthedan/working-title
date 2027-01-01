@@ -12,6 +12,7 @@ Then the writer sees
         - button "The story"
       - text: One-sentence summary
       - textbox "One-sentence summary"
+      - button "Open beside"
   - toolbar "Beats under The story":
     - group "Beat 1" [current]:
       - heading "Beat 1" [level=3]

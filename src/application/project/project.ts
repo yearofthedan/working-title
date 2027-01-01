@@ -30,6 +30,7 @@ import { inTime, realTimer, type Timer } from '../utils/timer';
 export interface FacetView {
   readonly id: string;
   readonly label: string;
+  readonly shortName?: string;
   readonly text: string;
   readonly guidance?: string;
 }
@@ -109,9 +110,13 @@ const saveUnlessLeft = async (opened: Opened, project: Project): Promise<void> =
 const listed = (project: Project, method: Method): PieceView => {
   const definitions = definitionsOf(method);
 
-  const viewOf = (piece: Piece, { id, label, guidance }: FacetDefinition): FacetView => ({
+  const viewOf = (
+    piece: Piece,
+    { id, label, shortName, guidance }: FacetDefinition,
+  ): FacetView => ({
     id,
     label,
+    ...(shortName === undefined ? {} : { shortName }),
     text: piece.facets[id] ?? '',
     ...(guidance === undefined ? {} : { guidance }),
   });

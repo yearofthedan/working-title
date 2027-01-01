@@ -7,7 +7,7 @@ import { playScenarioFiles } from './test-helpers/scenario-entry';
 import { aProject, beat, scene, story } from '../../test-helpers/seed/seed';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { nameOf, theCard, timesDrawn } from './graph/card/card.page-object';
-import { everyCard } from './graph/graph.page-object';
+import { everyCard, theGraph } from './graph/graph.page-object';
 import { thePanelOn } from './panel/panel.page-object';
 import { type ProjectWriter } from './project.dsl';
 import { theHeading } from './heading/heading.page-object';
@@ -247,6 +247,25 @@ describe('opening a piece beside the graph', () => {
     await expect.element(theCard('Beat 1').actions.openBeside).toHaveFocus();
   });
 
+  it('brings the icon back into view with the focus when the panel closes on a card scrolled past', async () => {
+    const lines = Array.from({ length: 40 }, (_, at) => `Line ${at + 1}`).join('\n');
+    const { stage, writer } = projectWith(
+      aProject({ ...story(), facets: { 'one-paragraph-summary': lines } }),
+    );
+    await stage.fresh();
+    await writer.opensBeside('The story');
+    await settled();
+    await writer.scrollsToTheEndFrom('The story');
+    const { openBeside } = theCard('The story').actions;
+    const iconBottom = (): number => bottomOf(openBeside.element());
+    await expect.poll(iconBottom).toBeLessThan(0);
+
+    await writer.presses('Esc');
+
+    await expect.element(openBeside).toHaveFocus();
+    expect(topOf(openBeside.element())).toBeGreaterThan(topOf(theGraph().pane.element()));
+  });
+
   it('closes the panel on Esc, putting the focus back on the icon', async () => {
     const { stage, writer, sees } = projectWith(aProject(story(beat())));
     await stage.fresh();
@@ -260,7 +279,7 @@ describe('opening a piece beside the graph', () => {
     await expect.element(theCard('Beat 1').actions.openBeside).toHaveFocus();
   });
 
-  it('shows the icon while the pointer is over the card or the focus is within it, on a sibling too, and draws none on the story card', async () => {
+  it('shows the icon while the pointer is over the card or the focus is within it, on a sibling and on the story too', async () => {
     const { stage, writer } = projectWith(aProject(story(beat(), beat())));
     await stage.fresh();
     await writer.clicks('Beat 2');
@@ -285,7 +304,7 @@ describe('opening a piece beside the graph', () => {
     await expectVisuallyShown(theCard('Beat 1').actions.openBeside);
 
     await writer.hovers('The story');
-    await expect.element(theCard('The story').actions.openBeside).not.toBeInTheDocument();
+    await expectVisuallyShown(theCard('The story').actions.openBeside);
   });
 
   it('keeps a row faded when the current piece moves after the pointer has left the graph', async () => {
@@ -683,6 +702,31 @@ describe('a piece’s file changed outside the app', () => {
       await expect.element(thePanelOn('Beat 1').field('Paragraph')).toHaveFocus();
     },
   );
+
+  it('shows both the story’s summaries from its file, on the card and in the open panel', async () => {
+    const { stage, writer, folder, settle } = projectOverAFolder(aProject(story()));
+    await stage.fresh();
+    await settle();
+    aChangedText(folder, 'story/The story.md', 'One-sentence summary', 'Maren burns the log');
+    aChangedText(folder, 'story/The story.md', 'One-paragraph summary', 'She rows out. It sinks.');
+    await writer.types('Maren hides the log', {
+      piece: 'The story',
+      facet: 'One-sentence summary',
+    });
+    await settle();
+    await writer.clicksOpenBesideOn('The story');
+    await settled();
+
+    await writer.choosesToUseTheFile();
+    await settle();
+
+    for (const place of [theCard('The story'), thePanelOn('The story')]) {
+      await expect.element(place.field('One-sentence summary')).toHaveValue('Maren burns the log');
+      await expect
+        .element(place.field('One-paragraph summary'))
+        .toHaveValue('She rows out. It sinks.');
+    }
+  });
 
   it('keeps the file’s text when the writer types next, on the card and in the open panel', async () => {
     const { stage, writer, folder, settle, store } = aProjectWithTwoBeats();

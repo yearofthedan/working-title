@@ -45,6 +45,7 @@ import { theNotification } from './notification/notification.page-object';
 import { theFolderConnection } from './folder-connection/folder-connection.page-object';
 import { bottomOf, heightOf, leftOf, rightOf, topOf } from './project/test-helpers/measures';
 import { easesOut } from './project/test-helpers/frames';
+import { theViewport } from './project/test-helpers/staging';
 import {
   aPageWithoutAMain,
   bringMovesToTheirLastMoment,
@@ -257,6 +258,53 @@ describe('the page drawn again', () => {
     await staged.choosesTheFolderNamed('Elsewhere');
 
     await expect.element(yourProjects().list('Elsewhere').startAProject).toBeInTheDocument();
+  });
+});
+
+describe('the beats under the story’s paragraph', () => {
+  const twoLines =
+    'She rows out before first light with the chart weighted under a stone, and finds a buoy ringing a bell nobody hung there.';
+  const fiveSentences =
+    "A widowed lighthouse keeper trades the last of her winter fuel for a stranger's chart of the sound. Following it, she finds a bell buoy nobody hung and a log showing her husband's boat was sent out on purpose. The harbourmaster burns the log and has her light decommissioned. She rows out alone to the wreck and the storm takes her boat. She relights the lamp from the rocks and the whole harbour sees what lies under it.";
+  const written = aProject({
+    ...story(
+      ...Array.from({ length: 5 }, () => ({
+        ...beat(),
+        facets: { 'one-sentence-summary': twoLines },
+      })),
+    ),
+    facets: { 'one-sentence-summary': twoLines, 'one-paragraph-summary': fiveSentences },
+  });
+
+  it('stay whole in a small window while the panel is closed', async () => {
+    const { stage } = pageWith(written, 1100);
+    await stage.fresh();
+    await theViewport(1100, 700);
+    await laidOut();
+    await settled();
+
+    const { pane } = theGraph();
+    const row = theCard('Beat 1').card.element();
+    await expect.element(theCard('The story').field('One-paragraph summary')).toBeVisible();
+    expect(topOf(row)).toBeGreaterThanOrEqual(topOf(pane.element()));
+    expect(bottomOf(row)).toBeLessThanOrEqual(bottomOf(pane.element()));
+  });
+
+  it('come whole into view with Tab when the panel leaves them cut off', async () => {
+    const { stage, writer } = pageWith(written, 1100);
+    await stage.fresh();
+    await theViewport(1100, 700);
+    await writer.opensBeside('The story');
+    await laidOut();
+    await settled();
+
+    const row = theCard('Beat 1').card.element();
+    expect(bottomOf(row)).toBeGreaterThan(bottomOf(theGraph().pane.element()));
+    await writer.putsTheFocusOnTheCardOf('The story');
+    await writer.tabsForward();
+
+    await expect.element(theCard('Beat 1').nameButton).toHaveFocus();
+    expect(bottomOf(row)).toBeLessThanOrEqual(bottomOf(theGraph().pane.element()));
   });
 });
 

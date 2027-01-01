@@ -41,6 +41,7 @@ Then focus moves to the story
         - button "The story" [active]
       - text: One-sentence summary
       - textbox "One-sentence summary"
+      - button "Open beside"
 But beat one stays current
 - main:
   - toolbar "Beats under The story":

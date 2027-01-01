@@ -1,5 +1,10 @@
 import type { Project } from '../domain/project';
 
+export interface FacetHeading {
+  readonly label: string;
+  readonly addedLater?: boolean;
+}
+
 export interface PieceDocument {
   readonly directory: string;
   readonly stem: string;
@@ -7,7 +12,7 @@ export interface PieceDocument {
   readonly definition: string;
   readonly parent: string | null;
   readonly order: number;
-  readonly facets: readonly { readonly label: string; readonly text: string }[];
+  readonly facets: readonly (FacetHeading & { readonly text: string })[];
 }
 
 export interface ProjectFolder {

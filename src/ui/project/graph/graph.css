@@ -2,7 +2,14 @@
   :scope {
     position: absolute;
     inset: 0;
+    overflow: hidden auto;
     touch-action: pan-y;
+  }
+
+  .rows {
+    position: relative;
+    height: 100%;
+    overflow-x: clip;
   }
 
   :scope.scrolling {
@@ -15,6 +22,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .rows {
+      transition: none var(--move) var(--move-ease);
+    }
+
     :scope:not(.scrolling) fieldset {
       transition:
         left var(--move) var(--move-ease),

@@ -10,7 +10,16 @@ export const snowflakeExtended: Method = {
       {
         id: 'one-sentence-summary',
         label: 'One-sentence summary',
+        shortName: 'Sentence',
         guidance: 'Your whole story in one line, under about 25 words.',
+      },
+      {
+        id: 'one-paragraph-summary',
+        label: 'One-paragraph summary',
+        shortName: 'Paragraph',
+        addedLater: true,
+        guidance:
+          'Your whole story in about five sentences: the setup, three disasters and the ending.',
       },
     ],
     childDefinition: {

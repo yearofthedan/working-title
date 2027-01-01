@@ -104,8 +104,7 @@ const candidateOf = async (
   definition: PieceDefinition,
 ): Promise<Candidate | undefined> => {
   const stem = stemOf(file.name);
-  const labels = definition.facets.map(({ label }) => label);
-  const read = await pieceRead(file.blob, file.directory, stem, labels);
+  const read = await pieceRead(file.blob, file.directory, stem, definition.facets);
   if (read === undefined || read.header.definition !== definition.id || !isStem(stem)) {
     return undefined;
   }

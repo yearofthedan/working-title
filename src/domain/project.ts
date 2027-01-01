@@ -3,7 +3,9 @@ import { folderNameFor } from './folder-name';
 export interface FacetDefinition {
   readonly id: string;
   readonly label: string;
+  readonly shortName?: string;
   readonly long?: boolean;
+  readonly addedLater?: boolean;
   readonly guidance?: string;
 }
 

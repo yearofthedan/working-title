@@ -159,6 +159,31 @@ describe('opening a project', () => {
     ]);
   });
 
+  it('lists the short name a facet goes by, and none for a facet whose definition gives none', async () => {
+    const named: Method = {
+      ...toyMethod,
+      rootDefinition: {
+        id: 'root',
+        label: 'Root',
+        facets: [
+          { id: 'note', label: 'Whole note', shortName: 'Note' },
+          { id: 'title', label: 'Title' },
+          { id: 'body', label: 'Whole body', shortName: 'Body', long: true },
+        ],
+      },
+    };
+
+    const project = await openingTheKept(named, storeOf(), ids());
+
+    expect(project.root.facets).toStrictEqual([
+      { id: 'note', label: 'Whole note', text: '', shortName: 'Note' },
+      { id: 'title', label: 'Title', text: '' },
+    ]);
+    expect(project.root.longFacets).toStrictEqual([
+      { id: 'body', label: 'Whole body', text: '', shortName: 'Body' },
+    ]);
+  });
+
   it('reads one piece of the project as it is now, holding the text typed since', async () => {
     const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const item2 = item2Of(project.root.children).id;
@@ -601,7 +626,7 @@ describe('writing the pieces as the writer works', () => {
     await vi.waitFor(() => expect(folder.writes).toHaveLength(1));
 
     expect(folder.files.get('story/The story.md')).toBe(
-      '---\nid: "id-1"\ndefinition: "story"\nparent: null\norder: 0\n---\n## One-sentence summary\n',
+      '---\nid: "id-1"\ndefinition: "story"\nparent: null\norder: 0\n---\n## One-sentence summary\n## One-paragraph summary\n',
     );
     expect(store.saved()?.pieces[0]?.written).toBe(folder.writes[0]?.gave);
   });
@@ -1550,7 +1575,10 @@ const theStoryFile = (summary: string): string =>
     definition: 'story',
     parent: null,
     order: 0,
-    facets: [{ label: 'One-sentence summary', text: summary }],
+    facets: [
+      { label: 'One-sentence summary', text: summary },
+      { label: 'One-paragraph summary', text: '' },
+    ],
   });
 
 const theBeatFile = (summary: string): string =>
@@ -1710,6 +1738,111 @@ describe('opening a project from its folder', () => {
 
     expect(result).toBeUndefined();
     expect(store.saved()).toBeUndefined();
+  });
+});
+
+describe('a story file written before the story’s paragraph was added', () => {
+  const theStoryKey = 'story/The story.md';
+  const theHeader = '---\nid: "the story"\ndefinition: "story"\nparent: null\norder: 0\n---\n';
+  const before = `${theHeader}## One-sentence summary\nA ferryman learns the truth\n`;
+
+  const openedFromIt = async (file = before) => {
+    const timer = aFakeTimer();
+    const folder = aFakeFolder(timer);
+    folder.files.set(theStoryKey, file);
+    const store = savingStore();
+    const result = await openFromItsFolder(
+      snowflakeExtended,
+      store,
+      heldFrom(folder),
+      labels,
+      ids(),
+      timer,
+    );
+    const { opened } = result!;
+    const afterTheWait = async (): Promise<void> => {
+      timer.advance(10000);
+      await opened.settled();
+    };
+    await afterTheWait();
+    return { folder, opened, store, timer, afterTheWait };
+  };
+
+  const textsOf = (opened: OpenProject): readonly string[] =>
+    opened.read('the story').facets.map(({ text }) => text);
+
+  it('opens with its sentence and an empty paragraph, unchanged, writing nothing back', async () => {
+    const { folder, opened } = await openedFromIt();
+
+    expect(textsOf(opened)).toEqual(['A ferryman learns the truth', '']);
+    expect(opened.changes()).toEqual([]);
+    expect(opened.stateOf('the story')).toBe('written');
+    expect(folder.writes).toEqual([]);
+  });
+
+  it('writes nothing back where its sentence was never written', async () => {
+    const { folder, opened } = await openedFromIt(`${theHeader}## One-sentence summary\n`);
+
+    expect(textsOf(opened)).toEqual(['', '']);
+    expect(folder.writes).toEqual([]);
+  });
+
+  it('writes nothing back when the browser’s copy is opened again', async () => {
+    const { folder, store, timer } = await openedFromIt();
+
+    const again = await openProject(
+      snowflakeExtended,
+      store,
+      store.saved()!,
+      ids(),
+      folder.folder,
+      timer,
+    );
+    timer.advance(10000);
+    await again.settled();
+
+    expect(again.changes()).toEqual([]);
+    expect(folder.writes).toEqual([]);
+  });
+
+  it.each([
+    [
+      'the sentence',
+      'one-sentence-summary',
+      '## One-sentence summary\nThe river took him\n## One-paragraph summary\n',
+    ],
+    [
+      'the paragraph',
+      'one-paragraph-summary',
+      '## One-sentence summary\nA ferryman learns the truth\n## One-paragraph summary\nThe river took him\n',
+    ],
+  ])('gains the paragraph’s section once the writer changes %s', async (_, facet, sections) => {
+    const { folder, opened, afterTheWait } = await openedFromIt();
+
+    await opened.elaborate('the story', facet, 'The river took him');
+    await afterTheWait();
+
+    expect(folder.files.get(theStoryKey)).toBe(`${theHeader}${sections}`);
+    expect(opened.changes()).toEqual([]);
+  });
+
+  it('can be used where it was edited outside the app, keeping the paragraph typed here in a copy', async () => {
+    const { folder, opened, afterTheWait } = await openedFromIt();
+    const edited = before.replace('the truth', 'the whole truth');
+    folder.files.set(theStoryKey, edited);
+    await opened.elaborate('the story', 'one-paragraph-summary', 'Typed in the app');
+    await afterTheWait();
+    expect(opened.changes()).toMatchObject([{ id: 'the story', text: edited, usable: true }]);
+
+    await opened.useTheFiles('the story', 'from working-title');
+    await afterTheWait();
+
+    expect(textsOf(opened)).toEqual(['A ferryman learns the whole truth', '']);
+    expect(opened.changes()).toEqual([]);
+    expect(folder.files.get(theStoryKey)).toBe(edited);
+    expect(folder.files.get('story/The story (from working-title).md')).toContain(
+      'Typed in the app',
+    );
   });
 });
 
