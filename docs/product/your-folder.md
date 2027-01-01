@@ -35,9 +35,9 @@ Each project keeps its own copy in the browser, so the writer can go back to You
 
 ## One window at a time
 
-Opening the app in a second window takes the open project there. The window that had it stops writing at once and says "The Ferryman is open in another window.", with **Use it here**, which opens the project again where the writer is, with what the other window wrote. Each window comes back to the project or the list it last showed, so a reload doesn't carry it off to another window's project.
+A project is open in one window at a time, because each window saves the whole project and two would erase each other's words. The window that opens it last has it, whether the writer opens the app in a second window or opens the project there from Your projects. The other window stops writing and says "The Ferryman is open in another window.", with **Use it here**, which opens the project in that window again, including what was written in the other.
 
-Two windows on one project would write the same files and save over each other: each holds the whole project, and its whole copy goes back on every save. The app can't tell which of two copies is the writer's, so the window that opened the project last has it, and the window that had it says where the project went.
+A reloaded window opens what it last showed, a project or Your projects, even if another window has opened a different project since.
 
 ## What the files offer
 
