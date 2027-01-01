@@ -290,7 +290,7 @@ describe('the beats under the story’s paragraph', () => {
     expect(bottomOf(row)).toBeLessThanOrEqual(bottomOf(pane.element()));
   });
 
-  it('are still reached by Tab when the panel leaves them cut off', async () => {
+  it('come whole into view with Tab when the panel leaves them cut off', async () => {
     const { stage, writer } = pageWith(written, 1100);
     await stage.fresh();
     await theViewport(1100, 700);
@@ -300,7 +300,11 @@ describe('the beats under the story’s paragraph', () => {
 
     const row = theCard('Beat 1').card.element();
     expect(bottomOf(row)).toBeGreaterThan(bottomOf(theGraph().pane.element()));
-    await expect.element(theCard('Beat 1').nameButton).toHaveAttribute('tabindex', '0');
+    await writer.putsTheFocusOnTheCardOf('The story');
+    await writer.tabsForward();
+
+    await expect.element(theCard('Beat 1').nameButton).toHaveFocus();
+    expect(bottomOf(row)).toBeLessThanOrEqual(bottomOf(theGraph().pane.element()));
   });
 });
 

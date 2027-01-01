@@ -86,13 +86,9 @@ export interface Box {
   readonly height: number;
 }
 
-export const slideFor = (
-  box: Box,
-  pane: { readonly width: number; readonly height: number },
-): number | undefined => {
-  const top = box.y - box.height / 2;
-  if (box.width > pane.width || top >= pane.height || top + box.height <= 0) return undefined;
-  const left = Math.min(Math.max(box.x - box.width / 2, 0), pane.width - box.width);
+export const slideFor = (box: Box, paneWidth: number): number | undefined => {
+  if (box.width > paneWidth) return undefined;
+  const left = Math.min(Math.max(box.x - box.width / 2, 0), paneWidth - box.width);
   return left + box.width / 2 - box.x;
 };
 

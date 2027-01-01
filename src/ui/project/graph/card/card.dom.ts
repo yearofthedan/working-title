@@ -39,12 +39,12 @@ export interface Card {
   beforeMeasuring(hidden: boolean): void;
   afterMeasuring(): void;
   easingHelp(): () => void;
-  enter(): void;
+  enter(arriving: boolean): void;
   fade(away: number, lifted: boolean): void;
   pressStays(at: Node, typing: boolean): boolean;
   ownWidth(): number;
   observe(watcher: ResizeObserver): void;
-  placeAt(x: number, y: number): void;
+  placeAt(x: number, top: number): void;
   slideTo(x: number): void;
   setWidth(px: number): void;
   setHeight(px: number | undefined): void;
@@ -243,9 +243,9 @@ const keysOnTheCard = (card: Card, current: () => boolean): ((event: KeyboardEve
     });
     if (move === 'none') return;
     event.preventDefault();
-    if (move === 'enter') card.enter();
+    if (move === 'enter') card.enter(false);
     else if (move === 'back') card.focus();
-    else (move === 'first' ? stops[0] : stops.at(-1))?.focus({ preventScroll: true });
+    else (move === 'first' ? stops[0] : stops.at(-1))?.focus();
   };
   return onKeyDown;
 };
@@ -353,7 +353,7 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       );
       element.style.height = '';
     },
-    enter: () => parts.shown.input()?.focus({ preventScroll: true }),
+    enter: (arriving) => parts.shown.input()?.focus({ preventScroll: arriving }),
     fade: (away, lifted) => {
       element.dataset['away'] = String(away);
       element.toggleAttribute('data-lifted', lifted);
@@ -368,9 +368,9 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       watcher.observe(element);
       for (const facet of element.querySelectorAll('.facet')) watcher.observe(facet);
     },
-    placeAt: (x, y) => {
+    placeAt: (x, top) => {
       element.style.left = `${x}px`;
-      element.style.top = `${y}px`;
+      element.style.top = `${top}px`;
     },
     slideTo: (x) => {
       element.style.left = `${x}px`;
@@ -384,11 +384,12 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
     size: () => ({ w: element.offsetWidth, h: element.offsetHeight }),
     startAt: (other) => {
       element.style.left = other.element.style.left;
-      element.style.top = other.element.style.top;
       element.style.width = other.element.style.width;
+      const lower = (other.element.offsetHeight - element.offsetHeight) / 2;
+      element.style.top = `${Number.parseFloat(other.element.style.top) + lower}px`;
     },
     focus: () => element.focus({ preventScroll: true }),
-    focusOpenBeside: () => open?.focus({ preventScroll: true }),
+    focusOpenBeside: () => open?.focus(),
     contains: (node) => element.contains(node),
     afterMeasuring: () => {
       element.style.transitionProperty = '';
@@ -400,6 +401,9 @@ export const renderCard = (piece: PieceView, hooks: CardHooks): Card => {
       };
     },
   };
+  element.addEventListener('beforeinput', () => {
+    if (element.getAnimations().length === 0) element.style.height = '';
+  });
   element.addEventListener('keydown', keysOnTheCard(card, hooks.current));
   return card;
 };

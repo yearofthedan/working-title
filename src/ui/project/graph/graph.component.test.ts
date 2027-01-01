@@ -52,7 +52,7 @@ import {
   moving,
   partWay,
 } from '../../test-helpers/staging';
-import { narrowThePane, theViewport } from '../test-helpers/staging';
+import { aScrollbarThatTakesRoom, narrowThePane, theViewport } from '../test-helpers/staging';
 
 const graph = theGraph();
 
@@ -870,6 +870,286 @@ describe('scrolling a row', () => {
 
     await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
     expect(opacityOf('Scene 4')).toBe(1);
+  });
+});
+
+describe('a graph taller than the window', () => {
+  const lines = (count: number): string =>
+    Array.from({ length: count }, (_, at) => `Line ${at + 1}`).join('\n');
+  const long = { 'one-sentence-summary': aSentence, 'one-paragraph-summary': lines(40) };
+  const theStory = graph.card('current', 'The story');
+  const beatOne = graph.card('card', 'Beat 1');
+  const paragraph = theStory.field('One-paragraph summary');
+  const storyTop = (): number => topOf(theStory.card.element()) - topOf(graph.pane.element());
+  const inPane = (name: string): boolean => inMain(theStory.buttonNamed(name));
+  const beatLeft = (name: string): number => fromTheLeft(graph.card('card', name).card.element());
+
+  const shownAt = async (project: Parameters<typeof graphWith>[0], width = 1100) => {
+    const mounted = graphWith(project, width);
+    await mounted.stage.fresh();
+    await theViewport(width, 700);
+    await laidOut();
+    await settled();
+    return mounted;
+  };
+  const aLongStory = () =>
+    shownAt(aProject({ ...story(...Array.from({ length: 5 }, () => beat())), facets: long }));
+
+  afterEach(async () => {
+    await commands.emulateReducedMotion('no-preference');
+  });
+
+  it('scrolls to the row under a long card with the wheel', async () => {
+    const { writer } = await aLongStory();
+    expect(topOf(beatOne.card.element())).toBeGreaterThan(bottomOf(graph.pane.element()));
+
+    await writer.scrollsToTheEndFrom('The story');
+
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+    expect(bottomOf(beatOne.card.element())).toBeCloseTo(bottomOf(graph.pane.element()), 0);
+  });
+
+  it('stays where it is when everything fits', async () => {
+    const { writer } = await shownAt(aProject(story(beat())));
+    const before = boxes();
+
+    await writer.scrollsToTheEndFrom('The story');
+    await laidOut();
+
+    expect(boxes()).toEqual(before);
+  });
+
+  it.each([
+    { what: 'a scene under the beat beside', path: ['Beat 2'] },
+    { what: 'the story two rows up', path: ['Beat 1', 'Scene 2'] },
+  ])('leaves no empty space to scroll to for $what, long and not shown', async ({ path }) => {
+    const facets = { 'one-sentence-summary': lines(40) };
+    const { writer } = await shownAt(
+      aProject({
+        ...story(beat(scene({ facets: { 'list-line': lines(40) } }), scene()), beat()),
+        facets,
+      }),
+    );
+    for (const piece of path) {
+      await writer.clicks(piece);
+      await settled();
+    }
+    const before = boxes();
+
+    await writer.scrollsToTheEndFrom(path.at(-1)!);
+    await laidOut();
+
+    expect(boxes()).toEqual(before);
+  });
+
+  it('keeps a card the same width when a scrollbar appears beside it', async () => {
+    await shownAt(aProject({ ...story(), facets: long }), 560);
+    const width = widthOf(theStory.card.element());
+
+    aScrollbarThatTakesRoom();
+    await laidOut();
+    await settled();
+    await laidOut();
+
+    expect(widthOf(theStory.card.element())).toBe(width);
+  });
+
+  it.each([
+    { what: 'below the window', paragraph: 40, above: false },
+    { what: 'cut off by its bottom', paragraph: 12, above: true },
+  ])(
+    'reaches a row $what with Tab, and shows its card whole',
+    async ({ paragraph: count, above }) => {
+      const { writer } = await shownAt(
+        aProject({ ...story(beat()), facets: { 'one-paragraph-summary': lines(count) } }),
+      );
+      const bottom = bottomOf(graph.pane.element());
+      expect(bottomOf(beatOne.card.element())).toBeGreaterThan(bottom);
+      expect(bottomOf(beatOne.nameButton.element()) < bottom).toBe(above);
+
+      await writer.putsTheFocusOnTheCardOf('The story');
+      await writer.presses('Tab');
+      await settled();
+
+      await expect.element(beatOne.nameButton).toHaveFocus();
+      expect(inMain(beatOne.card)).toBe(true);
+    },
+  );
+
+  it('keeps the end of a long text in view when it is pasted', async () => {
+    const { writer } = await shownAt(aProject(story()));
+
+    await writer.switchesTheCardOf('The story', 'Paragraph');
+    await writer.types(lines(40), { piece: 'The story', facet: 'One-paragraph summary' });
+    await laidOut();
+    await settled();
+
+    const end = bottomOf(paragraph.element());
+    expect(end).toBeLessThanOrEqual(bottomOf(graph.pane.element()) + 2);
+    expect(end).toBeGreaterThan(topOf(graph.pane.element()));
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inPane('Add a beat')).toBe(true);
+  });
+
+  it('brings the end of the text into view on Enter, where the cursor goes', async () => {
+    const { writer } = await aLongStory();
+
+    await writer.putsTheFocusOnTheCardOf('The story');
+    await writer.presses('Enter');
+    await laidOut();
+
+    await expect.element(paragraph).toHaveFocus();
+    expect(bottomOf(paragraph.element())).toBeLessThanOrEqual(bottomOf(graph.pane.element()) + 2);
+  });
+
+  it('brings the last stop of a long card into view when Shift+Tab goes round from the first', async () => {
+    const { writer } = await aLongStory();
+    await writer.putsTheFocusInTheFacetOf('The story', 'One-paragraph summary');
+    await writer.presses('Shift+Tab');
+    await writer.presses('Shift+Tab');
+    await expect.element(theStory.buttonNamed('Sentence')).toHaveFocus();
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+
+    await writer.presses('Shift+Tab');
+
+    await expect.element(theStory.actions.openBeside).toHaveFocus();
+    expect(inMain(theStory.actions.openBeside)).toBe(true);
+  });
+
+  it.each(['no-preference', 'reduce'] as const)(
+    'starts at the top of the graph on another long piece, with motion set to %s',
+    async (motion) => {
+      await commands.emulateReducedMotion(motion);
+      const { writer } = await shownAt(
+        aProject({
+          ...story({ ...beat(), facets: { 'one-sentence-summary': lines(40) } }),
+          facets: long,
+        }),
+      );
+      const pane = topOf(graph.pane.element());
+      await writer.putsTheFocusInTheFacetOf('The story', 'One-paragraph summary');
+      await writer.presses('Esc');
+      expect(topOf(theStory.card.element())).toBeLessThan(pane);
+
+      await writer.moves('↓');
+      await settled();
+
+      await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
+      expect(topOf(graph.card('card', 'The story').card.element())).toBe(pane);
+    },
+  );
+
+  it('starts at the top of the story when its words are clicked from a beat', async () => {
+    await commands.emulateReducedMotion('reduce');
+    const { writer } = await aLongStory();
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+    await writer.clicks('Beat 1');
+
+    await writer.clicksTheSentenceOf('The story');
+
+    await expect.element(paragraph).toHaveFocus();
+    expect(storyTop()).toBeCloseTo(32, 0);
+  });
+
+  it('leaves a card that is still growing to its motion while the writer types in it', async () => {
+    const { writer } = await shownAt(
+      aProject(story({ ...beat(), facets: { 'one-sentence-summary': lines(12) } })),
+    );
+    await writer.clicksTheSentenceOf('Beat 1');
+    holdMoves();
+    const { card, sentence } = graph.card('current', 'Beat 1');
+    const height = heightOf(card.element());
+    const into = topOf(sentence.element()) - topOf(card.element());
+
+    await writer.presses('Control+End');
+    await writer.presses('a');
+
+    expect(heightOf(card.element())).toBe(height);
+    expect(topOf(sentence.element()) - topOf(card.element())).toBe(into);
+    finishMoves();
+  });
+
+  it('moves every card from where it was scrolled to, without a jump', async () => {
+    const { writer } = await aLongStory();
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+    const before = frameNow();
+
+    await writer.clicks('Beat 1');
+    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+    const started = frameNow();
+    finishMoves();
+    const landed = frameNow();
+
+    for (const name of ['The story', 'Beat 1', 'Beat 2']) {
+      expect(movedBy(before, started, name)).toBeLessThan(1);
+      expect(movedBy(before, landed, name)).toBeGreaterThan(1);
+    }
+  });
+
+  it('moves nothing over time on a move while scrolled, under reduced motion', async () => {
+    await commands.emulateReducedMotion('reduce');
+    const { writer } = await aLongStory();
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+
+    await writer.clicks('Beat 1');
+
+    expect(moving()).toEqual([]);
+    expect(inMain(graph.card('card', 'The story').card)).toBe(true);
+  });
+
+  it.each([
+    { what: 'with a row under it', beats: [beat()] },
+    { what: 'with nothing under it', beats: [] },
+  ])('eases back as a card $what shrinks on a switch, without a jump', async ({ beats }) => {
+    const { writer } = await shownAt(aProject({ ...story(...beats), facets: long }));
+    await writer.putsTheFocusInTheFacetOf('The story', 'One-paragraph summary');
+    await writer.presses('Shift+Tab');
+    await writer.presses('Shift+Tab');
+    await expect.element(theStory.buttonNamed('Sentence')).toHaveFocus();
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(storyTop).toBeLessThan(-400);
+    await laidOut();
+    const before = topOf(theStory.card.element());
+
+    await writer.presses('Enter');
+    expect(holdNewMovesAtTheirStart()).toBeGreaterThan(0);
+    expect(topOf(theStory.card.element())).toBeCloseTo(before, 0);
+
+    finishMoves();
+    await laidOut();
+    expect(storyTop()).toBeCloseTo(32, 0);
+  });
+
+  it('lifts the row that a scroll brings under a resting pointer, and lets the other go', async () => {
+    const { writer } = await aLongStory();
+    const fourth = (): string =>
+      getComputedStyle(graph.card('card', 'Beat 4').card.element()).opacity;
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+    await writer.hovers('Beat 1');
+    await expect.poll(fourth).toBe('1');
+
+    await writer.putsTheFocusInTheFacetOf('The story', 'One-paragraph summary');
+    await writer.presses('Control+Home');
+
+    await expect.poll(() => inMain(beatOne.card)).toBe(false);
+    await expect.poll(fourth).toBe('0.5');
+  });
+
+  it('scrolls a row sideways while the graph is scrolled down, and never the graph itself', async () => {
+    const { writer } = await aLongStory();
+    await writer.scrollsToTheEndFrom('The story');
+    await expect.poll(() => inMain(beatOne.card)).toBe(true);
+    const storyLeft = leftOf(theStory.card.element());
+
+    await writer.scrollsTheRowSideways('Beat 1', 10_000);
+
+    await expect.poll(() => beatLeft('Beat 5')).toBeCloseTo(line, 0);
+    expect(leftOf(theStory.card.element())).toBe(storyLeft);
   });
 });
 

@@ -7,7 +7,7 @@ import { playScenarioFiles } from './test-helpers/scenario-entry';
 import { aProject, beat, scene, story } from '../../test-helpers/seed/seed';
 import { vitestBrowserDriver } from '../test-helpers/vitest-browser.driver';
 import { nameOf, theCard, timesDrawn } from './graph/card/card.page-object';
-import { everyCard } from './graph/graph.page-object';
+import { everyCard, theGraph } from './graph/graph.page-object';
 import { thePanelOn } from './panel/panel.page-object';
 import { type ProjectWriter } from './project.dsl';
 import { theHeading } from './heading/heading.page-object';
@@ -245,6 +245,25 @@ describe('opening a piece beside the graph', () => {
     await writer.closesThePanel();
 
     await expect.element(theCard('Beat 1').actions.openBeside).toHaveFocus();
+  });
+
+  it('brings the icon back into view with the focus when the panel closes on a card scrolled past', async () => {
+    const lines = Array.from({ length: 40 }, (_, at) => `Line ${at + 1}`).join('\n');
+    const { stage, writer } = projectWith(
+      aProject({ ...story(), facets: { 'one-paragraph-summary': lines } }),
+    );
+    await stage.fresh();
+    await writer.opensBeside('The story');
+    await settled();
+    await writer.scrollsToTheEndFrom('The story');
+    const { openBeside } = theCard('The story').actions;
+    const iconBottom = (): number => bottomOf(openBeside.element());
+    await expect.poll(iconBottom).toBeLessThan(0);
+
+    await writer.presses('Esc');
+
+    await expect.element(openBeside).toHaveFocus();
+    expect(topOf(openBeside.element())).toBeGreaterThan(topOf(theGraph().pane.element()));
   });
 
   it('closes the panel on Esc, putting the focus back on the icon', async () => {

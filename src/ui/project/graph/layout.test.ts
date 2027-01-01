@@ -266,34 +266,27 @@ describe('where the pieces are centred', () => {
 });
 
 describe('the offset that brings a piece inside main', () => {
-  const main = { width: 1000, height: 800 };
   const size = { width: 120, height: 100 };
 
   it('leaves a piece that is already on screen where it is', () => {
-    expect(slideFor({ x: 500, y: 400, ...size }, main)).toBe(0);
-    expect(slideFor({ x: 60, y: 400, ...size }, main)).toBe(0);
-    expect(slideFor({ x: 940, y: 400, ...size }, main)).toBe(0);
+    expect(slideFor({ x: 500, y: 400, ...size }, 1000)).toBe(0);
+    expect(slideFor({ x: 60, y: 400, ...size }, 1000)).toBe(0);
+    expect(slideFor({ x: 940, y: 400, ...size }, 1000)).toBe(0);
   });
 
   it('slides a piece over the left edge until its edge lies on main’s', () => {
-    expect(slideFor({ x: 10, y: 400, ...size }, main)).toBe(50);
-    expect(slideFor({ x: -60, y: 400, ...size }, main)).toBe(120);
+    expect(slideFor({ x: 10, y: 400, ...size }, 1000)).toBe(50);
+    expect(slideFor({ x: -60, y: 400, ...size }, 1000)).toBe(120);
   });
 
   it('slides a piece over the right edge back until its edge lies on main’s', () => {
-    expect(slideFor({ x: 990, y: 400, ...size }, main)).toBe(-50);
-    expect(slideFor({ x: 1060, y: 400, ...size }, main)).toBe(-120);
+    expect(slideFor({ x: 990, y: 400, ...size }, 1000)).toBe(-50);
+    expect(slideFor({ x: 1060, y: 400, ...size }, 1000)).toBe(-120);
   });
 
-  it('has no offset for a piece no slide can bring into view', () => {
-    expect(slideFor({ x: 500, y: 400, width: 1100, height: 100 }, main)).toBeUndefined();
-    expect(slideFor({ x: 500, y: -50, ...size }, main)).toBeUndefined();
-    expect(slideFor({ x: 500, y: 850, ...size }, main)).toBeUndefined();
-  });
-
-  it('still slides a piece that is cut off at the top or bottom of main', () => {
-    expect(slideFor({ x: 10, y: 30, ...size }, main)).toBe(50);
-    expect(slideFor({ x: 990, y: 780, ...size }, main)).toBe(-50);
+  it('has no offset for a piece wider than main', () => {
+    expect(slideFor({ x: 500, y: 400, width: 1000, height: 100 }, 1000)).toBe(0);
+    expect(slideFor({ x: 500, y: 400, width: 1001, height: 100 }, 1000)).toBeUndefined();
   });
 });
 

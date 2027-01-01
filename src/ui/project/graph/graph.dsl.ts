@@ -37,6 +37,7 @@ export interface Writer {
   addsUnder(piece: string, child: string): Promise<void>;
   hovers(piece: string): Promise<void>;
   scrollsTheRowSideways(piece: string, dx: number): Promise<void>;
+  scrollsToTheEndFrom(piece: string): Promise<void>;
   dragsTheRow(piece: string, onto: string): Promise<void>;
   dragsTheRowByTheSentenceOf(piece: string, onto: string): Promise<void>;
   presses(key: string): Promise<void>;
@@ -140,6 +141,10 @@ export const writerOn = (
     },
     hovers: (piece) => driver.hover('group', pieceNamed(piece)),
     scrollsTheRowSideways: (piece, dx) => driver.scrollSideways('heading', pieceNamed(piece), dx),
+    scrollsToTheEndFrom: (piece) => {
+      const named = pieceNamed(piece);
+      return driver.scrollToTheEnd('heading', named, { role: 'group', name: named });
+    },
     dragsTheRow: (piece, onto) =>
       driver.drag(
         { role: 'heading', name: pieceNamed(piece) },
