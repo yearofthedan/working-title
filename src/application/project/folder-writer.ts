@@ -106,7 +106,11 @@ export const documentOf = (definition: PieceDefinition, piece: Piece): PieceDocu
   definition: piece.definition,
   parent: piece.parent,
   order: piece.order,
-  facets: definition.facets.map(({ id, label }) => ({ label, text: piece.facets[id] ?? '' })),
+  facets: definition.facets.map(({ id, label, addedLater }) => ({
+    label,
+    ...(addedLater === undefined ? {} : { addedLater }),
+    text: piece.facets[id] ?? '',
+  })),
 });
 
 const pieceOf = (
@@ -157,10 +161,23 @@ const refused = async (held: Held, piece: Piece, document: PieceDocument): Promi
   if (isTheirs(held, piece.id, content.digest)) enter(held, piece.id, content);
 };
 
+const withoutEmptyAdditions = (document: PieceDocument): PieceDocument => ({
+  ...document,
+  facets: document.facets.filter(({ addedLater, text }) => addedLater !== true || text !== ''),
+});
+
+const isUpToDate = async (
+  { written }: Piece,
+  document: PieceDocument,
+  digest: string,
+): Promise<boolean> =>
+  digest === written ||
+  (await digestOf(pieceFileText(withoutEmptyAdditions(document)))) === written;
+
 const writePiece = async (held: Held, piece: Piece, document: PieceDocument): Promise<void> => {
   const digest = await digestOf(pieceFileText(document));
   const fileMayHold = piece.pending ?? piece.written;
-  if (digest === piece.written && fileMayHold === piece.written) return;
+  if (fileMayHold === piece.written && (await isUpToDate(piece, document, digest))) return;
   await held.record({ pieceId: piece.id, pending: digest });
   if (held.stopped) return;
   let written: string;

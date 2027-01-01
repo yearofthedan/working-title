@@ -1,4 +1,4 @@
-import type { PieceDocument } from './projects-folder';
+import type { FacetHeading, PieceDocument } from './projects-folder';
 
 const frontmatter = (piece: PieceDocument): string =>
   `---\nid: ${JSON.stringify(piece.id)}\ndefinition: ${JSON.stringify(piece.definition)}\nparent: ${JSON.stringify(piece.parent)}\norder: ${piece.order}\n---\n`;
@@ -28,7 +28,7 @@ const normalised = (text: string): string => {
   return lineEndings.endsWith('\n') ? lineEndings : `${lineEndings}\n`;
 };
 
-export const facetsIn = (text: string, document: PieceDocument): string[] | undefined => {
+const facetsLaidOutAs = (text: string, document: PieceDocument): string[] | undefined => {
   const normal = normalised(text);
   const read: { label: string; text: string }[] = [];
   let at = 0;
@@ -53,6 +53,15 @@ export const facetsIn = (text: string, document: PieceDocument): string[] | unde
     ? read.map((entry) => entry.text)
     : undefined;
 };
+
+const facetsBeforeAnyWasAdded = (text: string, document: PieceDocument): string[] | undefined => {
+  const original = document.facets.filter(({ addedLater }) => addedLater !== true);
+  const read = facetsLaidOutAs(text, { ...document, facets: original });
+  return read && document.facets.map((facet) => read[original.indexOf(facet)] ?? '');
+};
+
+export const facetsIn = (text: string, document: PieceDocument): string[] | undefined =>
+  facetsLaidOutAs(text, document) ?? facetsBeforeAnyWasAdded(text, document);
 
 export interface PieceHeader {
   readonly id: string;
@@ -102,7 +111,7 @@ export const pieceRead = async (
   blob: Blob,
   directory: string,
   stem: string,
-  labels: readonly string[],
+  headings: readonly FacetHeading[],
 ): Promise<PieceRead | undefined> => {
   const { text, strict } = decoded(new Uint8Array(await blob.arrayBuffer()));
   const header = headerIn(text);
@@ -111,7 +120,7 @@ export const pieceRead = async (
     directory,
     stem,
     ...header,
-    facets: labels.map((label) => ({ label, text: '' })),
+    facets: headings.map((heading) => ({ ...heading, text: '' })),
   };
   return {
     header,

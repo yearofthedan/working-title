@@ -168,6 +168,56 @@ describe('refusing a piece’s file that does not read back as the piece', () =>
   });
 });
 
+describe('reading a file written before one of the piece’s facets was added', () => {
+  const sincePage = (): PieceDocument =>
+    aPiece({
+      facets: [
+        aSummary('the app’s own'),
+        { label: 'Page', text: 'the app’s own page', addedLater: true },
+      ],
+    });
+  const beforePage = `${theFrontmatter}## One-sentence summary\nMaren rows out\n`;
+
+  it('reads the facet added later as empty', () => {
+    expect(facetsIn(beforePage, sincePage())).toEqual(['Maren rows out', '']);
+  });
+
+  it('keeps each facet’s text in its place where the one added later is not the last', () => {
+    const [summary, page] = sincePage().facets;
+    const piece = aPiece({ facets: [page!, summary!] });
+
+    expect(facetsIn(beforePage, piece)).toEqual(['', 'Maren rows out']);
+  });
+
+  it('reads the facet added later from a file that holds it', () => {
+    expect(facetsIn(`${beforePage}## Page\nShe does not look back.\n`, sincePage())).toEqual([
+      'Maren rows out',
+      'She does not look back.',
+    ]);
+  });
+
+  it.each([
+    ['another heading after it', `${beforePage}## Page\nShe rows.\n## My notes\nmore\n`],
+    ['its heading twice', `${beforePage}## Page\nShe rows.\n## Page\nShe rows back.\n`],
+    ['its heading misspelt', `${beforePage}## Page \nShe rows.\n`],
+    [
+      'the facets in another order',
+      `${theFrontmatter}## Page\nShe rows.\n## One-sentence summary\nMaren rows out\n`,
+    ],
+    ['no other heading', `${theFrontmatter}## Page\nShe rows.\n`],
+  ])('refuses a file that holds the facet added later, with %s', (_, file) => {
+    expect(facetsIn(file, sincePage())).toBeUndefined();
+  });
+
+  it('refuses a file missing a facet that was always there', () => {
+    const piece = aPiece({
+      facets: [...sincePage().facets, { label: 'Whose and where', text: '' }],
+    });
+
+    expect(facetsIn(beforePage, piece)).toBeUndefined();
+  });
+});
+
 describe('the digest of a piece’s text', () => {
   it('is the SHA-256 of the text’s bytes, in hex', async () => {
     expect(await digestOf('Maren rows out')).toBe(

@@ -17,6 +17,7 @@ export const snowflakeExtended: Method = {
         id: 'one-paragraph-summary',
         label: 'One-paragraph summary',
         shortName: 'Paragraph',
+        addedLater: true,
         guidance:
           'Your whole story in about five sentences: the setup, three disasters and the ending.',
       },
