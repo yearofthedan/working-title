@@ -1,15 +1,17 @@
 # Backlog
 
-**Audience:** the builder, and any agent that finds work outside the task it was given.
-**Purpose:** the work found and not yet done, one entry each, so that finding it costs a line and picking it up needs no ticket.
+**Audience:** the builder, and any agent adding or taking an entry.
+**Purpose:** the work found and not yet done, one entry each, so that picking it up needs no ticket.
 
-An agent that finds work outside its task adds an entry and moves on: it does not design the work in the same session. Whoever does an entry deletes it in the commit that does it; git history keeps what was removed.
+An entry is added only when the builder says yes to it. [The agents' guide](../AGENTS.md#work-you-find-along-the-way) says how to propose one and what each level means. Leave the design to whoever takes the entry. Whoever does an entry deletes it in the commit that does it; git history keeps what was removed.
 
-Each entry is a bold title, a tag, and the detail. A bug's title says what was observed; a feature's or a change's says what should happen, and its detail says what happens today:
+Each entry is a bold title, a tag, its level where the builder has agreed one, and the detail. A bug's title says what was observed; a feature's or a change's says what should happen, and its detail says what happens today:
 
 - `[chore]`: the fix is unambiguous. Do it.
 - `[needs investigation]`: something is wrong and the cause is not confirmed. Reproduce it first.
 - `[needs design]`: the problem is understood and the fix is a choice. Agree it with the builder first.
+
+The level is `[now]`, `[next]` or `[later]`, after the tag. Entries with a level come first, in that order; an entry without one has not been ranked.
 
 ## Entries
 
