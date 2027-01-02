@@ -1,6 +1,6 @@
 import type { FacetView, OpenProject, PieceView } from '../../../../application/project/project';
 import { openBesideIcon } from '../../../toolkit/icons/open-beside.dom';
-import { headingFor, html } from '../../../toolkit/markup/lit';
+import { headingFor, html, render } from '../../../toolkit/markup/lit';
 import { rootOf } from '../../../toolkit/markup/render-template.dom';
 import { strings } from '../../../toolkit/strings/strings';
 import { renderFacetLabel, type FacetLabel } from '../../shared/facet-label/facet-label.dom';
@@ -62,8 +62,14 @@ const fieldsOf = (card: HTMLElement): readonly HTMLElement[] => [
 const nameButtonIn = (card: HTMLElement): HTMLElement | null =>
   card.querySelector<HTMLElement>('legend button');
 
+const nameIn = ({ name, numbered }: PieceView): unknown => {
+  if (numbered === undefined) return name;
+  return html`<span class="number-prefix">${numbered.label} </span
+    ><span class="number">${numbered.number}</span>`;
+};
+
 const nameButton = (piece: PieceView): HTMLElement =>
-  rootOf(html`<button type="button" tabindex="-1">${piece.name}</button>`, HTMLButtonElement);
+  rootOf(html`<button type="button" tabindex="-1">${nameIn(piece)}</button>`, HTMLButtonElement);
 
 const setHeading = (card: HTMLElement, piece: PieceView, current: boolean): void => {
   const heading = card.querySelector('h2, h3, h4')!;
@@ -73,9 +79,13 @@ const setHeading = (card: HTMLElement, piece: PieceView, current: boolean): void
   ) {
     return;
   }
-  heading.replaceChildren(
-    ...(current ? [document.createTextNode(piece.name)] : [nameButton(piece)]),
-  );
+  if (!current) {
+    heading.replaceChildren(nameButton(piece));
+    return;
+  }
+  const content = document.createDocumentFragment();
+  render(nameIn(piece), content);
+  heading.replaceChildren(content);
 };
 
 interface FacetField extends FacetView {
@@ -263,7 +273,7 @@ const buildCard = (piece: PieceView, hooks: CardHooks): CardParts => {
     html`<fieldset tabindex="-1"><legend></legend></fieldset>`,
     HTMLFieldSetElement,
   );
-  const heading = rootOf(headingFor(hooks.level, piece.name), HTMLElement);
+  const heading = rootOf(headingFor(hooks.level, nameIn(piece)), HTMLElement);
   element.querySelector('legend')!.append(heading);
   const facets = piece.facets.map((facet) => field(piece.id, facet, hooks.elaborate));
   const shown = oneAtATime(facets, hooks.resized);

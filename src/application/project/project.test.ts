@@ -126,6 +126,16 @@ describe('opening a project', () => {
     expect(project.root.facets[0]?.text).toBe('a note');
   });
 
+  it('numbers each piece but the story, from the words its name is built from', async () => {
+    const opened = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
+
+    expect(opened.root.children.map(({ numbered }) => numbered)).toEqual([
+      { label: 'Item', number: 1 },
+      { label: 'Item', number: 2 },
+    ]);
+    expect('numbered' in opened.root).toBe(false);
+  });
+
   it('lists the long facets apart from the ones the card draws', async () => {
     const project = await openingTheKept(toyMethod, storeOf(twoItems()), ids());
     const [item] = project.root.children;
@@ -318,6 +328,7 @@ describe('opening a project', () => {
     expect(two.project.root.children[0]?.children[0]).toEqual({
       id: 'added-1',
       name: 'Child 1',
+      numbered: { label: 'Child', number: 1 },
       facets: [{ id: 'note', label: 'Note', text: '' }],
       longFacets: [],
       children: [],

@@ -14,9 +14,13 @@ import {
   stageTheCardUnfocused,
   theBeat,
   theCardSettles,
+  theRowStop,
+  theStory,
 } from './card.harness';
 import { cardSeesOn, cardSteps, cardWriterOn } from './card.dsl';
 import { bottomOf, roomBetween, topOf } from '../../test-helpers/measures';
+import { expectRingOnTheEdgeOf } from '../test-helpers/measures';
+import { textDrawnIn } from './test-helpers/measures';
 
 const theSentence = "A widow hunts the man who sank her husband's ship";
 
@@ -65,6 +69,43 @@ describe('the card mounted alone', () => {
       mountTheCard(as);
 
       await expect.element(theCard(theBeat.name).card).not.toBeCurrent();
+    },
+  );
+
+  it.each([
+    { as: 'current' as const, on: 'the current card' },
+    { as: 'card' as const, on: 'a card that is not current' },
+  ])('shows only the number in place of the name on $on', ({ as }) => {
+    mountTheCard(as);
+    const { heading } = theCard(theBeat.name);
+
+    expect(heading.element().textContent).toBe('Beat 2');
+    expect(textDrawnIn(heading)).toBe('2');
+  });
+
+  it('keeps the story’s name on its card', () => {
+    mountTheCard('card', { piece: theStory });
+
+    expect(textDrawnIn(theCard(theStory.name).heading)).toBe('The story');
+  });
+
+  it.each([
+    { on: 'a beat’s card', piece: theBeat },
+    { on: 'the story’s card', piece: theStory },
+  ])(
+    'draws the ring on the edge of the card when the tab reaches the name on $on',
+    async ({ piece }) => {
+      mountTheCard('card', { piece, focus: theRowStop });
+      const { card, nameButton } = theCard(piece.name);
+
+      await writer.tabsForward();
+
+      await expect.element(nameButton).toHaveFocus();
+      await expectRingOnTheEdgeOf(card);
+      await expect.element(nameButton).toHaveStyle({ outlineStyle: 'none' });
+      await expect
+        .element(card)
+        .toHaveStyle({ outlineStyle: 'solid', outlineColor: 'rgba(0, 0, 0, 0)' });
     },
   );
 

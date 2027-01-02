@@ -58,18 +58,19 @@
     white-space: nowrap;
   }
 
+  legend .number {
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+
   legend button {
     padding: 0;
     border: none;
+    outline: none;
     background: none;
     color: inherit;
     font: inherit;
     cursor: pointer;
-  }
-
-  legend button:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: var(--space-1);
   }
 
   .facet {
@@ -107,7 +108,8 @@
 
   :where(:scope).card .facet label,
   :where(:scope).hidden .facet label,
-  .facet:has(> .choices) label {
+  .facet:has(> .choices) label,
+  .number-prefix {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -182,21 +184,25 @@
   }
 
   /* shortcut: forced colours drop the focus edge drawn on the legend and the facet, so this outline, transparent until forced colours paint it, takes its place; use one visible outline when the card is one box. */
-  :scope:focus {
+  :scope:focus,
+  :scope:has(legend button:focus-visible) {
     outline: 2px solid transparent;
   }
 
-  :scope:focus :is(legend, .facet) {
+  :scope:focus :is(legend, .facet),
+  :scope:has(legend button:focus-visible) :is(legend, .facet) {
     border-color: var(--color-focus);
   }
 
-  :scope:focus legend {
+  :scope:focus legend,
+  :scope:has(legend button:focus-visible) legend {
     box-shadow:
       inset 1px 1px var(--color-focus),
       inset -1px 0 var(--color-focus);
   }
 
-  :scope:focus .facet {
+  :scope:focus .facet,
+  :scope:has(legend button:focus-visible) .facet {
     box-shadow:
       inset 1px -1px var(--color-focus),
       inset -1px 0 var(--color-focus);

@@ -76,9 +76,18 @@ export const offScreenFocus = (): string[] => {
   return card === undefined || insideMain(card) ? [] : [nameOf(card)];
 };
 
+const theFocusColour = 'rgb(47, 95, 168)';
+
+export const expectRingOnTheEdgeOf = async (part: Locator): Promise<void> => {
+  const legend = part.getByElement('legend');
+  const facet = part.getByElement('.facet');
+  await expect.element(legend).toHaveStyle({ borderTopColor: theFocusColour });
+  await expect.element(facet).toHaveStyle({ borderTopColor: theFocusColour });
+  expect(getComputedStyle(legend.element()).boxShadow).toContain(theFocusColour);
+  expect(getComputedStyle(facet.element()).boxShadow).toContain(theFocusColour);
+};
+
 export const expectRingDrawn = async (part: Locator): Promise<void> => {
   await expect.element(part).toHaveFocus();
-  await expect
-    .element(part.getByElement('legend'))
-    .toHaveStyle({ borderTopColor: 'rgb(47, 95, 168)' });
+  await expectRingOnTheEdgeOf(part);
 };

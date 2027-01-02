@@ -41,6 +41,7 @@ export interface PieceView {
   readonly facets: readonly FacetView[];
   readonly longFacets: readonly FacetView[];
   readonly children: readonly PieceView[];
+  readonly numbered?: { readonly label: string; readonly number: number };
   readonly plural?: string;
   readonly childLabel?: string;
 }
@@ -138,9 +139,15 @@ const listed = (project: Project, method: Method): PieceView => {
     ...(guidance === undefined ? {} : { guidance }),
   });
 
-  const listedUnder = (piece: Piece, definition: PieceDefinition, name: string): PieceView => ({
+  const listedUnder = (
+    piece: Piece,
+    definition: PieceDefinition,
+    name: string,
+    numbered: PieceView['numbered'],
+  ): PieceView => ({
     id: piece.id,
     name,
+    ...(numbered === undefined ? {} : { numbered }),
     facets: definition.facets
       .filter(({ long }) => long !== true)
       .map((facet) => viewOf(piece, facet)),
@@ -156,13 +163,16 @@ const listed = (project: Project, method: Method): PieceView => {
       .sort((one, other) => one.order - other.order)
       .map((child, at) => {
         const childDefinition = definitions.get(child.definition)!;
-        return listedUnder(child, childDefinition, nameOf(childDefinition, child.parent, at));
+        return listedUnder(child, childDefinition, nameOf(childDefinition, child.parent, at), {
+          label: childDefinition.label,
+          number: at + 1,
+        });
       }),
   });
 
   const root = project.pieces.find(({ parent }) => parent === null)!;
   const name = nameOf(method.rootDefinition, root.parent, root.order);
-  return listedUnder(root, method.rootDefinition, name);
+  return listedUnder(root, method.rootDefinition, name, undefined);
 };
 
 const pieceIn = (root: PieceView, pieceId: string): PieceView | undefined => {
