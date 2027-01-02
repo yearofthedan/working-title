@@ -115,6 +115,7 @@ export const en = {
   },
 
   graph: {
+    storyOverview: 'Story overview',
     namedUnder: (named: string, under: string) => `${named} under ${under}`,
   },
 

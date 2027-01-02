@@ -12,6 +12,30 @@
     overflow-x: clip;
   }
 
+  .row-label {
+    position: absolute;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    translate: 0 calc(-100% - 4px);
+    color: var(--color-text-muted);
+    font-family: var(--font-interface);
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .row-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-line);
+  }
+
   :scope.scrolling {
     cursor: grabbing;
     user-select: none;
@@ -34,6 +58,10 @@
         height var(--move) var(--move-ease),
         opacity var(--move) var(--move-ease),
         visibility var(--move);
+    }
+
+    .row-label {
+      transition: top var(--move) var(--move-ease);
     }
   }
 }

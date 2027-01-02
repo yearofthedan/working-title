@@ -39,11 +39,11 @@ export const centresOf = (
     const { width, height } = size(id);
     centres.set(id, { x: left + width / 2, y: top + height / 2 });
   };
-  const parentId = entries.find((entry) => entry.piece.id === current)?.parentId;
+  const { parentId } = entries.find((entry) => entry.piece.id === current)!;
   const top =
     parentId === undefined
       ? sizes.gap
-      : Math.max(pane.middle - size(current).height / 2, sizes.gap + size(parentId).height);
+      : Math.max(pane.middle - size(current).height / 2, 2 * sizes.gap + size(parentId).height);
 
   placeFrom(current, line, top);
   if (parentId !== undefined) {
@@ -56,7 +56,7 @@ export const centresOf = (
     left += size(child.piece.id).width + sizes.across;
   }
 
-  const siblings = parentId === undefined ? [] : childrenOf(entries, parentId);
+  const siblings = childrenOf(entries, parentId);
   const here = siblings.findIndex((entry) => entry.piece.id === current);
   let before = line - sizes.across;
   for (const entry of siblings.slice(0, here).reverse()) {
@@ -71,7 +71,6 @@ export const centresOf = (
   }
 
   for (const { piece } of entries) {
-    if (drawnAs(entries, current, piece.id) !== 'hidden') continue;
     const at = centres.get(shownAncestor(entries, current, piece.id).piece.id);
     if (at !== undefined) centres.set(piece.id, at);
   }

@@ -27,6 +27,12 @@ const story = piece('The story', [
   piece('Beat 3', [], 'Beats'),
 ]);
 
+const bareStory = piece('The story', [piece('Part 1'), piece('Part 2')]);
+
+const deepStory = piece('The story', [
+  piece('Beat 1', [piece('Scene 1', [piece('Line 1')], 'Scenes')], 'Beats'),
+]);
+
 const entries = treeOf(story);
 
 const ids = (path: readonly { readonly piece: PieceView }[]): readonly string[] =>
@@ -99,23 +105,59 @@ describe('the piece a hidden one is drawn under', () => {
 describe('the rows around a piece', () => {
   it('reads the story alone, then the beats under it', () => {
     expect(rowsAround(entries, 'The story')).toEqual([
-      { ids: ['The story'], named: 'The story' },
-      { ids: ['Beat 1', 'Beat 2', 'Beat 3'], named: 'Beats', under: 'The story' },
+      { ids: ['The story'], named: 'The story', label: 'Story overview', level: 0 },
+      {
+        ids: ['Beat 1', 'Beat 2', 'Beat 3'],
+        named: 'Beats',
+        under: 'The story',
+        label: 'Beats',
+        level: 1,
+      },
     ]);
+  });
+
+  it('labels a row of pieces with no plural by their own name', () => {
+    const bare = treeOf(bareStory);
+
+    expect(rowsAround(bare, 'The story')[1]!.label).toBe('Part 1');
+    expect(rowsAround(bare, 'Part 1')[1]!.label).toBe('Part 1');
+  });
+
+  it('names a parent row by its pieces’ plural, and says what it sits under only below the story', () => {
+    expect(rowsAround(entries, 'Scene 1')[0]!.label).toBe('Beats');
+    expect(rowsAround(treeOf(deepStory), 'Line 1')[0]!.label).toBe('Scenes under Beat 1');
   });
 
   it('reads the parent, the current piece with its siblings, then the children', () => {
     expect(rowsAround(entries, 'Beat 2')).toEqual([
-      { ids: ['The story'], named: 'The story' },
-      { ids: ['Beat 1', 'Beat 2', 'Beat 3'], named: 'Beats', under: 'The story' },
-      { ids: ['Scene 1', 'Scene 2'], named: 'Scenes', under: 'Beat 2' },
+      { ids: ['The story'], named: 'The story', label: 'Story overview', level: 0 },
+      {
+        ids: ['Beat 1', 'Beat 2', 'Beat 3'],
+        named: 'Beats',
+        under: 'The story',
+        label: 'Beats',
+        level: 1,
+      },
+      {
+        ids: ['Scene 1', 'Scene 2'],
+        named: 'Scenes',
+        under: 'Beat 2',
+        label: 'Scenes under Beat 2',
+        level: 2,
+      },
     ]);
   });
 
   it('leaves out the children’s row for a piece with no child', () => {
     expect(rowsAround(entries, 'Scene 1')).toEqual([
-      { ids: ['Beat 2'], named: 'Beat 2' },
-      { ids: ['Scene 1', 'Scene 2'], named: 'Scenes', under: 'Beat 2' },
+      { ids: ['Beat 2'], named: 'Beat 2', label: 'Beats', level: 1 },
+      {
+        ids: ['Scene 1', 'Scene 2'],
+        named: 'Scenes',
+        under: 'Beat 2',
+        label: 'Scenes under Beat 2',
+        level: 2,
+      },
     ]);
   });
 

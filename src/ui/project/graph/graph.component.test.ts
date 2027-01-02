@@ -9,10 +9,13 @@ import {
   expectRingDrawn,
   fromTheLeft,
   inMain,
+  labelsDrawn,
   middleOf,
+  movesOfLabels,
   offScreenFocus,
   pointOn,
   showsAllItsText,
+  textFromTheLeft,
 } from './test-helpers/measures';
 import { movedBy } from './test-helpers/frames';
 import { laidOut } from '../../../test-helpers/staging/graph-page';
@@ -28,6 +31,8 @@ import { line } from './layout';
 import {
   altKeySeenFor,
   buttonsFocused,
+  everyCard,
+  everyLabel,
   holdsTheFocus,
   scrollingThroughout,
   theBodyHolds,
@@ -658,6 +663,146 @@ describe('the rows of the graph', () => {
   });
 });
 
+describe('the labels of the rows', () => {
+  const twoBeats = story(beat(), beat(scene(), scene()));
+  const cardNamed = (name: string): Element => everyCard().find((card) => nameOf(card) === name)!;
+
+  it.each([
+    { what: 'alone', story: story(), rows: [['Story overview', 'The story']] },
+    {
+      what: 'current, with beats under it',
+      story: twoBeats,
+      rows: [
+        ['Story overview', 'The story'],
+        ['Beats', 'Beat 1'],
+      ],
+    },
+    {
+      what: 'a beat, with beats beside it and scenes under it',
+      story: twoBeats,
+      visits: ['Beat 2'],
+      rows: [
+        ['Story overview', 'The story'],
+        ['Beats', 'Beat 2'],
+        ['Scenes under Beat 2', 'Scene 1'],
+      ],
+    },
+    {
+      what: 'a scene, with its beat above it',
+      story: twoBeats,
+      visits: ['Beat 2', 'Scene 1'],
+      rows: [
+        ['Beats', 'Beat 2'],
+        ['Scenes under Beat 2', 'Scene 1'],
+      ],
+    },
+  ])(
+    'labels the rows around $what, each above its own row',
+    async ({ story: seeded, visits, rows }) => {
+      const { stage, writer } = graphWith(aProject(seeded));
+      await stage.fresh();
+      for (const piece of visits ?? []) {
+        await writer.clicks(piece);
+        await settled();
+      }
+
+      const drawn = rows.map(([words]) => graph.label(words!).element());
+      for (const label of drawn) await expect.element(label).toBeVisible();
+      expect(everyLabel().map((label) => label.textContent)).toEqual(rows.map(([words]) => words));
+
+      const tops = drawn.map(topOf);
+      expect(tops).toEqual([...tops].sort((one, other) => one - other));
+      for (const at of rows.keys()) {
+        expect(bottomOf(drawn[at]!)).toBeLessThanOrEqual(topOf(cardNamed(rows[at]![1]!)));
+      }
+    },
+  );
+
+  it('shows the row’s label when the first scene is added, and drops it for a beat with no scenes', async () => {
+    const { stage, writer } = graphWith(aProject(story(beat(), beat())));
+    await stage.fresh();
+    await writer.clicks('Beat 1');
+
+    await writer.addsUnder('Beat 1', 'scene');
+    await writer.presses('Escape');
+    await settled();
+    await expect.element(graph.label('Scenes under Beat 1')).toBeVisible();
+
+    await writer.presses('ArrowUp');
+    await writer.presses('ArrowRight');
+    await expect.element(graph.card('current', 'Beat 2').card).toBeCurrent();
+    await settled();
+    expect(graph.label('Scenes under Beat 1').elements()).toEqual([]);
+  });
+
+  it('starts a label on the left line and runs it to main’s right edge, still while its row is scrolled', async () => {
+    const { stage, writer } = graphWith(
+      aProject(story(...Array.from({ length: 5 }, () => beat()))),
+    );
+    await stage.fresh();
+    await writer.clicks('Beat 3');
+    await settled();
+    const label = graph.label('Beats').element();
+
+    expect(fromTheLeft(label)).toBeCloseTo(line, 0);
+    expect(textFromTheLeft(label)).toBeCloseTo(line, 0);
+    expect(rightOf(label)).toBeCloseTo(rightOf(graph.pane.element()), 0);
+
+    await writer.scrollsTheRowSideways('Beat 3', 200);
+    await laidOut();
+
+    expect(fromTheLeft(label)).toBeCloseTo(line, 0);
+    expect(textFromTheLeft(label)).toBeCloseTo(line, 0);
+    expect(rightOf(label)).toBeCloseTo(rightOf(graph.pane.element()), 0);
+  });
+
+  it('overlaps no card, and keeps the parent’s label inside main in a window too short to centre the current row', async () => {
+    const { stage, writer } = graphWith(aProject(twoBeats));
+    await stage.fresh();
+    await theViewport(1440, 400);
+    await laidOut();
+    await settled();
+    await writer.clicks('Beat 2');
+    await settled();
+    await writer.clicks('Scene 1');
+    await settled();
+
+    const hidden = new Set(graph.look('hidden').elements());
+    const drawn = everyCard().filter((card) => !hidden.has(card));
+    for (const words of ['Beats', 'Scenes under Beat 2']) {
+      const label = graph.label(words).element();
+      for (const card of drawn) {
+        expect(bottomOf(label) <= topOf(card) || topOf(label) >= bottomOf(card)).toBe(true);
+      }
+    }
+    const parent = graph.label('Beats').element().getBoundingClientRect();
+    const pane = graph.pane.element().getBoundingClientRect();
+    expect(parent.top).toBeGreaterThanOrEqual(pane.top);
+    expect(parent.bottom).toBeLessThanOrEqual(pane.bottom);
+  });
+
+  it('slides a label kept across a move with its row, within 400 ms', async () => {
+    const { stage, writer } = graphWith(aProject(twoBeats));
+    await stage.fresh();
+    const before = labelsDrawn();
+
+    await writer.clicks('Beat 1');
+    const animations = moving();
+
+    expect(animations.length).toBeGreaterThan(0);
+    for (const animation of animations) {
+      expect(animation.effect!.getComputedTiming().endTime).toBeLessThanOrEqual(400);
+    }
+    expect(movesOfLabels(before, labelsDrawn())).toEqual([]);
+
+    await partWay();
+    expect(movesOfLabels(before, labelsDrawn())).toEqual(['Story overview', 'Beats']);
+
+    await settled();
+    expect(movesOfLabels(before, labelsDrawn())).toEqual(['Story overview', 'Beats']);
+  });
+});
+
 describe('scrolling a row', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -1108,7 +1253,7 @@ describe('a graph taller than the window', () => {
       await settled();
 
       await expect.element(graph.card('current', 'Beat 1').card).toBeCurrent();
-      expect(topOf(graph.card('card', 'The story').card.element())).toBe(pane);
+      expect(topOf(graph.card('card', 'The story').card.element())).toBe(pane + 32);
     },
   );
 

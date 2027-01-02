@@ -140,11 +140,11 @@ describe('where the pieces are centred', () => {
     expect(centres.get('Scene 2')).toEqual({ x: line + 192, y: 632 });
   });
 
-  it("holds the current piece's row below the top of main and the parent when the window is too short to centre it", () => {
+  it("holds the current piece's row below the top of main, the parent and the parent's label when the window is too short to centre it", () => {
     const centres = centresOf(entries, 'Beat 2', size, pane({ middle: 100 }), sizes);
 
-    expect(centres.get('Beat 2')).toEqual({ x: line + 280, y: 232 });
-    expect(centres.get('The story')).toEqual({ x: line + 100, y: 50 });
+    expect(centres.get('Beat 2')).toEqual({ x: line + 280, y: 264 });
+    expect(centres.get('The story')).toEqual({ x: line + 100, y: 82 });
   });
 
   it.each([

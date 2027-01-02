@@ -66,6 +66,10 @@ export const scrollingThroughout = async (
 
 const groups = (): Locator => browser.page.getByRole('group', { includeHidden: true });
 const toolbars = (): Locator => browser.page.getByRole('toolbar', { includeHidden: true });
+// shortcut: a row label is drawn out of the accessibility tree on purpose, so it has no role or name to find it by; upgrade when a label carries a role of its own.
+const labels = (): Locator => browser.page.getByElement('.row-label');
+
+export const everyLabel = (): HTMLElement[] => inThePage(labels().elements());
 
 const theCurrentPiece = (): Locator => browser.page.getByElement('[aria-current="location"]');
 
@@ -87,6 +91,7 @@ export const holdsTheFocus = (part: Locator): boolean =>
 export const theGraph = () => ({
   pane: browser.page.getByRole('main'),
   scrolling: browser.page.getByElement('.graph.scrolling'),
+  label: (words: string): Locator => labels().getByText(words, { exact: true }),
   look: (look: Drawing): Locator => looks[look](),
   card: (look: Drawing, name: string) =>
     partsOf(

@@ -4,16 +4,38 @@ import type { Locator } from 'vite-plus/test/browser';
 import type { Point } from '../../../../test-helpers/drivers/driver';
 import { boxOf } from '../../test-helpers/measures';
 import { nameOf } from '../card/card.page-object';
-import { everyCard } from '../graph.page-object';
+import { everyCard, everyLabel } from '../graph.page-object';
 
 export const middleOf = (element: Element): number => {
   const { top, height } = element.getBoundingClientRect();
   return top + height / 2;
 };
 
+export const labelsDrawn = (): ReadonlyMap<string, DOMRect> =>
+  new Map(everyLabel().map((label) => [label.textContent ?? '', label.getBoundingClientRect()]));
+
+export const movesOfLabels = (
+  before: ReadonlyMap<string, DOMRect>,
+  now: ReadonlyMap<string, DOMRect>,
+): readonly string[] =>
+  [...now].flatMap(([words, box]) => {
+    const was = before.get(words);
+    if (was === undefined) return [];
+    return Math.max(Math.abs(box.left - was.left), Math.abs(box.top - was.top)) > 1 ? [words] : [];
+  });
+
 export const fromTheLeft = (element: Element): number =>
   element.getBoundingClientRect().left -
   browser.page.getByRole('main').element().getBoundingClientRect().left;
+
+export const textFromTheLeft = (element: Element): number => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return (
+    range.getBoundingClientRect().left -
+    browser.page.getByRole('main').element().getBoundingClientRect().left
+  );
+};
 
 export const showsAllItsText = (field: Element): boolean =>
   field.clientHeight >= field.scrollHeight - 1;

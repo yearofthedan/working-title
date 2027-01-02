@@ -66,6 +66,7 @@ interface State {
   readonly lastVisited: Map<string, string>;
   readonly cards: Map<string, Card>;
   readonly rowElements: Map<string, HTMLElement>;
+  readonly labelElements: Map<number, HTMLElement>;
   rows: readonly Row[];
   showable: ReadonlySet<string>;
   places: ReadonlyMap<string, Box>;
@@ -201,6 +202,18 @@ const rowElement = (st: State, row: Row): HTMLElement => {
   return element;
 };
 
+const labelElement = (st: State, level: number): HTMLElement => {
+  let element = st.labelElements.get(level);
+  if (element === undefined) {
+    element = document.createElement('div');
+    element.className = 'row-label';
+    element.style.left = `${line}px`;
+    element.setAttribute('aria-hidden', 'true');
+    st.labelElements.set(level, element);
+  }
+  return element;
+};
+
 const keepOrder = (container: HTMLElement, wanted: readonly HTMLElement[]): void => {
   let at = container.firstElementChild;
   for (const element of wanted) {
@@ -305,7 +318,7 @@ const settleSoon = (st: State, row: Row): void => {
 const goBack = (st: State, but?: string): void => {
   if (st.hovered !== but) st.hovered = undefined;
   let dropped = false;
-  for (const name of [...st.shifts.keys()]) {
+  for (const name of st.shifts.keys()) {
     if (name === but) continue;
     st.shifts.delete(name);
     dropped = true;
@@ -474,6 +487,20 @@ const pushAll = (st: State): void => {
   for (const id of st.cards.keys()) push(st, id);
 };
 
+const drawLabels = (st: State): void => {
+  for (const [level, element] of st.labelElements) {
+    if (st.rows.some((row) => row.level === level)) continue;
+    element.remove();
+    st.labelElements.delete(level);
+  }
+  for (const row of st.rows) {
+    const label = labelElement(st, row.level);
+    label.textContent = row.label;
+    const box = st.places.get(row.ids[0]!)!;
+    label.style.top = `${box.y - box.height / 2}px`;
+  }
+};
+
 const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
   const showable = new Set<string>();
   const off: Card[] = [];
@@ -493,10 +520,9 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
   st.rows = rowsAround(st.entries, st.current);
   st.hovered = st.mouseY === undefined ? undefined : rowNameAt(st, st.mouseY);
 
-  keepOrder(st.rowsElement, [
-    ...st.rows.map((row) => rowElement(st, row)),
-    ...off.map((card) => card.element),
-  ]);
+  const rows = st.rows.map((row) => rowElement(st, row));
+  const labels = st.rows.map((row) => labelElement(st, row.level));
+  keepOrder(st.rowsElement, [...rows, ...labels, ...off.map((card) => card.element)]);
   for (const row of st.rows) {
     keepOrder(
       rowElement(st, row),
@@ -510,6 +536,7 @@ const arrangeRows = (st: State, places: ReadonlyMap<string, Box>): void => {
   }
   setFocus(st);
   slide(st);
+  drawLabels(st);
 };
 
 const shownFor = (st: State, id: string): string => {
@@ -591,6 +618,7 @@ const place = (st: State): void => {
 const draw = (st: State): void => {
   remember(st);
   st.cards.clear();
+  st.labelElements.clear();
   st.rowsElement.replaceChildren(
     ...st.entries.map(({ piece }) => {
       const card = cardFor(st, piece);
@@ -696,6 +724,7 @@ export const renderGraph = (root: PieceView, hooks: GraphHooks): Graph => {
     lastVisited: new Map(),
     cards: new Map(),
     rowElements: new Map(),
+    labelElements: new Map(),
     rows: [],
     showable: new Set(),
     places: new Map(),
